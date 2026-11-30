@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Game {
+  CARO
+  PICTIONARY
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Room {
+  id         String     @id @default(cuid())
+  name       String
+  game       Game
+  visibility Visibility
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
