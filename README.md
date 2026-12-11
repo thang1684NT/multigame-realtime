@@ -68,14 +68,25 @@ npm run test:e2e
 
 ## Quản trị
 
-Đăng ký tài khoản bình thường, sau đó người có quyền trên máy chạy:
+Để tạo tài khoản admin từ môi trường, cấu hình trong `apps/server/.env`:
+
+```dotenv
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="thay-bang-mat-khau-rieng-it-nhat-10-ky-tu"
+ADMIN_DISPLAY_NAME="Quản trị viên"
+ADMIN_EMAIL=""
+```
+
+Server tự tạo hoặc đồng bộ tài khoản có quyền `ADMIN` trước khi nhận kết nối. Có thể chạy ngay bằng `npm run admin:bootstrap -w server`. Email không bắt buộc; đăng nhập bằng username. Mật khẩu được băm bằng bcrypt. Khởi động lại với cùng cấu hình không tạo bản ghi trùng; khi đổi mật khẩu trong `.env`, các phiên cũ của tài khoản bị thu hồi. Để trống username và password sẽ tắt bootstrap. Không đưa `.env` chứa mật khẩu thật lên Git.
+
+Để cấp quyền cho một tài khoản đã đăng ký qua giao diện, người có quyền trên máy vẫn có thể chạy:
 
 ```powershell
 npm run admin -w server -- username ADMIN
 # Hoặc MODERATOR / PLAYER
 ```
 
-Không có tài khoản admin mặc định và không có API cho client tự cấp role. Moderator review report/ẩn chat/ban, admin quản lý thêm season/game/word pack. Các thao tác có audit.
+Không có tài khoản admin mặc định khi chưa cấu hình môi trường và không có API cho client tự cấp role. Moderator review report/ẩn chat/ban, admin quản lý thêm season/game/word pack. Việc bootstrap và đổi quyền đều có audit, không ghi mật khẩu vào log.
 
 ## Build và vận hành
 

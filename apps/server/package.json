@@ -17,6 +17,7 @@
     "start": "node dist/main.js",
     "db:diff": "tsx scripts/create-migration.ts",
     "admin": "tsx scripts/admin.ts",
+    "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "smoke:cloud": "tsx scripts/smoke-platform-cloud.ts"
   },
   "dependencies": {

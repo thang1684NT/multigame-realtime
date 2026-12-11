@@ -1,5 +1,6 @@
 import { prisma } from './config/database.config.js'
 import { connectRedis, registerPresence } from './config/redis.config.js'
+import { bootstrapAdmin } from './modules/admin/services/admin-bootstrap.service.js'
 import { installPlatform } from './realtime/socket.registry.js'
 import { createRealtimeServer } from './realtime/socket.server.js'
 
@@ -9,6 +10,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 await prisma.$connect()
+await bootstrapAdmin(prisma)
 const { httpServer, io, store } = createRealtimeServer(prisma)
 const redis = process.env.LOCAL_TEST_DATABASE ? null : await connectRedis()
 if (redis) registerPresence(io, redis)
