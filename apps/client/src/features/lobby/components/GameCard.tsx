@@ -1,14 +1,14 @@
 import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, UsersRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { GAME_META } from '../../../constants/games'
-import { useLobbyStore } from '../stores/lobby.store'
 export function GameCard({ game, featured = false }: { game: GameKey; featured?: boolean }) {
-  const meta = GAME_META[game],
-    setDialog = useLobbyStore((state) => state.setDialog)
+  const meta = GAME_META[game]
   return (
-    <article
+    <Link
       className={`game-card ${meta.art} ${featured ? 'featured' : ''}`}
-      aria-label={meta.name}
+      to={`/games/${meta.slug}`}
+      aria-label={`Chơi ${meta.name}`}
     >
       <div className="game-art" aria-hidden="true">
         <img className="art-dark" src={`/artwork/${meta.art}-dark.png`} alt="" />
@@ -26,16 +26,11 @@ export function GameCard({ game, featured = false }: { game: GameKey; featured?:
           <UsersRound size={17} />
           {meta.people}
         </p>
-        <button
-          type="button"
-          className={featured ? 'play-button' : 'round-play'}
-          aria-label={`Chơi ${meta.name}`}
-          onClick={() => setDialog({ kind: 'play', game })}
-        >
+        <span className={featured ? 'play-button' : 'round-play'} aria-hidden="true">
           {featured && <span>Chơi ngay</span>}
           <ArrowRight size={23} />
-        </button>
+        </span>
       </div>
-    </article>
+    </Link>
   )
 }

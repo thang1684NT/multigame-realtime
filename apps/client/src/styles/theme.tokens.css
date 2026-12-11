@@ -84,6 +84,11 @@
   --radius: 12px;
   --radius-lg: 22px;
   --radius-pill: 999px;
+  --scrollbar-size: 10px;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: color-mix(in srgb, var(--muted) 60%, transparent);
+  --scrollbar-thumb-hover: var(--muted);
+  --scrollbar-thumb-active: var(--focus);
   --shadow-card: var(--shadow-small);
   /* Compatibility aliases keep pure game components on the same semantic palette. */
   --color-primary: var(--accent);

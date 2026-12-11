@@ -4,7 +4,6 @@ import { Avatar } from '../../../components/common/Avatar'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import type { Player } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
-import { RoomDialogs } from '../../room/components/RoomDialogs'
 import { useLobbyStore } from '../stores/lobby.store'
 import { GameCard } from './GameCard'
 import PublicRoomList from './PublicRoomList'
@@ -23,6 +22,7 @@ export default function LobbyPage() {
           item.status === 'ACCEPTED' && ['ONLINE', 'IN_GAME'].includes(item.player?.status ?? '')
       )
       .slice(0, 3) ?? []
+  const casualRooms = rooms.filter((item) => item.mode !== 'RANKED')
   return (
     <section className="lobby-page">
       <header className="lobby-heading">
@@ -57,19 +57,17 @@ export default function LobbyPage() {
         <GameCard game="CARO" />
         <GameCard game="PICTIONARY" />
       </div>
-      <section className="join-friends-section" aria-labelledby="join-friends-title">
+      <section className="join-friends-section" aria-labelledby="open-rooms-title">
         <div className="section-heading">
-          <h2 id="join-friends-title">Vào phòng cùng bạn</h2>
-          {rooms.length > 2 && (
-            <button className="text-link" onClick={() => setDialog({ kind: 'join' })}>
-              Nhập mã phòng <ArrowRight size={15} />
-            </button>
-          )}
+          <h2 id="open-rooms-title">Phòng giải trí đang mở</h2>
+          <Link className="text-link" to="/rooms">
+            Xem tất cả phòng <ArrowRight size={15} />
+          </Link>
         </div>
         <div className="room-preview-layout">
           <div className="room-preview-list">
             <PublicRoomList
-              rooms={rooms}
+              rooms={casualRooms}
               connected={connected}
               connectionError={connectionError}
               onJoinRoom={(code, password) => setDialog({ kind: 'join', code, password })}
@@ -98,7 +96,6 @@ export default function LobbyPage() {
           </Link>
         </div>
       </section>
-      <RoomDialogs />
     </section>
   )
 }

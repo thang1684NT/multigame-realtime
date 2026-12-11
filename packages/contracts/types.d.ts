@@ -122,6 +122,7 @@ export type ActiveRoom = {
 export type PublicRoomSummary = {
   hasPassword?: boolean
   locked?: boolean
+  mode?: 'CASUAL' | 'RANKED'
   code: string
   name: string
   game: RoomInput['game']
