@@ -30,7 +30,6 @@ import { ChessSidebar } from '../../../games/chess/components/ChessSidebar'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
-import { RoomDialogs } from './RoomDialogs'
 import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
 export default function RoomPage() {
@@ -59,7 +58,6 @@ export default function RoomPage() {
           Nhập thông tin để vào phòng
         </Button>
         <Link to="/">Về khám phá</Link>
-        <RoomDialogs />
       </section>
     )
   const meta = GAME_META[room.game],

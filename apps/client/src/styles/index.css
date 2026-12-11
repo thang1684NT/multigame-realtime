@@ -1,10 +1,12 @@
 @import './legacy-games.css';
 @import './theme.tokens.css';
+@import './scrollbars.css';
 @import './fonts.css';
 @import './room.css';
 @import './room-effects.css';
 @import './arena.css';
 @import './chess.css';
+@import './game-hub.css';
 @import './board-experience.css';
 
 * {
@@ -24,8 +26,9 @@ body {
   background: var(--page-gradient), var(--page-bg);
   line-height: 1.55;
 }
-body:has(dialog[open]) {
+html[data-scroll-lock='true'] body {
   overflow: hidden;
+  padding-right: var(--scrollbar-compensation, 0px);
 }
 a {
   color: inherit;
@@ -980,6 +983,7 @@ button.danger,
   width: min(480px, calc(100% - 32px));
   max-height: min(90vh, 900px);
   overflow: auto;
+  overscroll-behavior: contain;
   border-radius: 23px;
   padding: 28px;
   border: 1px solid var(--line);
@@ -991,7 +995,6 @@ button.danger,
 }
 .modal::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(12px);
 }
 .modal[open] {
   animation: appear 0.2s ease-out;

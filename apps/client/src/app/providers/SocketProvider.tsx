@@ -82,7 +82,12 @@ export function SocketProvider({ children }: PropsWithChildren) {
         previous.version !== undefined &&
         room.version > previous.version + 1
       setRoom(room)
-      if (previous?.code !== room.code && ['/', '/lobby'].includes(currentPath.current))
+      if (
+        previous?.code !== room.code &&
+        (['/', '/lobby'].includes(currentPath.current) ||
+          currentPath.current.startsWith('/games/') ||
+          currentPath.current === '/rooms')
+      )
         navigateRef.current('/rooms/' + room.code)
       if (gap) sync()
     })

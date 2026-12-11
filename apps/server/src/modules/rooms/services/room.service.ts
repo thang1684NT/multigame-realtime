@@ -59,6 +59,7 @@ export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState'> & {
 export type PublicRoomSummary = {
   hasPassword: boolean
   locked: boolean
+  mode: 'CASUAL' | 'RANKED'
   code: string
   name: string
   game: GameType
@@ -126,6 +127,7 @@ export class LobbyStore {
       summaries.push({
         hasPassword: Boolean(room.passwordHash),
         locked: Boolean(room.settings?.locked),
+        mode: room.settings?.mode ?? 'CASUAL',
         code: room.code,
         name: room.name,
         game: room.game,

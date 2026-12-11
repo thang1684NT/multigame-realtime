@@ -11,7 +11,8 @@ import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 
 function QueueStatus() {
-  const { queue, setQueue } = useLobbyStore(),
+  const queue = useLobbyStore((state) => state.queue),
+    setQueue = useLobbyStore((state) => state.setQueue),
     { command, run, busy } = useRoomActions(),
     [seconds, setSeconds] = useState(0),
     connected = useAppStore((state) => state.connected)
@@ -41,7 +42,8 @@ function QueueStatus() {
         <Search size={30} />
       </div>
       <p className="queue-caption">
-        {GAME_META[queue.game].name} · {queue.mode} · {seconds}s
+        {GAME_META[queue.game].name} · {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Giải trí'} ·{' '}
+        {seconds}s
       </p>
       <p className="muted text-center">Bạn sẽ vào phòng ngay khi tìm thấy trận.</p>
       <Button
@@ -61,8 +63,12 @@ function QueueStatus() {
   )
 }
 export function RoomDialogs() {
-  const { dialog, setDialog, setQueue } = useLobbyStore(),
-    { account, nickname, setNickname } = useAppStore(),
+  const dialog = useLobbyStore((state) => state.dialog),
+    setDialog = useLobbyStore((state) => state.setDialog),
+    setQueue = useLobbyStore((state) => state.setQueue),
+    account = useAppStore((state) => state.account),
+    nickname = useAppStore((state) => state.nickname),
+    setNickname = useAppStore((state) => state.setNickname),
     { busy, error, setError, run, create, join, command } = useRoomActions()
   const [mode, setMode] = useState<'CASUAL' | 'RANKED'>('CASUAL'),
     [protect, setProtect] = useState(false)
@@ -149,7 +155,11 @@ export function RoomDialogs() {
         ) : (
           dialog && (
             <form
-              key={dialog.kind + ('code' in dialog ? (dialog.code ?? '') : '')}
+              key={
+                dialog.kind +
+                ('code' in dialog ? (dialog.code ?? '') : '') +
+                ('game' in dialog ? dialog.game : '')
+              }
               onSubmit={(event) => {
                 event.preventDefault()
                 const data = new FormData(event.currentTarget)
@@ -224,13 +234,17 @@ export function RoomDialogs() {
                   <details className="advanced-settings">
                     <summary>Tùy chọn phòng</summary>
                     <Field id="room-visibility" label="Hiển thị">
-                      <Select id="room-visibility" name="visibility" defaultValue="PUBLIC">
+                      <Select
+                        id="room-visibility"
+                        name="visibility"
+                        defaultValue={dialog.visibility ?? 'PUBLIC'}
+                      >
                         <option value="PUBLIC">Công khai</option>
                         <option value="PRIVATE">Riêng tư · vào bằng mã</option>
                       </Select>
                     </Field>
                     <Field id="room-mode" label="Chế độ">
-                      <Select id="room-mode" name="mode" defaultValue="CASUAL">
+                      <Select id="room-mode" name="mode" defaultValue={dialog.mode ?? 'CASUAL'}>
                         <option value="CASUAL">Chơi vui</option>
                         <option value="RANKED" disabled={account?.isGuest}>
                           Ranked

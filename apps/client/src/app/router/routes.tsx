@@ -6,6 +6,8 @@ import GameLayout from '../layouts/GameLayout'
 import MainLayout from '../layouts/MainLayout'
 import ProtectedRoute from './ProtectedRoute'
 const Lobby = lazy(() => import('../../features/lobby'))
+const GameHub = lazy(() => import('../../features/game-hub'))
+const Rooms = lazy(() => import('../../features/rooms'))
 const Room = lazy(() => import('../../features/room'))
 const Auth = lazy(() => import('../../features/auth'))
 const Friends = lazy(() => import('../../features/friendship'))
@@ -22,6 +24,8 @@ export function AppRoutes() {
       children: [
         { index: true, element: <Lobby /> },
         { path: 'lobby', element: <Navigate to="/" replace /> },
+        { path: 'games/:game', element: <GameHub /> },
+        { path: 'rooms', element: <Rooms /> },
         { path: 'leaderboard', element: <Leaderboard /> },
         { path: 'history', element: <History /> },
         { path: 'notifications', element: <Notifications /> },

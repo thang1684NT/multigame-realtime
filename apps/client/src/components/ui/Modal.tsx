@@ -1,5 +1,22 @@
 import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, type PropsWithChildren } from 'react'
+
+let lockedModals = 0
+function lockScroll() {
+  lockedModals += 1
+  if (lockedModals !== 1 || typeof document === 'undefined') return
+  const root = document.documentElement
+  const gutter = window.innerWidth - root.clientWidth
+  root.style.setProperty('--scrollbar-compensation', `${Math.max(0, gutter)}px`)
+  root.dataset.scrollLock = 'true'
+}
+function unlockScroll() {
+  lockedModals = Math.max(0, lockedModals - 1)
+  if (lockedModals !== 0 || typeof document === 'undefined') return
+  const root = document.documentElement
+  delete root.dataset.scrollLock
+  root.style.removeProperty('--scrollbar-compensation')
+}
 export function Modal({
   open,
   onClose,
@@ -23,10 +40,12 @@ export function Modal({
     const previous = document.activeElement as HTMLElement | null
     if (element.showModal) element.showModal()
     else element.setAttribute('open', '')
+    lockScroll()
     return () => {
       if (element.close) element.close()
       else element.removeAttribute('open')
-      previous?.focus()
+      unlockScroll()
+      previous?.focus({ preventScroll: true })
     }
   }, [open])
   if (!open) return null

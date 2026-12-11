@@ -2,12 +2,20 @@ import { ArrowLeft, Bell, History, Moon, Sun } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountMenu } from '../../components/common/AccountMenu'
 import { Logo } from '../../components/common/Logo'
+import { GAME_META } from '../../constants/games'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { useAppStore } from '../../stores/app.store'
+import { GameHubTabsContext } from '../../features/game-hub/context'
+import { HubTabs } from '../../features/game-hub/components/HubTabs'
+import { RoomsMenu } from '../../features/rooms/components/RoomsMenu'
+import { RoomDialogs } from '../../features/room/components/RoomDialogs'
 import { useTheme } from '../providers/ThemeProvider'
 type Notice = { id: string; readAt: string | null }
 export default function MainLayout() {
-  const inRoom = useLocation().pathname.startsWith('/rooms/')
+  const location = useLocation(),
+    inRoom = location.pathname.startsWith('/rooms/'),
+    hubSlug = /^\/games\/([^/]+)/.exec(location.pathname)?.[1],
+    hubGame = hubSlug ? Object.values(GAME_META).find((item) => item.slug === hubSlug) : undefined
   const { theme, toggle } = useTheme(),
     account = useAppStore((state) => state.account),
     room = useAppStore((state) => state.room),
@@ -19,8 +27,15 @@ export default function MainLayout() {
       <a className="skip-link" href="#main-content">
         Bỏ qua tới nội dung chính
       </a>
-      <header className="main-header">
-        <Logo />
+      <header className={`main-header ${hubGame ? 'game-hub-header' : ''}`}>
+        {hubGame ? (
+          <Link className="game-hub-back" to="/" aria-label="Về sảnh chơi">
+            <ArrowLeft size={17} />
+            <span>Sảnh chơi</span>
+          </Link>
+        ) : (
+          <Logo />
+        )}
         {inRoom && (
           <div className="game-header-navigation">
             <Link to="/">
@@ -30,13 +45,18 @@ export default function MainLayout() {
             <span>Phòng #{room?.code ?? '······'}</span>
           </div>
         )}
-        <nav className="main-nav" aria-label="Điều hướng chính">
-          <NavLink to="/" end>
-            Khám phá
-          </NavLink>
-          <NavLink to="/friends">Bạn bè</NavLink>
-          <NavLink to="/leaderboard">Xếp hạng</NavLink>
-        </nav>
+        {hubGame ? (
+          <HubTabs />
+        ) : (
+          <nav className="main-nav" aria-label="Điều hướng chính">
+            <NavLink to="/" end>
+              Khám phá
+            </NavLink>
+            <RoomsMenu />
+            <NavLink to="/friends">Bạn bè</NavLink>
+            <NavLink to="/leaderboard">Xếp hạng</NavLink>
+          </nav>
+        )}
         <div className="header-tools">
           <button
             className="theme-switch"
@@ -68,8 +88,11 @@ export default function MainLayout() {
             {room ? 'Đang kết nối lại — phòng được giữ chỗ 60 giây.' : 'Đang kết nối máy chủ…'}
           </div>
         )}
-        <Outlet />
+        <GameHubTabsContext.Provider value={Boolean(hubGame)}>
+          <Outlet />
+        </GameHubTabsContext.Provider>
       </main>
+      <RoomDialogs />
       <footer className="site-footer">
         <span>Chơi hay. Kết nối thật.</span>
         <Link to="/history">

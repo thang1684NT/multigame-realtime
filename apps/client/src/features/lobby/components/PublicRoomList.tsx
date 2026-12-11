@@ -6,6 +6,8 @@ type Props = {
   connected: boolean
   connectionError?: string
   busy?: boolean
+  limit?: number
+  emptyMessage?: string
   onJoinRoom: (code: string, password?: boolean) => void
   onCreate?: () => void
 }
@@ -14,6 +16,8 @@ export default function PublicRoomList({
   connected,
   connectionError,
   busy,
+  limit = 4,
+  emptyMessage = 'Chưa có phòng đang mở.',
   onJoinRoom,
   onCreate
 }: Props) {
@@ -28,7 +32,7 @@ export default function PublicRoomList({
     return (
       <div className="empty-rooms">
         <UsersRound size={20} />
-        <span>Chưa có phòng đang mở.</span>
+        <span>{emptyMessage}</span>
         {onCreate && (
           <button className="text-link" onClick={onCreate}>
             Tạo phòng đầu tiên →
@@ -38,7 +42,7 @@ export default function PublicRoomList({
     )
   return (
     <>
-      {rooms.slice(0, 4).map((room) => (
+      {rooms.slice(0, limit).map((room) => (
         <button
           key={room.code}
           type="button"

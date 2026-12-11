@@ -2,7 +2,12 @@ import type { GameKey } from '@multigame/contracts'
 import { create } from 'zustand'
 type Dialog =
   | { kind: 'play'; game: GameKey }
-  | { kind: 'create'; game: GameKey }
+  | {
+      kind: 'create'
+      game: GameKey
+      visibility?: 'PUBLIC' | 'PRIVATE'
+      mode?: 'CASUAL' | 'RANKED'
+    }
   | { kind: 'join'; code?: string; password?: boolean }
   | null
 export const useLobbyStore = create<{
