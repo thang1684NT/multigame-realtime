@@ -1,0 +1,87 @@
+# Multigame – React + Node.js
+
+Bản triển khai P0–P2 gồm Caro 15×15, Pictionary 3–8 người và cờ vua; tài khoản thường, phòng/khán giả, chat bền vững, reconnect, replay/Elo, bạn bè, bot, party/matchmaking và quản trị. P3 giữ trong roadmap.
+
+Frontend React/Vite + TypeScript; backend Node.js/Express + Socket.IO. Supabase PostgreSQL qua Prisma Code First, schema riêng multigame; Upstash Redis TLS cho presence/rate limit. Không dùng Next.js, MongoDB hoặc Supabase Auth.
+
+## Chạy dự án
+
+Yêu cầu Node.js 24 và npm. Chạy lệnh ở thư mục gốc dự án:
+
+```powershell
+npm ci
+# Giữ nguyên apps/server/.env nếu đã có cấu hình.
+# Máy mới: copy .env.example sang apps/server/.env rồi điền credentials riêng.
+npm run db:setup
+npm run services:check
+npm run dev
+```
+
+- Web: [http://127.0.0.1:5173](http://127.0.0.1:5173).
+- API/Socket.IO: [http://127.0.0.1:3000](http://127.0.0.1:3000).
+- Vào nhanh bằng nickname hoặc mở menu avatar để đăng ký/đăng nhập bằng username/email và mật khẩu.
+- Tạo phòng, chia sẻ mã 6 ký tự; chủ phòng mở Cài đặt phòng để đổi game/time/mode, ready, spectator, bot và moderation.
+- Ranked cần account, đủ người sẵn sàng, không bot; Caro/Chess Ranked phải bật clock. Bot chỉ Casual.
+- Bạn bè/party, lịch sử/replay, leaderboard/mùa và notification ở navigation và menu tài khoản. Mẫu cấu hình đã lưu có nút Dùng mẫu tại sảnh.
+
+## Tài liệu và phạm vi
+
+- [Kế hoạch role/chức năng](docs/ROLE_FUNCTION_PLAN.md).
+- [Kế hoạch kỹ thuật và API](docs/TECHNICAL_PLAN.md).
+- [Trạng thái triển khai và kết quả kiểm thử](docs/IMPLEMENTATION_STATUS.md).
+- [Task nâng cấp hệ thống và UI](docs/NEXT_UPDATE_TASKS.md).
+- [Task FE làm lại theo mẫu Dark/Light, gate 95%](docs/FE_REDESIGN_TASKS.md).
+- [Audit và task BE phòng/bạn bè/lời mời](docs/BE_ROOM_SOCIAL_TASKS.md).
+- [Kiến trúc hiện hành](docs/ARCHITECTURE.md).
+- [Trạng thái UI và ảnh kiểm chứng](docs/UI_UPDATE_STATUS.md).
+- [Prisma schema](apps/server/prisma/schema.prisma).
+
+P3 chưa triển khai: tournament, team mode, voice, PWA/mobile, phân tích ván, bot Pictionary và economy/cosmetic.
+
+## Database Code First
+
+Secrets chỉ nằm trong apps/server/.env, được Git ignore. Frontend không nhận URL/mật khẩu PostgreSQL hoặc Redis. Không cần Supabase anon/service-role key.
+
+Sửa apps/server/prisma/schema.prisma, chạy npm run db:diff -- ten_thay_doi để tạo migration SQL không tự áp dụng; review SQL, sau đó npm run db:migrate và npm run db:generate. npm run db:status kiểm tra trạng thái. Không reset, db push hoặc db pull cloud. db:dev chỉ dùng với DB phát triển riêng.
+
+Sáu migration PostgreSQL đã có trong apps/server/prisma/migrations. Migrations SQLite lịch sử nằm ở legacy-sqlite-migrations để tham khảo. Regression test dùng SQLite/client riêng; không chạy test suite trên Supabase.
+
+## Kiểm thử
+
+| Lệnh | Kiểm tra |
+|---|---|
+| npm test | 69 bài: 58 server + 11 client, DB test riêng |
+| npm run test:e2e | 5 kịch bản: Caro/rematch, Pictionary/private secret, account/Chess/reload/history, responsive/a11y và Chess capture/check/layout |
+| npm run lint | ESLint |
+| npm run build | TypeScript + build backend/frontend; copy dữ liệu từ vào apps/server/dist |
+| npm audit --audit-level=moderate | Dependency audit |
+| npm run services:check | PostgreSQL SELECT 1 và Redis TLS PING, không in credentials |
+| npm run smoke:cloud | Account/socket/chat/reaction/Chess/PGN/Elo với dữ liệu cloud riêng rồi dọn chính dữ liệu đó |
+
+Trên máy này browser Playwright nằm trong dự án. Chạy E2E bằng PowerShell:
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) '.cache/playwright'
+npx playwright install chromium
+npm run test:e2e
+```
+
+## Quản trị
+
+Đăng ký tài khoản bình thường, sau đó người có quyền trên máy chạy:
+
+```powershell
+npm run admin -w server -- username ADMIN
+# Hoặc MODERATOR / PLAYER
+```
+
+Không có tài khoản admin mặc định và không có API cho client tự cấp role. Moderator review report/ẩn chat/ban, admin quản lý thêm season/game/word pack. Các thao tác có audit.
+
+## Build và vận hành
+
+npm run build sinh apps/client/dist và apps/server/dist. Backend chạy npm start -w server; frontend dist được phục vụ static, reverse proxy /api và /socket.io cùng origin tới backend. Cấu hình HTTPS, NODE_ENV=production, ALLOWED_ORIGINS và HOST phù hợp khi deploy.
+
+Bản hiện hành chạy một Node backend; queue matchmaking và game state đang xử lý nằm trong RAM, có snapshot PostgreSQL. Casual khôi phục sau restart với thời gian thực; Ranked đang dở bị hủy khi restart, không Elo. Giữ chỗ reconnect 60 giây, phòng chờ/đã xong dọn sau 30 phút không hoạt động. Bot là engine cơ bản. Chưa kiểm chứng nhiều instance hoặc tải production; chưa có dịch vụ email/OAuth/upload/Sentry.
+
+Các tài liệu Lab/MVP cũ trong docs vẫn được giữ để tham khảo lịch sử. Phạm vi sản phẩm hiện hành theo hai kế hoạch và IMPLEMENTATION_STATUS.md ở trên.
+

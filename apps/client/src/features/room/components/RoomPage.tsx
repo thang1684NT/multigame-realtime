@@ -1,0 +1,275 @@
+import {
+  ArrowLeft,
+  Bot,
+  Check,
+  Copy,
+  KeyRound,
+  LockKeyhole,
+  LogOut,
+  MessageCircle,
+  Settings2,
+  UserPlus
+} from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Loading } from '../../../components/feedback/Feedback'
+import { Button } from '../../../components/ui/Button'
+import { useDialog } from '../../../components/ui/DialogProvider'
+import { Field, Select } from '../../../components/ui/Field'
+import { Modal } from '../../../components/ui/Modal'
+import { GAME_META } from '../../../constants/games'
+import { gameRegistry } from '../../../games/game-registry'
+import { useAppStore } from '../../../stores/app.store'
+import { toast } from '../../../stores/feedback.store'
+import RoomChat from '../../chat/components/RoomChat'
+import { MatchResult } from '../../game/components/MatchResult'
+import { GameStartEffect } from '../../game/components/GameStartEffect'
+import { RoomSidebar } from './RoomSidebar'
+import { ChessSidebar } from '../../../games/chess/components/ChessSidebar'
+import { useLobbyStore } from '../../lobby/stores/lobby.store'
+import { useRoomActions } from '../hooks/useRoomActions'
+import { InvitePicker } from './InvitePicker'
+import { RoomDialogs } from './RoomDialogs'
+import { RoomPlayers } from './RoomPlayers'
+import { RoomSettings } from './RoomSettings'
+export default function RoomPage() {
+  const { code = '' } = useParams(),
+    { room, socket, connected, account } = useAppStore(),
+    action = useRoomActions(),
+    dialog = useDialog()
+  const [panel, setPanel] = useState<'settings' | 'invite' | 'chat' | null>(null),
+    [difficulty, setDifficulty] = useState('medium')
+  useEffect(() => {
+    if (!room && connected)
+      useLobbyStore.getState().setDialog({ kind: 'join', code: code.toUpperCase() })
+  }, [room, connected, code])
+  if (!room || room.code !== code.toUpperCase())
+    return (
+      <section className="room-entry">
+        <h1>Cuộc vui đang chờ bạn</h1>
+        <p>
+          Tham gia phòng <strong>{code.toUpperCase()}</strong>
+        </p>
+        <Button
+          onClick={() =>
+            useLobbyStore.getState().setDialog({ kind: 'join', code: code.toUpperCase() })
+          }
+        >
+          Nhập thông tin để vào phòng
+        </Button>
+        <Link to="/">Về khám phá</Link>
+        <RoomDialogs />
+      </section>
+    )
+  const meta = GAME_META[room.game],
+    Game = gameRegistry[room.game].Component,
+    host = room.hostSocketId === socket?.id,
+    self = room.players.find((player) => player.socketId === socket?.id)
+  const started = Boolean(room.caroState || room.chessState || room.pictionaryState),
+    finished = Boolean(
+      room.caroState?.winner ||
+      room.chessState?.winner ||
+      room.pictionaryState?.status === 'FINISHED'
+    )
+  const canStart = host && !started && room.players.length >= meta.minimum
+  const ready = () =>
+    action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
+  return (
+    <section className="room-screen">
+      <header className="room-header">
+        <div className="room-title">
+          <Link className="icon-button" to="/" aria-label="Về khám phá, giữ phòng">
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <span className="eyebrow">
+              {meta.name} · {room.settings?.mode ?? 'CASUAL'}
+            </span>
+            <h1>{room.name}</h1>
+          </div>
+        </div>
+        <div className="room-header-tools">
+          <button
+            className="room-code-chip"
+            onClick={() =>
+              void navigator.clipboard
+                .writeText(room.code)
+                .then(() => toast('Đã sao chép mã phòng.'))
+                .catch(() => toast('Không sao chép được. Mã phòng: ' + room.code, 'info'))
+            }
+          >
+            <span data-testid="active-room-code">{room.code}</span>
+            <Copy size={15} />
+          </button>
+          {room.settings?.locked && <LockKeyhole size={17} aria-label="Phòng khóa" />}
+          {room.hasPassword && <KeyRound size={17} aria-label="Có mật khẩu" />}
+          {self && !account?.isGuest && (
+            <button
+              className="icon-button"
+              aria-label="Mời bạn vào phòng"
+              onClick={() => setPanel('invite')}
+            >
+              <UserPlus size={20} />
+            </button>
+          )}
+          {host && (
+            <button
+              className="icon-button"
+              aria-label="Cài đặt phòng"
+              onClick={() => setPanel('settings')}
+            >
+              <Settings2 size={20} />
+            </button>
+          )}
+          <button
+            className="icon-button leave-room"
+            aria-label="Rời phòng"
+            onClick={() =>
+              void action.run(async () => {
+                if (
+                  !started ||
+                  finished ||
+                  (await dialog.confirm('Rời ván đang chơi? Ván của bạn có thể bị xử thua.'))
+                )
+                  await action.leave()
+              })
+            }
+          >
+            <LogOut size={19} />
+          </button>
+        </div>
+      </header>
+      <div
+        className={`room-workspace ${started ? 'playing' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
+      >
+        <section className="room-stage">
+          {started ? (
+            <div
+              className={`game-screen ${room.game === 'CARO' ? 'board-arena' : room.game === 'CHESS' ? 'chess-arena' : ''}`}
+            >
+              {room.game === 'CARO' && <RoomPlayers room={room} arena />}
+              <Suspense fallback={<Loading label="Đang chuẩn bị bàn chơi…" />}>
+                <Game />
+              </Suspense>
+            </div>
+          ) : (
+            <div className={`waiting-stage ${meta.art}`}>
+              <div
+                className="waiting-art"
+                style={
+                  { '--game-art': `url(/artwork/${meta.art}-dark.png)` } as React.CSSProperties
+                }
+              />
+              <div className="waiting-content">
+                <span className="eyebrow">SẴN SÀNG CHO VÁN MỚI</span>
+                <h2>{meta.name}</h2>
+                <p>
+                  {room.players.length}/{room.maxPlayers} người chơi ·{' '}
+                  {room.players.length < meta.minimum
+                    ? 'Đang chờ thêm bạn'
+                    : 'Đủ người. Cùng sẵn sàng nhé!'}
+                </p>
+                <div className="waiting-actions">
+                  {self && (
+                    <Button
+                      variant={self.ready ? 'secondary' : 'primary'}
+                      busy={action.busy}
+                      onClick={() => void ready()}
+                    >
+                      <Check size={18} />
+                      {self.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'}
+                    </Button>
+                  )}
+                  {canStart && (
+                    <Button
+                      busy={action.busy}
+                      onClick={() =>
+                        void action.run(() => action.command('game:start', { code: room.code }))
+                      }
+                    >
+                      Bắt đầu {meta.name.toLocaleLowerCase('vi')} →
+                    </Button>
+                  )}
+                </div>
+                {host && room.game !== 'PICTIONARY' && room.players.length < room.maxPlayers && (
+                  <div className="bot-picker">
+                    <Field id="bot-level" label="Chơi cùng bot">
+                      <Select
+                        id="bot-level"
+                        value={difficulty}
+                        onChange={(event) => setDifficulty(event.target.value)}
+                      >
+                        <option value="easy">Dễ</option>
+                        <option value="medium">Vừa</option>
+                        <option value="hard">Khó</option>
+                      </Select>
+                    </Field>
+                    <Button
+                      variant="secondary"
+                      busy={action.busy}
+                      onClick={() =>
+                        void action.run(() =>
+                          action.command('room:bot', { code: room.code, difficulty })
+                        )
+                      }
+                    >
+                      <Bot size={17} />
+                      Thêm bot
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          <MatchResult room={room} />
+          {!finished && started && <GameStartEffect matchId={room.matchId} />}
+          {!connected && (
+            <p className="connection-banner" role="status">
+              Đang kết nối lại. Phòng được giữ chỗ tối đa 60 giây.
+            </p>
+          )}
+          {action.error && (
+            <p className="field-error" role="alert">
+              {action.error}
+            </p>
+          )}
+        </section>
+        <aside className="room-sidebar">
+          {(!started || room.game !== 'CARO') && <RoomPlayers room={room} />}
+          {started && room.game === 'CHESS' && (
+            <ChessSidebar
+              room={room}
+              socket={connected ? socket : null}
+              currentSocketId={socket?.id ?? ''}
+            />
+          )}
+          <RoomSidebar
+            room={room}
+            socket={connected ? socket : null}
+            currentSocketId={socket?.id ?? ''}
+          />
+        </aside>
+      </div>
+      <button
+        className="mobile-chat-button"
+        aria-label="Mở chat phòng"
+        onClick={() => setPanel('chat')}
+      >
+        <MessageCircle size={23} />
+      </button>
+      <Modal open={panel === 'settings'} onClose={() => setPanel(null)} title="Cài đặt phòng">
+        {host && <RoomSettings key={room.code + room.game} room={room} />}
+      </Modal>
+      <Modal open={panel === 'invite'} onClose={() => setPanel(null)} title="Rủ bạn cùng chơi">
+        <InvitePicker room={room} />
+      </Modal>
+      <Modal open={panel === 'chat'} onClose={() => setPanel(null)} title="Chat phòng">
+        <RoomChat
+          socket={connected ? socket : null}
+          room={room}
+          currentSocketId={socket?.id ?? ''}
+        />
+      </Modal>
+    </section>
+  )
+}

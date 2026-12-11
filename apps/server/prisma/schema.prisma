@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Game {
+  CARO
+  PICTIONARY
+  CHESS
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Room {
+  id         String     @id @default(cuid())
+  ownerId    String     @default("")
+  name       String
+  game       Game
+  visibility Visibility
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model LiveRoom {
+  id         String        @id @default(uuid())
+  code       String
+  name       String
+  game       Game
+  createdAt  DateTime      @default(now())
+  messages   ChatMessage[]
+  invites    RoomInvite[]
+
+  @@index([code, createdAt])
+}
+
+model ChatMessage {
+  id               String   @id @default(uuid())
+  roomId           String
+  room             LiveRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  senderSocketId   String
+  clientMessageId  String
+  nickname         String
+  text             String
+  sentAt           DateTime @default(now())
+  kind             String   @default("CHAT")
+  deletedAt        DateTime?
+  reactions        ChatReaction[]
+
+  @@unique([roomId, senderSocketId, clientMessageId])
+  @@index([roomId, sentAt, id])
+}
+
+model ChatReaction {
+  id        String      @id @default(uuid())
+  messageId String
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  actorId   String
+  emoji     String
+  createdAt DateTime    @default(now())
+  @@unique([messageId, actorId, emoji])
+}
+
+model Account {
+  id           String   @id @default(uuid())
+  username     String?  @unique
+  email        String?  @unique
+  passwordHash String?
+  displayName  String
+  avatarUrl    String?
+  role         String   @default("PLAYER")
+  isGuest      Boolean  @default(true)
+  settings     Json     @default("{}")
+  bannedUntil  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions     Session[]
+  ratings      Rating[]
+  achievements Achievement[]
+  matchMemberships MatchParticipant[]
+  partyMembership PartyMember?
+  sentRoomInvites RoomInvite[] @relation("RoomInviteSender")
+  receivedRoomInvites RoomInvite[] @relation("RoomInviteRecipient")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  tokenHash    String   @unique
+  accountId    String
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  lastSocketId String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model RuntimeSnapshot {
+  id        String   @id
+  state     Json
+  updatedAt DateTime @updatedAt
+}
+
+model MatchRecord {
+  id           String   @id
+  roomCode     String
+  game         Game
+  mode         String   @default("CASUAL")
+  status       String   @default("IN_GAME")
+  participants Json
+  config       Json
+  result       Json?
+  finalState   Json?
+  actions      Json     @default("[]")
+  startedAt    DateTime @default(now())
+  endedAt      DateTime?
+  memberships  MatchParticipant[]
+  @@index([game, endedAt])
+  @@index([endedAt, id])
+}
+
+model MatchParticipant {
+  matchId   String
+  accountId String
+  match     MatchRecord @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@id([matchId, accountId])
+  @@index([accountId, matchId])
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  game      Game
+  rating    Int      @default(1000)
+  played    Int      @default(0)
+  rankedPlayed Int   @default(0)
+  wins      Int      @default(0)
+  losses    Int      @default(0)
+  draws     Int      @default(0)
+  updatedAt DateTime @updatedAt
+  @@unique([accountId, game])
+  @@index([game, rating])
+}
+
+model RatingChange {
+  id        String   @id @default(uuid())
+  matchId   String
+  accountId String
+  game      Game
+  before    Int
+  after     Int
+  formula   String   @default("elo-v1-k32")
+  createdAt DateTime @default(now())
+  @@unique([matchId, accountId])
+}
+
+model Friendship {
+  id          String   @id @default(uuid())
+  lowId       String
+  highId      String
+  requesterId String
+  status      String   @default("PENDING")
+  updatedAt   DateTime @updatedAt
+  @@unique([lowId, highId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  accountId String
+  text      String
+  payload   Json     @default("{}")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([accountId, createdAt])
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reporterId  String
+  targetId    String?
+  roomCode    String?
+  messageId   String?
+  reason      String
+  status      String   @default("OPEN")
+  resolution  String?
+  reviewerId  String?
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  targetId  String?
+  details   Json     @default("{}")
+  createdAt DateTime @default(now())
+}
+
+model Achievement {
+  id        String   @id @default(uuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  key       String
+  createdAt DateTime @default(now())
+  @@unique([accountId, key])
+}
+
+model Season {
+  id        String   @id @default(uuid())
+  name      String
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+}
+
+model SeasonRating {
+  id        String @id @default(uuid())
+  seasonId  String
+  accountId String
+  game      Game
+  rating    Int    @default(1000)
+  played    Int    @default(0)
+  @@unique([seasonId, accountId, game])
+  @@index([seasonId, game, rating])
+}
+
+model PlatformConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Party {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  hostId    String
+  members   Json
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  memberships PartyMember[]
+}
+
+model PartyMember {
+  accountId String @id
+  partyId   String
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  party     Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+  @@index([partyId, joinedAt, accountId])
+}
+
+model RoomInvite {
+  id          String @id @default(uuid())
+  roomId      String
+  room        LiveRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      Account @relation("RoomInviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   Account @relation("RoomInviteRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  status      String @default("PENDING")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([roomId, senderId, recipientId])
+  @@index([recipientId, status, expiresAt])
+}

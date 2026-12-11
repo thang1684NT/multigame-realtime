@@ -1,0 +1,126 @@
+import type { ActiveRoom } from '@multigame/contracts'
+import { Check, Handshake, Trophy, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Button } from '../../../components/ui/Button'
+import { useAppStore } from '../../../stores/app.store'
+import { useRoomActions } from '../../room/hooks/useRoomActions'
+
+export function MatchResult({ room }: { room: ActiveRoom }) {
+  const [expanded, setExpanded] = useState(true),
+    socketId = useAppStore((state) => state.socket?.id),
+    action = useRoomActions()
+  const caro = room.caroState,
+    chess = room.chessState,
+    pict = room.pictionaryState
+  const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
+  useEffect(() => setExpanded(true), [room.matchId, completed])
+  if (!completed) return null
+  const self = room.players.find((player) => player.socketId === socketId)
+  const state = caro ?? chess,
+    winner =
+      state?.winner && state.winner !== 'DRAW'
+        ? (state.players as Record<string, { socketId: string; nickname: string }>)[state.winner]
+        : null
+  const topScore = pict ? Math.max(...Object.values(pict.scores).map((score) => score.score)) : 0
+  const topPlayers = pict
+    ? Object.entries(pict.scores).filter(([, score]) => score.score === topScore)
+    : []
+  const draw =
+    state?.winner === 'DRAW' ||
+    Boolean(pict && topPlayers.length === Object.keys(pict.scores).length)
+  const won =
+    winner?.socketId === socketId || Boolean(pict && topPlayers.some(([id]) => id === socketId))
+  const outcome = draw ? 'draw' : won ? 'won' : self ? 'lost' : 'spectator'
+  const title = draw
+    ? 'Một ván ngang tài!'
+    : won
+      ? 'Bạn thắng rồi!'
+      : self
+        ? 'Hẹn gỡ ván sau!'
+        : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
+  const reason = room.finishReason ?? chess?.reason
+  const subtitle =
+    reason === 'TURN_TIMEOUT'
+      ? won
+        ? 'Đối thủ hết thời gian lượt đi.'
+        : 'Bạn đã hết thời gian lượt đi.'
+      : reason === 'TIMEOUT'
+        ? 'Ván kết thúc do hết giờ.'
+        : reason === 'RESIGN'
+          ? 'Ván kết thúc do đầu hàng.'
+          : draw
+            ? 'Cùng thử sức thêm một ván nhé.'
+            : won
+              ? 'Một ván đấu thật đẹp. Chơi tiếp chứ?'
+              : 'Ván mới, cơ hội mới. Bạn sẵn sàng chưa?'
+  const allReady = room.players.every((player) => player.ready || player.isBot)
+  const ready = () =>
+    action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
+  return (
+    <div
+      className={`match-result ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
+      aria-live="polite"
+    >
+      {expanded && (
+        <>
+          <div className="result-confetti" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, index) => (
+              <i key={index} style={{ '--particle': index } as React.CSSProperties} />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="icon-button result-close"
+            aria-label="Thu gọn kết quả"
+            onClick={() => setExpanded(false)}
+          >
+            <X size={18} />
+          </button>
+          <div className="result-medal">
+            {draw ? <Handshake size={32} /> : <Trophy size={36} />}
+          </div>
+        </>
+      )}
+      <div className="result-copy">
+        <span className="eyebrow">VÁN ĐẤU KẾT THÚC</span>
+        <h2>{title}</h2>
+        {expanded && <p>{subtitle}</p>}
+      </div>
+      <div className="rematch-readiness">
+        {room.players.map((player) => (
+          <span key={player.socketId} className={player.ready || player.isBot ? 'ready' : ''}>
+            <Check size={13} />
+            {player.nickname}
+          </span>
+        ))}
+      </div>
+      <div className="result-actions">
+        {self && (
+          <Button
+            variant={self.ready ? 'secondary' : 'primary'}
+            busy={action.busy}
+            onClick={() => void ready()}
+          >
+            <Check size={16} />
+            {self.ready ? 'Đã sẵn sàng · Hủy' : 'Sẵn sàng chơi lại'}
+          </Button>
+        )}
+        {!expanded && (
+          <button className="text-link" onClick={() => setExpanded(true)}>
+            Xem kết quả
+          </button>
+        )}
+      </div>
+      {self && (
+        <small className="muted">
+          {allReady ? 'Đang vào ván mới…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}
+        </small>
+      )}
+      {action.error && (
+        <p role="alert" className="field-error">
+          {action.error}
+        </p>
+      )}
+    </div>
+  )
+}

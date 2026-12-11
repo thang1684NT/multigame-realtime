@@ -1,0 +1,146 @@
+import { z } from 'zod'
+import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
+import { type RoomSettings } from '../../modules/rooms/services/room.service.js'
+import type { GatewayContext } from '../events/gateway-context.js'
+import { codeSchema, settingsSchema } from '../events/room.schemas.js'
+export function registerRoomsGateway(context: GatewayContext) {
+  const { io, store, prisma, socket, invites, publish, handle, roomFor, enabledGames } = context
+  handle(
+    'room:security',
+    z
+      .strictObject({
+        ...codeSchema.shape,
+        locked: z.boolean().optional(),
+        password: z.string().min(1).max(64).nullable().optional()
+      })
+      .refine((input) => input.locked !== undefined || input.password !== undefined),
+    (input) => store.setSecurity(socket.id, input.code, input)
+  )
+  handle(
+    'room:invite:respond',
+    z.strictObject({
+      inviteId: z.string().uuid(),
+      action: z.enum(['ACCEPT', 'DECLINE']),
+      password: z.string().max(64).optional(),
+      spectator: z.boolean().optional()
+    }),
+    async (input) => {
+      const result = await invites.respond(socket.data.session.account, socket.id, input)
+      if ('declined' in result) return result
+      if (result.leftPrevious) {
+        await socket.leave(result.leftPrevious.code)
+        if (result.leftPrevious.updatedRoom) publish(result.leftPrevious.updatedRoom)
+      }
+      await socket.join(result.room.code)
+      return result.room
+    }
+  )
+  handle('state:sync', z.strictObject({}), () => {
+    const code = store.getSocketRoomCode(socket.id),
+      room = code ? store.getRoom(code) : undefined
+    return room ?? null
+  })
+  handle('room:ready', z.strictObject({ ...codeSchema.shape, ready: z.boolean() }), async (input) => {
+    const room = roomFor(input.code)
+    if (
+      (room.caroState && !room.caroState.winner) ||
+      (room.chessState && !room.chessState.winner) ||
+      room.pictionaryState?.status === 'DRAWING' ||
+      room.pictionaryState?.status === 'ROUND_END'
+    )
+      throw new Error('Chờ ván hiện tại kết thúc để sẵn sàng.')
+    const member = room.players.find((player) => player.socketId === socket.id)
+    if (!member) throw new Error('Không có người chơi.')
+    member.ready = input.ready
+    if (outcome(room) && room.players.every(player => player.ready || player.isBot)) {
+      const previousMatch = room.matchId
+      // Commit the finished match before replacing its state with the rematch.
+      await persistMatch(prisma, structuredClone(room))
+      if (room.matchId !== previousMatch || !room.players.every(player => player.ready || player.isBot)) return room
+      const result = store.startGame({ socketId: room.hostSocketId, code: room.code })
+      if (!result.ok) throw new Error(result.error)
+      store.systemMessage(room, 'Tất cả đã sẵn sàng. Ván mới bắt đầu!')
+    }
+    return room
+  })
+  handle(
+    'room:configure',
+    z.strictObject({
+      ...codeSchema.shape,
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY']),
+      settings: settingsSchema
+    }),
+    (input) => {
+      if (!enabledGames().includes(input.game)) throw new Error('Game đang tạm khóa.')
+      return store.configureRoom(
+        socket.id,
+        input.code,
+        input.game,
+        input.settings as Partial<RoomSettings>
+      )
+    }
+  )
+  handle(
+    'room:moderate',
+    z.strictObject({
+      ...codeSchema.shape,
+      target: z.string().min(1).max(100),
+      action: z.enum(['KICK', 'MUTE', 'UNMUTE', 'TRANSFER'])
+    }),
+    async (input) => {
+      const room = roomFor(input.code, true),
+        target = [...room.players, ...(room.spectators ?? [])].find(
+          (player) => player.socketId === input.target
+        )
+      if (!target || input.target === socket.id) throw new Error('Thành viên không hợp lệ.')
+      if (
+        room.settings?.mode === 'RANKED' &&
+        room.matchId &&
+        !outcome(room) &&
+        ['KICK', 'TRANSFER'].includes(input.action)
+      )
+        throw new Error('Không thay đổi người chơi giữa ván Ranked.')
+      if (input.action === 'KICK') {
+        if (room.matchId && !outcome(room)) {
+          await persistMatch(prisma, room)
+          await prisma.matchRecord.updateMany({
+            where: { id: room.matchId, status: 'IN_GAME' },
+            data: {
+              status: 'ABORTED',
+              endedAt: new Date(),
+              result: { reason: 'KICKED', winners: [], draw: true }
+            }
+          })
+        }
+        store.leaveRoom(input.target)
+        io.to(input.target).emit('room:kicked')
+        void io.sockets.sockets.get(input.target)?.leave(room.code)
+      }
+      if (input.action === 'TRANSFER') {
+        if (!room.players.includes(target) || target.isBot)
+          throw new Error('Không thể chuyển quyền cho người này.')
+        room.hostSocketId = target.socketId
+      }
+      if (['MUTE', 'UNMUTE'].includes(input.action)) target.muted = input.action === 'MUTE'
+      store.systemMessage(room, `Chủ phòng: ${input.action} ${target.nickname}.`)
+    }
+  )
+  handle(
+    'room:bot',
+    z.strictObject({ ...codeSchema.shape, difficulty: z.enum(['easy', 'medium', 'hard']) }),
+    (input) => {
+      const room = roomFor(input.code, true)
+      if (room.game === 'PICTIONARY' || room.settings?.mode === 'RANKED')
+        throw new Error('Bot chỉ hỗ trợ Caro/cờ vua Casual.')
+      store.addBot(room, input.difficulty)
+    }
+  )
+  handle(
+    'room:invite',
+    z.strictObject({ ...codeSchema.shape, targetId: z.string().uuid() }),
+    async (input) => {
+      roomFor(input.code)
+      return invites.create(socket.data.session.account, socket.id, input.code, input.targetId)
+    }
+  )
+}

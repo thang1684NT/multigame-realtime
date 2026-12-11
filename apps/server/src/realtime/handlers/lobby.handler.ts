@@ -1,0 +1,586 @@
+import type { Server, Socket } from 'socket.io'
+import { z } from 'zod'
+import { CARO_BOARD_SIZE, type CaroGameState } from '../../game-engines/caro/caro.engine.js'
+import type { ChessState } from '../../game-engines/chess/chess.engine.js'
+import {
+  pictionaryEngine,
+  type DrawStroke,
+  type PictionaryPublicState,
+  type ScoreEntry
+} from '../../game-engines/pictionary/pictionary.engine.js'
+import type { ChatRepository } from '../../modules/chat/repositories/chat.repository.js'
+import {
+  LobbyStore,
+  serializeRoomForSocket,
+  type ActiveRoom,
+  type ChatMessage,
+  type PublicActiveRoom,
+  type PublicRoomSummary,
+  type RoomLeaveOutcome
+} from '../../modules/rooms/services/room.service.js'
+import { sendAck } from '../events/ack.js'
+import { SocketRateLimiter } from '../socket-rate-limiter.js'
+
+export const MIN_NICKNAME_LENGTH = 2
+export const MAX_NICKNAME_LENGTH = 24
+export const MAX_ROOM_NAME_LENGTH = 80
+export const MAX_CHAT_MESSAGE_LENGTH = 300
+export const MAX_STROKE_BATCH_POINTS = 200
+
+const nicknameSchema = z
+  .string({ error: 'Nhập nickname hợp lệ.' })
+  .trim()
+  .min(
+    MIN_NICKNAME_LENGTH,
+    `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`
+  )
+  .max(
+    MAX_NICKNAME_LENGTH,
+    `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`
+  )
+
+const roomCodeSchema = z
+  .string({ error: 'Nhập mã phòng.' })
+  .trim()
+  .min(1, 'Nhập mã phòng.')
+  .max(12, 'Mã phòng không hợp lệ.')
+  .transform((value) => value.toUpperCase())
+
+const createRoomSchema = z.strictObject({
+  nickname: nicknameSchema,
+  name: z
+    .string({ error: 'Nhập tên phòng.' })
+    .trim()
+    .min(1, 'Nhập tên phòng.')
+    .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
+  game: z.enum(['CARO', 'PICTIONARY', 'CHESS'], { error: 'Chọn Caro hoặc vẽ đoán chữ.' }),
+  password: z.string().min(1).max(64).optional(),
+  settings: z
+    .strictObject({
+      allowUndo: z.boolean().optional(),
+      wordSetKey: z.string().max(80).optional(),
+      roundSeconds: z.number().int().min(30).max(180).optional(),
+      locked: z.boolean().optional(),
+      allowSpectators: z.boolean().optional(),
+      readyRequired: z.boolean().optional(),
+      turnSeconds: z.number().int().min(10).max(300).optional(),
+      timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(3600)]).optional(),
+      increment: z.number().int().min(0).max(60).optional(),
+      mode: z.enum(['CASUAL', 'RANKED']).optional()
+    })
+    .optional(),
+  visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
+})
+
+const joinRoomSchema = z.strictObject({
+  password: z.string().max(64).optional(),
+  spectator: z.boolean().optional(),
+  nickname: nicknameSchema,
+  code: roomCodeSchema
+})
+
+const sendChatSchema = z.strictObject({
+  code: roomCodeSchema,
+  clientMessageId: z.string().uuid().optional(),
+  text: z
+    .string({ error: 'Tin nhắn không được để trống.' })
+    .trim()
+    .min(1, 'Tin nhắn không được để trống.')
+    .max(MAX_CHAT_MESSAGE_LENGTH, `Tin nhắn tối đa ${MAX_CHAT_MESSAGE_LENGTH} ký tự.`)
+})
+
+const roomCodePayloadSchema = z.strictObject({
+  code: roomCodeSchema
+})
+
+const caroMoveSchema = z.strictObject({
+  code: roomCodeSchema,
+  clientActionId: z.string().uuid().optional(),
+  row: z
+    .number({ error: 'Tọa độ hàng phải là số nguyên.' })
+    .int('Tọa độ hàng phải là số nguyên.')
+    .min(0, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.')
+    .max(CARO_BOARD_SIZE - 1, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.'),
+  col: z
+    .number({ error: 'Tọa độ cột phải là số nguyên.' })
+    .int('Tọa độ cột phải là số nguyên.')
+    .min(0, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.')
+    .max(CARO_BOARD_SIZE - 1, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.')
+})
+
+const drawStrokeSchema = z.strictObject({
+  code: roomCodeSchema,
+  points: z
+    .array(
+      z.strictObject({
+        x: z.number().min(0).max(1),
+        y: z.number().min(0).max(1)
+      })
+    )
+    .min(1, 'Nét vẽ cần ít nhất 1 điểm.')
+    .max(MAX_STROKE_BATCH_POINTS, 'Lô nét vẽ vượt quá giới hạn cho phép.'),
+  color: z.string().regex(/^#[0-9a-fA-F]{3,8}$/, 'Màu nét vẽ không hợp lệ.'),
+  size: z.number().min(1).max(30)
+})
+
+const guessSubmitSchema = z.strictObject({
+  code: roomCodeSchema,
+  text: z
+    .string({ error: 'Nhập câu đoán của bạn.' })
+    .trim()
+    .min(1, 'Nhập câu đoán của bạn.')
+    .max(120, 'Câu đoán tối đa 120 ký tự.')
+})
+
+export type SocketAck<T = unknown> = (
+  response: ({ ok: true } & T) | { ok: false; error: string }
+) => void
+
+function emitRoomStatePerMember(io: Server, room: ActiveRoom) {
+  room.version = (room.version ?? 0) + 1
+  for (const player of [...room.players, ...(room.spectators ?? [])]) {
+    io.to(player.socketId).emit('room:updated', serializeRoomForSocket(room, player.socketId))
+  }
+}
+
+function emitPictionaryStatePerMember(io: Server, room: ActiveRoom) {
+  if (!room.pictionaryState) return
+  for (const player of [...room.players, ...(room.spectators ?? [])]) {
+    io.to(player.socketId).emit('pictionary:state', {
+      code: room.code,
+      state: pictionaryEngine.getPublicState(room.pictionaryState, player.socketId)
+    })
+  }
+}
+
+function notifyPreviousRoom(io: Server, socket: Socket, outcome: RoomLeaveOutcome | null) {
+  if (!outcome) return
+  void socket.leave(outcome.code)
+  if (outcome.updatedRoom) {
+    emitRoomStatePerMember(io, outcome.updatedRoom)
+  }
+}
+
+function identifyMember(socket: Socket, store: LobbyStore) {
+  const member = store.member(socket.id),
+    session = socket.data.session
+  if (member && socket.data.platform && session?.accountId) {
+    member.accountId = session.accountId
+    member.registered = !session.account.isGuest
+    member.connected = true
+  }
+}
+
+export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: ChatRepository) {
+  const rateLimiter = new SocketRateLimiter()
+
+  function broadcastPublicLobby() {
+    io.emit('lobby:rooms', store.listPublicRooms())
+  }
+
+  const clock = setInterval(() => {
+    for (const result of store.expirePictionaryRounds()) {
+      io.to(result.room.code).emit('round:end', {
+        code: result.room.code,
+        revealedWord: result.revealedWord,
+        finished: result.finished,
+        nextDrawerNickname: result.nextDrawerNickname,
+        scoreboard: result.scoreboard
+      })
+      emitPictionaryStatePerMember(io, result.room)
+      emitRoomStatePerMember(io, result.room)
+    }
+  }, 250)
+  clock.unref()
+  io.httpServer?.once('close', () => clearInterval(clock))
+
+  io.on('connection', (socket) => {
+    socket.emit('lobby:rooms', store.listPublicRooms())
+
+    socket.on('lobby:list', (ack?: SocketAck<{ rooms: PublicRoomSummary[] }>) => {
+      sendAck(ack, { ok: true, rooms: store.listPublicRooms() })
+    })
+
+    socket.on('room:create', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+      if (!rateLimiter.consume(socket.id, 'room:create', 5, 60_000)) {
+        sendAck(ack, { ok: false, error: 'Bạn tạo phòng quá nhanh, vui lòng thử lại sau ít phút.' })
+        return
+      }
+      const parsed = createRoomSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Dữ liệu tạo phòng không hợp lệ.'
+        })
+        return
+      }
+
+      let created: { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
+      try {
+        created = store.createRoom({
+          socketId: socket.id,
+          ...parsed.data
+        })
+      } catch (error) {
+        sendAck(ack, {
+          ok: false,
+          error: error instanceof Error ? error.message : 'Không thể tạo phòng mới.'
+        })
+        return
+      }
+      const { room, leftPrevious } = created
+      identifyMember(socket, store)
+      notifyPreviousRoom(io, socket, leftPrevious)
+      void socket.join(room.code)
+      broadcastPublicLobby()
+      sendAck(ack, { ok: true, room: serializeRoomForSocket(room, socket.id) })
+    })
+
+    socket.on('room:join', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+      if (!rateLimiter.consume(socket.id, 'room:join', 8, 30_000)) {
+        sendAck(ack, { ok: false, error: 'Bạn thử vào phòng quá nhanh, vui lòng chờ 30 giây.' })
+        return
+      }
+      const parsed = joinRoomSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Dữ liệu tham gia phòng không hợp lệ.'
+        })
+        return
+      }
+
+      const result = store.joinRoom({
+        socketId: socket.id,
+        ...parsed.data
+      })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      identifyMember(socket, store)
+      notifyPreviousRoom(io, socket, result.leftPrevious)
+      void socket.join(result.room.code)
+      emitRoomStatePerMember(io, result.room)
+      broadcastPublicLobby()
+      sendAck(ack, { ok: true, room: serializeRoomForSocket(result.room, socket.id) })
+    })
+
+    socket.on('room:leave', (...args: unknown[]) => {
+      const ack = args.reverse().find((value) => typeof value === 'function') as
+        | SocketAck
+        | undefined
+      const outcome = store.leaveRoom(socket.id)
+      notifyPreviousRoom(io, socket, outcome)
+      if (outcome) broadcastPublicLobby()
+      sendAck(ack, { ok: true })
+    })
+
+    socket.on(
+      'game:start',
+      (
+        payload: unknown,
+        ack?: SocketAck<{
+          caroState?: CaroGameState
+          pictionaryState?: PictionaryPublicState
+          chessState?: ChessState
+        }>
+      ) => {
+        const parsed = roomCodePayloadSchema.safeParse(payload)
+        if (!parsed.success) {
+          sendAck(ack, {
+            ok: false,
+            error: parsed.error.issues[0]?.message ?? 'Yêu cầu bắt đầu ván không hợp lệ.'
+          })
+          return
+        }
+
+        const result = store.startGame({
+          socketId: socket.id,
+          code: parsed.data.code
+        })
+        if (!result.ok) {
+          sendAck(ack, result)
+          return
+        }
+
+        emitRoomStatePerMember(io, result.room)
+        broadcastPublicLobby()
+
+        if (result.game === 'CHESS') {
+          sendAck(ack, { ok: true, chessState: result.chessState })
+          return
+        }
+        if (result.game === 'CARO') {
+          sendAck(ack, { ok: true, caroState: result.caroState })
+          return
+        }
+
+        emitPictionaryStatePerMember(io, result.room)
+        sendAck(ack, {
+          ok: true,
+          pictionaryState: pictionaryEngine.getPublicState(result.pictionaryState, socket.id)
+        })
+      }
+    )
+
+    socket.on('caro:move', (payload: unknown, ack?: SocketAck<{ caroState: CaroGameState }>) => {
+      const parsed = caroMoveSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Nước đi không hợp lệ.'
+        })
+        return
+      }
+
+      const result = store.applyCaroMove({
+        socketId: socket.id,
+        code: parsed.data.code,
+        row: parsed.data.row,
+        col: parsed.data.col
+      })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      emitRoomStatePerMember(io, result.room)
+      io.to(parsed.data.code).emit('game:state', {
+        code: parsed.data.code,
+        caroState: result.caroState
+      })
+      sendAck(ack, { ok: true, caroState: result.caroState })
+    })
+
+    socket.on('draw:stroke', (payload: unknown, ack?: SocketAck<{ stroke: DrawStroke }>) => {
+      if (!rateLimiter.consume(socket.id, 'draw:stroke', 60, 2_000)) {
+        sendAck(ack, { ok: false, error: 'Tốc độ gửi nét vẽ vượt giới hạn cho phép.' })
+        return
+      }
+      const parsed = drawStrokeSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Nét vẽ không hợp lệ.'
+        })
+        return
+      }
+
+      const { code, points, color, size } = parsed.data
+      const result = store.applyPictionaryStroke({
+        socketId: socket.id,
+        code,
+        stroke: { points, color, size }
+      })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      io.to(code).emit('draw:stroke', { code, stroke: result.stroke })
+      sendAck(ack, { ok: true, stroke: result.stroke })
+    })
+
+    socket.on('draw:clear', (payload: unknown, ack?: SocketAck) => {
+      const parsed = roomCodePayloadSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Yêu cầu xóa bảng không hợp lệ.'
+        })
+        return
+      }
+
+      const result = store.clearPictionaryCanvas({ socketId: socket.id, code: parsed.data.code })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      io.to(parsed.data.code).emit('draw:clear', { code: parsed.data.code })
+      emitPictionaryStatePerMember(io, result.room)
+      sendAck(ack, { ok: true })
+    })
+
+    socket.on(
+      'guess:submit',
+      (payload: unknown, ack?: SocketAck<{ correct: boolean; pointsEarned: number }>) => {
+        if (!rateLimiter.consume(socket.id, 'guess:submit', 5, 5_000)) {
+          sendAck(ack, {
+            ok: false,
+            error: 'Bạn đoán quá nhanh, vui lòng chờ vài giây (đạt giới hạn tốc độ).'
+          })
+          return
+        }
+        const parsed = guessSubmitSchema.safeParse(payload)
+        if (!parsed.success) {
+          sendAck(ack, {
+            ok: false,
+            error: parsed.error.issues[0]?.message ?? 'Câu đoán không hợp lệ.'
+          })
+          return
+        }
+
+        const result = store.submitPictionaryGuess({
+          socketId: socket.id,
+          code: parsed.data.code,
+          text: parsed.data.text
+        })
+        if (!result.ok) {
+          sendAck(ack, result)
+          return
+        }
+
+        io.to(parsed.data.code).emit('chat:message', result.chatMessage)
+        if (result.correct) {
+          emitPictionaryStatePerMember(io, result.room)
+          emitRoomStatePerMember(io, result.room)
+        }
+        sendAck(ack, { ok: true, correct: result.correct, pointsEarned: result.pointsEarned })
+      }
+    )
+
+    socket.on(
+      'round:end',
+      (
+        payload: unknown,
+        ack?: SocketAck<{
+          revealedWord: string
+          finished: boolean
+          nextDrawerNickname: string | null
+          scoreboard: ScoreEntry[]
+        }>
+      ) => {
+        const parsed = roomCodePayloadSchema.safeParse(payload)
+        if (!parsed.success) {
+          sendAck(ack, {
+            ok: false,
+            error: parsed.error.issues[0]?.message ?? 'Yêu cầu kết thúc vòng không hợp lệ.'
+          })
+          return
+        }
+
+        if (store.getRoom(parsed.data.code)?.settings?.mode === 'RANKED') {
+          sendAck(ack, { ok: false, error: 'Vòng Ranked tự kết thúc theo đồng hồ.' })
+          return
+        }
+        const result = store.endPictionaryRound({ socketId: socket.id, code: parsed.data.code })
+        if (!result.ok) {
+          sendAck(ack, result)
+          return
+        }
+
+        const summary = {
+          code: parsed.data.code,
+          revealedWord: result.revealedWord,
+          finished: result.finished,
+          nextDrawerNickname: result.nextDrawerNickname,
+          scoreboard: result.scoreboard
+        }
+        io.to(parsed.data.code).emit('round:end', summary)
+        emitPictionaryStatePerMember(io, result.room)
+        emitRoomStatePerMember(io, result.room)
+        sendAck(ack, {
+          ok: true,
+          revealedWord: result.revealedWord,
+          finished: result.finished,
+          nextDrawerNickname: result.nextDrawerNickname,
+          scoreboard: result.scoreboard
+        })
+      }
+    )
+
+    socket.on(
+      'chat:history',
+      async (payload: unknown, ack?: SocketAck<{ messages: ChatMessage[] }>) => {
+        const parsed = z
+          .strictObject({ code: roomCodeSchema, before: z.string().uuid().optional() })
+          .safeParse(payload)
+        if (!parsed.success || store.getSocketRoomCode(socket.id) !== parsed.data.code) {
+          sendAck(ack, { ok: false, error: 'Bạn không thuộc phòng này.' })
+          return
+        }
+        if (!rateLimiter.consume(socket.id, 'chat:history', 10, 10_000)) {
+          sendAck(ack, { ok: false, error: 'Vui lòng chờ trước khi tải lịch sử tiếp.' })
+          return
+        }
+        const room = store.getRoom(parsed.data.code)
+        if (!room) {
+          sendAck(ack, { ok: false, error: 'Phòng đã đóng.' })
+          return
+        }
+        try {
+          sendAck(ack, {
+            ok: true,
+            messages: chat
+              ? await chat.history(
+                  room,
+                  parsed.data.before,
+                  store.member(socket.id)?.accountId ?? socket.id
+                )
+              : room.messages.slice(-50)
+          })
+        } catch {
+          sendAck(ack, { ok: false, error: 'Không tải được lịch sử chat.' })
+        }
+      }
+    )
+
+    socket.on('chat:send', async (payload: unknown, ack?: SocketAck<{ message: ChatMessage }>) => {
+      if (!rateLimiter.consume(socket.id, 'chat:send', 10, 10_000)) {
+        sendAck(ack, { ok: false, error: 'Bạn gửi tin nhắn quá nhanh, vui lòng chờ vài giây.' })
+        return
+      }
+      const parsed = sendChatSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Tin nhắn không hợp lệ.'
+        })
+        return
+      }
+
+      const result = store.prepareChatMessage({
+        socketId: socket.id,
+        code: parsed.data.code,
+        text: parsed.data.text
+      })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      try {
+        const message = chat
+          ? await chat.save(
+              result.room,
+              result.message,
+              parsed.data.clientMessageId ?? result.message.id
+            )
+          : result.message
+        if (store.getSocketRoomCode(socket.id) !== parsed.data.code) {
+          sendAck(ack, { ok: false, error: 'Bạn đã rời phòng.' })
+          return
+        }
+        store.commitChatMessage(result.room, message)
+        io.to(parsed.data.code).emit('chat:message', message)
+        sendAck(ack, { ok: true, message })
+      } catch {
+        sendAck(ack, { ok: false, error: 'Không lưu được tin nhắn. Vui lòng thử lại.' })
+      }
+    })
+
+    socket.on('disconnect', () => {
+      rateLimiter.clearSocket(socket.id)
+      if (socket.data.platform) return
+      const outcome = store.leaveRoom(socket.id)
+      if (!outcome) return
+      if (outcome.updatedRoom) {
+        emitRoomStatePerMember(io, outcome.updatedRoom)
+      }
+      broadcastPublicLobby()
+    })
+  })
+}

@@ -1,0 +1,165 @@
+import type { PrismaClient } from '@prisma/client'
+import type { Server } from 'socket.io'
+import { caroBot, chessBot } from '../game-engines/shared/bot.providers.js'
+import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
+import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
+import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
+import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+export function startPlatformTick(context: {
+  io: Server
+  store: LobbyStore
+  prisma: PrismaClient
+  disconnected: Map<string, number>
+  recorded: Set<string>
+  announced: Set<string>
+  publish: (room: ActiveRoom) => void
+  capture: () => Promise<void>
+  isStopped: () => boolean
+  setEnabledGames: (games: string[]) => void
+}) {
+  const {
+    io,
+    store,
+    prisma,
+    disconnected,
+    recorded,
+    announced,
+    publish,
+    capture,
+    isStopped,
+    setEnabledGames
+  } = context
+  let ticking = false,
+    lastSnapshot = 0
+  const clock = setInterval(async () => {
+    if (ticking || isStopped()) return
+    ticking = true
+    try {
+      for (const [id, deadline] of disconnected)
+        if (deadline <= Date.now()) {
+          const code = store.getSocketRoomCode(id),
+            room = code ? store.getRoom(code) : undefined
+          if (
+            room?.matchId &&
+            !outcome(room) &&
+            room.players.some((player) => player.socketId === id)
+          ) {
+            const opponent = room.players.find(
+              (player) => player.socketId !== id && player.connected !== false
+            )
+            if (opponent && room.caroState) {
+              room.caroState.winner = room.caroState.players.X.socketId === id ? 'O' : 'X'
+              room.finishReason = 'DISCONNECT'
+              await persistMatch(prisma, room)
+            } else if (opponent && room.chessState) {
+              room.chessState.winner = room.chessState.players.w.socketId === id ? 'b' : 'w'
+              room.chessState.reason = 'DISCONNECT'
+              await persistMatch(prisma, room)
+            } else
+              await prisma.matchRecord.updateMany({
+                where: { id: room.matchId, status: 'IN_GAME' },
+                data: {
+                  status: 'ABORTED',
+                  endedAt: new Date(),
+                  result: { reason: 'DISCONNECT', winners: [], draw: true }
+                }
+              })
+          }
+          disconnected.delete(id)
+          const result = store.leaveRoom(id)
+          if (result?.updatedRoom) publish(result.updatedRoom)
+        }
+      for (const room of store.tickCaroGames()) {
+        store.systemMessage(room, 'Ván Caro kết thúc vì hết giờ.')
+        publish(room)
+      }
+      for (const room of store.tickChessGames()) {
+        store.systemMessage(room, 'Ván cờ vua đã kết thúc.')
+        publish(room)
+      }
+      for (const room of store.allRooms()) {
+        if (room.chessState && !room.chessState.winner) {
+          const bot = room.players.find(
+            (player) =>
+              player.isBot &&
+              player.socketId === room.chessState!.players[room.chessState!.turn].socketId
+          )
+          if (bot) {
+            const move = chessBot(room.chessState, bot.difficulty ?? 'easy')
+            if (move) {
+              store.playChess(bot.socketId, room.code, move.from, move.to, move.promotion)
+              publish(room)
+            }
+          }
+        }
+        if (room.caroState && !room.caroState.winner) {
+          const bot = room.players.find(
+            (player) =>
+              player.isBot &&
+              player.socketId === room.caroState!.players[room.caroState!.currentTurn].socketId
+          )
+          if (bot) {
+            const move = caroBot(room.caroState, bot.difficulty ?? 'easy')
+            if (move) {
+              store.applyCaroMove({
+                socketId: bot.socketId,
+                code: room.code,
+                row: move.row,
+                col: move.col
+              })
+              publish(room)
+            }
+          }
+        }
+        if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
+          if (!recorded.has(room.matchId)) {
+            await persistMatch(prisma, structuredClone(room))
+            recorded.add(room.matchId)
+          }
+          announced.add(room.matchId)
+          store.systemMessage(room, 'Ván đã kết thúc. Kết quả được lưu vào lịch sử trận.')
+          publish(room)
+          if (recorded.size > 10000) recorded.delete(recorded.values().next().value!)
+          if (announced.size > 10000) announced.delete(announced.values().next().value!)
+        }
+      }
+      if (Date.now() - lastSnapshot >= 5000) {
+        lastSnapshot = Date.now()
+        const config = await prisma.platformConfig.findMany()
+        const games = config.find((item) => item.key === 'enabledGames')?.value
+        const blockedWords = config.find((item) => item.key === 'chatBlockedWords')?.value
+        if (Array.isArray(blockedWords))
+          setBlockedWords(blockedWords.filter((word): word is string => typeof word === 'string'))
+        if (Array.isArray(games))
+          setEnabledGames(games.filter((value): value is string => typeof value === 'string'))
+        setCustomWordPacks(
+          Object.fromEntries(
+            config
+              .filter((item) => item.key.startsWith('words:') && Array.isArray(item.value))
+              .map((item) => [item.key.slice(6), item.value as string[]])
+          )
+        )
+        for (const room of store.allRooms()) {
+          if (room.pictionaryState?.status === 'DRAWING') publish(room)
+          if (
+            (room.status === 'WAITING' || outcome(room)) &&
+            Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60_000
+          ) {
+            for (const member of [...room.players, ...(room.spectators ?? [])]) {
+              io.to(member.socketId).emit('room:kicked')
+              store.leaveRoom(member.socketId)
+            }
+          }
+        }
+        void capture()
+      }
+    } catch {
+      console.error('Platform tick failed; will retry.')
+    } finally {
+      ticking = false
+    }
+  }, 500)
+  clock.unref()
+
+  return () => clearInterval(clock)
+}

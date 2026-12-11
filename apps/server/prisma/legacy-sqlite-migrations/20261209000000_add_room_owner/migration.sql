@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Room" ADD COLUMN "ownerId" TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,19 @@
+{
+  "name": "@multigame/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types.d.ts",
+      "import": "./schemas.js"
+    },
+    "./schemas": {
+      "types": "./schemas.d.ts",
+      "import": "./schemas.js"
+    }
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

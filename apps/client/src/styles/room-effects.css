@@ -1,0 +1,229 @@
+/* Compact player tiles leave the sidebar's remaining height to conversation. */
+.game-shell .room-members {
+  padding: 10px;
+}
+.game-shell .room-members .section-heading {
+  margin-bottom: 6px;
+}
+.game-shell .room-member-list {
+  gap: 6px;
+}
+.game-shell .room-member-list .player-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  padding: 8px;
+}
+.game-shell .player-identity {
+  grid-column: 1;
+  min-width: 0;
+}
+.game-shell .player-identity .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.64rem;
+}
+.game-shell .player-identity strong {
+  font-size: 0.68rem;
+}
+.game-shell .player-clock-row {
+  grid-column: 2;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: end;
+  justify-content: center;
+  margin: 0;
+  gap: 1px;
+}
+.game-shell .player-total-time {
+  font-size: 1rem;
+  gap: 4px;
+}
+.game-shell .player-total-time svg {
+  width: 11px;
+  height: 11px;
+}
+.game-shell .player-turn-time {
+  font-size: 0.56rem;
+}
+.game-shell .player-ready-row {
+  grid-column: 1 / -1;
+  margin: 0;
+  gap: 4px;
+  min-height: 19px;
+}
+.game-shell .player-ready-row .ready-small {
+  min-height: 25px;
+  padding: 4px 7px;
+}
+.game-shell .turn-progress {
+  grid-column: 1 / -1;
+  margin: 0;
+  height: 2px;
+}
+.game-shell .ready-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--success);
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.57rem;
+  line-height: 1;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-shadow: 0 0 10px var(--success-soft);
+  animation: ready-word 0.45s cubic-bezier(0.2, 1.5, 0.5, 1);
+  overflow: hidden;
+}
+.game-shell .ready-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, var(--success-soft) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: ready-shine 1.8s ease-in-out 3;
+}
+.game-shell .ready-label svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.match-result .rematch-readiness > .ready {
+  font-weight: 750;
+  animation: ready-word 0.35s ease-out;
+}
+.game-start-effect {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse, var(--app-bg) 0%, transparent 65%);
+  animation: start-fade 1.3s ease-in-out forwards;
+}
+.game-start-effect > span {
+  color: var(--focus);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.4em;
+  margin-bottom: 8px;
+}
+.game-start-effect > strong {
+  position: relative;
+  color: var(--accent);
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: 0 4px 28px var(--accent-soft);
+  animation: start-word 0.5s cubic-bezier(0.15, 1.5, 0.4, 1);
+}
+.game-start-effect > i {
+  width: 140px;
+  height: 3px;
+  border-radius: 4px;
+  margin-top: 14px;
+  background: var(--accent-gradient);
+  animation: start-line 0.6s ease-out;
+}
+.match-result.won .result-copy h2 {
+  color: var(--accent);
+  text-shadow: 0 2px 20px var(--accent-soft);
+  animation: ready-word 0.55s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+.match-result.lost .result-copy h2 {
+  color: var(--focus);
+  animation: result-word 0.5s ease-out;
+}
+@keyframes ready-word {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ready-shine {
+  50%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes start-word {
+  from {
+    opacity: 0;
+    transform: translateX(-45px) skewX(-10deg) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) skewX(0) scale(1);
+  }
+}
+@keyframes start-line {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 140px;
+    opacity: 1;
+  }
+}
+@keyframes start-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes result-word {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 800px) {
+  .game-shell .room-members {
+    padding: 5px;
+  }
+  .game-shell .room-member-list .player-tile {
+    gap: 4px;
+    padding: 6px;
+  }
+  .game-shell .player-clock-row {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .game-shell .player-identity {
+    grid-column: 1 / -1;
+  }
+  .game-shell .player-total-time {
+    font-size: 0.9rem;
+  }
+  .game-shell .ready-label {
+    font-size: 0.52rem;
+  }
+}

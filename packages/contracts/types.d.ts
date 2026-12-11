@@ -1,0 +1,135 @@
+export type GameKey = 'CARO' | 'CHESS' | 'PICTIONARY'
+export type RoomInput = { name: string; game: GameKey; visibility: 'PUBLIC' | 'PRIVATE' }
+export type Stone = 'X' | 'O'
+export type Coord = { row: number; col: number }
+
+export type CaroGameState = {
+  turnDeadlineAt?: number
+  turnSeconds?: number
+  history?: Array<{ row: number; col: number; mark: Stone }>
+  clock?: { remaining: Record<Stone, number>; lastTick: number; incrementMs: number }
+  drawOffer?: string | null
+  undoOffer?: string | null
+  board: Array<Array<Stone | null>>
+  currentTurn: Stone
+  moveCount: number
+  winner: Stone | 'DRAW' | null
+  winningLine: Coord[] | null
+  lastMove: { row: number; col: number; mark: Stone } | null
+  players: {
+    X: { socketId: string; nickname: string }
+    O: { socketId: string; nickname: string }
+  }
+}
+
+export type DrawStroke = {
+  points: Array<{ x: number; y: number }>
+  color: string
+  size: number
+}
+
+export type PictionaryPublicState = {
+  hint?: string
+  status: 'DRAWING' | 'ROUND_END' | 'FINISHED'
+  roundIndex: number
+  totalRounds: number
+  drawerSocketId: string
+  drawerNickname: string
+  roundDurationSec: number
+  roundEndsAt: string
+  wordLength: number
+  secretWord: string | null
+  strokes: DrawStroke[]
+  scores: Record<string, { nickname: string; score: number }>
+  guessedSocketIds: string[]
+  revealedWord: string | null
+}
+
+export type ChessState = {
+  turnDeadlineAt?: number
+  turnSeconds?: number
+  fen: string
+  pgn: string
+  moves: string[]
+  turn: 'w' | 'b'
+  check: boolean
+  winner: 'w' | 'b' | 'DRAW' | null
+  reason: string | null
+  players: { w: { socketId: string; nickname: string }; b: { socketId: string; nickname: string } }
+  remaining: { w: number; b: number }
+  incrementMs: number
+  lastTick: number
+  drawOffer: string | null
+}
+export type PlayerInfo = {
+  difficulty?: 'easy' | 'medium' | 'hard'
+  ready?: boolean
+  connected?: boolean
+  accountId?: string
+  registered?: boolean
+  isBot?: boolean
+  muted?: boolean
+  socketId: string
+  nickname: string
+  joinedAt: string
+}
+
+export type ChatMessage = {
+  reactions?: Record<string, number>
+  selfReactions?: string[]
+  kind?: string
+  id: string
+  senderSocketId: string
+  nickname: string
+  text: string
+  sentAt: string
+}
+
+export type ActiveRoom = {
+  finishReason?: string
+  hasPassword?: boolean
+  version?: number
+  id?: string
+  matchId?: string
+  chessState?: ChessState | null
+  spectators?: PlayerInfo[]
+  settings?: {
+    locked: boolean
+    allowSpectators: boolean
+    readyRequired: boolean
+    turnSeconds?: number
+    timeSeconds: number
+    increment: number
+    mode: 'CASUAL' | 'RANKED'
+    allowUndo?: boolean
+    wordSetKey?: string
+    roundSeconds?: number
+  }
+  code: string
+  name: string
+  game: RoomInput['game']
+  visibility: RoomInput['visibility']
+  status: 'WAITING' | 'PLAYING'
+  maxPlayers: number
+  hostSocketId: string
+  players: PlayerInfo[]
+  messages: ChatMessage[]
+  caroState: CaroGameState | null
+  pictionaryState: PictionaryPublicState | null
+  createdAt: string
+}
+
+export type PublicRoomSummary = {
+  hasPassword?: boolean
+  locked?: boolean
+  code: string
+  name: string
+  game: RoomInput['game']
+  playerCount: number
+  maxPlayers: number
+  hostNickname: string
+  createdAt: string
+}
+
+export type CaroPlayerPair = CaroGameState['players']
+export type RoomSettings = NonNullable<ActiveRoom['settings']>

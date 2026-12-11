@@ -1,0 +1,885 @@
+import type { ChatMessage, GameKey, PlayerInfo, RoomSettings } from '@multigame/contracts'
+import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
+import { caroEngine, type CaroGameState } from '../../../game-engines/caro/caro.engine.js'
+import {
+  moveChess,
+  startChess,
+  tickChess,
+  type ChessState
+} from '../../../game-engines/chess/chess.engine.js'
+import {
+  normalizeVietnamese,
+  PICTIONARY_MIN_PLAYERS,
+  pictionaryEngine,
+  type DrawStroke,
+  type PictionaryGameState,
+  type PictionaryPublicState,
+  type ScoreEntry
+} from '../../../game-engines/pictionary/pictionary.engine.js'
+import { filterChatText } from '../../chat/services/chat-filter.service.js'
+import { getWordPack } from '../../games/repositories/word.repository.js'
+export type { ChatMessage, PlayerInfo, RoomSettings } from '@multigame/contracts'
+
+export type GameType = GameKey
+export type RoomVisibility = 'PUBLIC' | 'PRIVATE'
+export type RoomStatus = 'WAITING' | 'PLAYING'
+
+export type ActiveRoom = {
+  id?: string
+  version?: number
+  lastActiveAt?: number
+  finishReason?: string
+  matchId?: string
+  settings?: RoomSettings
+  passwordHash?: string
+  spectators?: PlayerInfo[]
+  chessState?: ChessState | null
+  actions?: Array<{ actor: string; type: string; payload: unknown; at: number }>
+  code: string
+  name: string
+  game: GameType
+  visibility: RoomVisibility
+  status: RoomStatus
+  maxPlayers: number
+  hostSocketId: string
+  players: PlayerInfo[]
+  messages: ChatMessage[]
+  caroState: CaroGameState | null
+  pictionaryState: PictionaryGameState | null
+  createdAt: string
+}
+
+export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState'> & {
+  hasPassword: boolean
+  pictionaryState: PictionaryPublicState | null
+}
+
+export type PublicRoomSummary = {
+  hasPassword: boolean
+  locked: boolean
+  code: string
+  name: string
+  game: GameType
+  playerCount: number
+  maxPlayers: number
+  hostNickname: string
+  createdAt: string
+}
+
+export type RoomLeaveOutcome = {
+  code: string
+  updatedRoom?: ActiveRoom
+}
+
+export const ROOM_CODE_LENGTH = 6
+export const MAX_CHAT_HISTORY = 100
+export const MAX_ACTIVE_ROOMS = 200
+export const MAX_EXPIRED_CODES = 1000
+export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
+  CARO: 2,
+  PICTIONARY: 8,
+  CHESS: 2
+}
+
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): PublicActiveRoom {
+  return {
+    finishReason: room.finishReason,
+    hasPassword: Boolean(room.passwordHash),
+    version: room.version,
+    id: room.id,
+    matchId: room.matchId,
+    settings: room.settings,
+    spectators: room.spectators?.map((player) => ({ ...player })),
+    chessState: room.chessState,
+    code: room.code,
+    name: room.name,
+    game: room.game,
+    visibility: room.visibility,
+    status: room.status,
+    maxPlayers: room.maxPlayers,
+    hostSocketId: room.hostSocketId,
+    players: room.players.map((player) => ({ ...player })),
+    messages: room.messages.map((message) => ({ ...message })),
+    caroState: room.caroState ? caroEngine.getPublicState(room.caroState) : null,
+    pictionaryState: room.pictionaryState
+      ? pictionaryEngine.getPublicState(room.pictionaryState, viewerSocketId)
+      : null,
+    createdAt: room.createdAt
+  }
+}
+
+export class LobbyStore {
+  private readonly rooms = new Map<string, ActiveRoom>()
+  private readonly socketToRoom = new Map<string, string>()
+  private readonly expiredCodes = new Set<string>()
+
+  listPublicRooms(): PublicRoomSummary[] {
+    const summaries: PublicRoomSummary[] = []
+    for (const room of this.rooms.values()) {
+      if (room.visibility !== 'PUBLIC' || room.status !== 'WAITING') continue
+      const host = room.players.find((player) => player.socketId === room.hostSocketId)
+      summaries.push({
+        hasPassword: Boolean(room.passwordHash),
+        locked: Boolean(room.settings?.locked),
+        code: room.code,
+        name: room.name,
+        game: room.game,
+        playerCount: room.players.length,
+        maxPlayers: room.maxPlayers,
+        hostNickname: host?.nickname ?? 'Chủ phòng',
+        createdAt: room.createdAt
+      })
+    }
+    return summaries.sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+  }
+
+  getRoom(code: string): ActiveRoom | undefined {
+    return this.rooms.get(code.trim().toUpperCase())
+  }
+
+  getSocketRoomCode(socketId: string): string | undefined {
+    return this.socketToRoom.get(socketId)
+  }
+
+  createRoom(input: {
+    socketId: string
+    nickname: string
+    name: string
+    game: GameType
+    visibility: RoomVisibility
+    password?: string
+    settings?: Partial<RoomSettings>
+  }): { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null } {
+    if (this.rooms.size >= MAX_ACTIVE_ROOMS) {
+      throw new Error('Hệ thống đang đạt giới hạn số phòng hoạt động. Vui lòng thử lại sau.')
+    }
+    const leftPrevious = this.leaveRoom(input.socketId)
+    const now = new Date().toISOString()
+    const code = this.generateUniqueCode()
+    const room: ActiveRoom = {
+      id: randomUUID(),
+      lastActiveAt: Date.now(),
+      version: 0,
+      settings: {
+        locked: false,
+        allowSpectators: true,
+        readyRequired: false,
+        turnSeconds: 30,
+        timeSeconds: 300,
+        increment: 0,
+        mode: 'CASUAL',
+        ...input.settings
+      },
+      passwordHash: input.password ? hashRoomPassword(input.password) : undefined,
+      spectators: [],
+      chessState: null,
+      code,
+      name: input.name,
+      game: input.game,
+      visibility: input.visibility,
+      status: 'WAITING',
+      maxPlayers: MAX_PLAYERS_BY_GAME[input.game],
+      hostSocketId: input.socketId,
+      players: [
+        {
+          socketId: input.socketId,
+          nickname: input.nickname,
+          joinedAt: now
+        }
+      ],
+      messages: [],
+      caroState: null,
+      pictionaryState: null,
+      createdAt: now
+    }
+    this.rooms.set(code, room)
+    this.socketToRoom.set(input.socketId, code)
+    return { room, leftPrevious }
+  }
+
+  joinRoom(input: {
+    socketId: string
+    nickname: string
+    code: string
+    password?: string
+    spectator?: boolean
+  }):
+    | { ok: true; room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
+    | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) {
+      if (this.expiredCodes.has(normalizedCode)) {
+        return { ok: false, error: 'Mã phòng đã hết hiệu lực.' }
+      }
+      return { ok: false, error: 'Mã phòng không tồn tại hoặc đã hết hiệu lực.' }
+    }
+
+    if (this.socketToRoom.get(input.socketId) === normalizedCode)
+      return { ok: true, room, leftPrevious: null }
+    if (room.settings?.locked) return { ok: false, error: 'Phòng đang bị khóa.' }
+    if (room.passwordHash && !verifyRoomPassword(input.password ?? '', room.passwordHash))
+      return { ok: false, error: 'Mật khẩu phòng không đúng.' }
+    if (input.spectator) {
+      if (!room.settings?.allowSpectators || (room.spectators?.length ?? 0) >= 20)
+        return { ok: false, error: 'Không thể vào xem phòng này.' }
+      if (this.socketToRoom.get(input.socketId) === normalizedCode)
+        return { ok: true, room, leftPrevious: null }
+      const leftPrevious = this.leaveRoom(input.socketId)
+      room.spectators ??= []
+      room.spectators.push({
+        socketId: input.socketId,
+        nickname: input.nickname,
+        joinedAt: new Date().toISOString()
+      })
+      this.socketToRoom.set(input.socketId, normalizedCode)
+      return { ok: true, room, leftPrevious }
+    }
+    if (room.status !== 'WAITING') {
+      return { ok: false, error: 'Ván chơi đã bắt đầu, không thể tham gia lúc này.' }
+    }
+
+    const existingMember = room.players.find((player) => player.socketId === input.socketId)
+    if (existingMember) {
+      existingMember.nickname = input.nickname
+      return { ok: true, room, leftPrevious: null }
+    }
+
+    if (room.players.length >= room.maxPlayers) {
+      return { ok: false, error: 'Phòng đã đầy.' }
+    }
+
+    const normalizedNickname = input.nickname.toLocaleLowerCase('vi-VN')
+    const duplicateName = room.players.some(
+      (player) => player.nickname.toLocaleLowerCase('vi-VN') === normalizedNickname
+    )
+    if (duplicateName) {
+      return { ok: false, error: 'Nickname này đã được dùng trong phòng.' }
+    }
+
+    const leftPrevious = this.leaveRoom(input.socketId)
+    room.players.push({
+      socketId: input.socketId,
+      nickname: input.nickname,
+      joinedAt: new Date().toISOString()
+    })
+    this.socketToRoom.set(input.socketId, normalizedCode)
+    return { ok: true, room, leftPrevious }
+  }
+
+  leaveRoom(socketId: string): RoomLeaveOutcome | null {
+    const code = this.socketToRoom.get(socketId)
+    if (!code) return null
+    this.socketToRoom.delete(socketId)
+
+    const room = this.rooms.get(code)
+    if (!room) return null
+
+    const leaving = [...room.players, ...(room.spectators ?? [])].find(
+      (player) => player.socketId === socketId
+    )
+    const wasPlayer = room.players.some((player) => player.socketId === socketId)
+    room.players = room.players.filter((player) => player.socketId !== socketId)
+    room.spectators = room.spectators?.filter((player) => player.socketId !== socketId)
+    if (room.players.length === 0 || room.players.every((player) => player.isBot)) {
+      this.rooms.delete(code)
+      this.expiredCodes.add(code)
+      if (this.expiredCodes.size > MAX_EXPIRED_CODES) {
+        const oldest = this.expiredCodes.values().next().value
+        if (oldest) this.expiredCodes.delete(oldest)
+      }
+      return { code }
+    }
+
+    if (room.hostSocketId === socketId) {
+      room.hostSocketId = (room.players.find((player) => !player.isBot) ?? room.players[0]).socketId
+    }
+    if (room.status === 'PLAYING' && wasPlayer) {
+      room.status = 'WAITING'
+      room.caroState = null
+      room.pictionaryState = null
+      room.chessState = null
+    }
+    this.systemMessage(
+      room,
+      (leaving?.nickname ?? 'Một người chơi') +
+        ' đã rời phòng. Chủ phòng: ' +
+        (room.players.find((player) => player.socketId === room.hostSocketId)?.nickname ?? '')
+    )
+    return { code, updatedRoom: room }
+  }
+
+  startGame(input: {
+    socketId: string
+    code: string
+  }):
+    | { ok: true; game: 'CHESS'; room: ActiveRoom; chessState: ChessState }
+    | { ok: true; game: 'CARO'; room: ActiveRoom; caroState: CaroGameState }
+    | { ok: true; game: 'PICTIONARY'; room: ActiveRoom; pictionaryState: PictionaryGameState }
+    | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) {
+      return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.hostSocketId !== input.socketId) {
+      return { ok: false, error: 'Chỉ chủ phòng mới được bắt đầu ván chơi.' }
+    }
+
+    if (
+      room.status === 'PLAYING' &&
+      ((room.caroState && !room.caroState.winner) ||
+        room.pictionaryState?.status === 'DRAWING' ||
+        (room.chessState && !room.chessState.winner))
+    )
+      return { ok: false, error: 'Ván đang diễn ra.' }
+    if (
+      (Boolean(room.matchId) || room.settings?.readyRequired || room.settings?.mode === 'RANKED') &&
+      room.players.some(
+        (player) =>
+          !player.ready &&
+          !player.isBot &&
+          (Boolean(room.matchId) || player.socketId !== room.hostSocketId)
+      )
+    )
+      return { ok: false, error: 'Chờ tất cả người chơi sẵn sàng.' }
+    if (room.players.some((player) => player.connected === false))
+      return { ok: false, error: 'Có người chơi đang mất kết nối.' }
+    if (
+      room.settings?.mode === 'RANKED' &&
+      room.players.some((player) => !player.registered || player.isBot)
+    )
+      return { ok: false, error: 'Ranked cần tài khoản và không cho bot tham gia.' }
+    const required = room.game === 'PICTIONARY' ? 3 : 2
+    if (room.players.length < required) return { ok: false, error: 'Chưa đủ người để bắt đầu ván.' }
+    if (
+      room.settings?.mode === 'RANKED' &&
+      new Set(room.players.map((player) => player.accountId)).size !== room.players.length
+    )
+      return { ok: false, error: 'Ranked cần các tài khoản khác nhau.' }
+    if (
+      room.settings?.mode === 'RANKED' &&
+      room.game !== 'PICTIONARY' &&
+      (room.settings.timeSeconds ?? 300) < 0
+    )
+      return { ok: false, error: 'Cờ vua Ranked cần đồng hồ.' }
+    for (const player of room.players) player.ready = Boolean(player.isBot)
+    room.finishReason = undefined
+    room.matchId = randomUUID()
+    room.actions = []
+    if (room.game === 'CHESS') {
+      if (room.players.length !== 2)
+        return { ok: false, error: 'Cần đủ 2 người chơi để bắt đầu cờ vua.' }
+      room.chessState = startChess(
+        { w: room.players[0], b: room.players[1] },
+        room.settings?.timeSeconds ?? 300,
+        room.settings?.increment ?? 0,
+        room.settings?.turnSeconds ?? 30
+      )
+      room.caroState = null
+      room.pictionaryState = null
+      room.status = 'PLAYING'
+      return { ok: true, game: 'CHESS', room, chessState: room.chessState }
+    }
+    room.chessState = null
+    if (room.game === 'CARO') {
+      if (room.players.length < 2) {
+        return { ok: false, error: 'Cần đủ 2 người chơi để bắt đầu Caro.' }
+      }
+      const [first, second] = room.players
+      const caroState = caroEngine.onStart({
+        X: { socketId: first.socketId, nickname: first.nickname },
+        O: { socketId: second.socketId, nickname: second.nickname }
+      })
+      room.status = 'PLAYING'
+      caroState.turnSeconds = room.settings?.turnSeconds ?? 30
+      caroState.turnDeadlineAt = Date.now() + caroState.turnSeconds * 1000
+      if ((room.settings?.timeSeconds ?? 300) > 0)
+        caroState.clock = {
+          remaining: {
+            X: (room.settings?.timeSeconds ?? 300) * 1000,
+            O: (room.settings?.timeSeconds ?? 300) * 1000
+          },
+          lastTick: Date.now(),
+          incrementMs: (room.settings?.increment ?? 0) * 1000
+        }
+      room.caroState = caroState
+      room.pictionaryState = null
+      return { ok: true, game: 'CARO', room, caroState: caroEngine.getPublicState(caroState) }
+    }
+
+    if (room.players.length < PICTIONARY_MIN_PLAYERS) {
+      return {
+        ok: false,
+        error: `Cần ít nhất ${PICTIONARY_MIN_PLAYERS} người chơi để bắt đầu vẽ đoán chữ.`
+      }
+    }
+    const pictionaryState = pictionaryEngine.onStart(
+      room.players.map((player) => ({ socketId: player.socketId, nickname: player.nickname })),
+      { words: getWordPack(room.settings?.wordSetKey), seconds: room.settings?.roundSeconds }
+    )
+    room.status = 'PLAYING'
+    room.caroState = null
+    room.pictionaryState = pictionaryState
+    return { ok: true, game: 'PICTIONARY', room, pictionaryState }
+  }
+
+  applyCaroMove(input: {
+    socketId: string
+    code: string
+    row: number
+    col: number
+  }): { ok: true; room: ActiveRoom; caroState: CaroGameState } | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) {
+      return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.status !== 'PLAYING' || !room.caroState) {
+      return { ok: false, error: 'Ván Caro chưa được bắt đầu.' }
+    }
+
+    if (room.caroState.winner) return { ok: false, error: 'Ván Caro đã kết thúc.' }
+    this.tickCaroRoom(room)
+    if (room.caroState.winner)
+      return { ok: true, room, caroState: caroEngine.getPublicState(room.caroState) }
+    const mover = room.caroState.currentTurn
+    const result = caroEngine.onAction(room.caroState, input.socketId, {
+      row: input.row,
+      col: input.col
+    })
+    if (!result.ok) return result
+
+    if (result.state.clock) {
+      result.state.clock.remaining[mover] += result.state.clock.incrementMs
+      result.state.clock.lastTick = Date.now()
+    }
+    result.state.turnSeconds ??= room.settings?.turnSeconds ?? 30
+    result.state.turnDeadlineAt = Date.now() + result.state.turnSeconds * 1000
+    this.recordAction(room, input.socketId, 'caro:move', { row: input.row, col: input.col })
+    room.caroState = result.state
+    return { ok: true, room, caroState: caroEngine.getPublicState(result.state) }
+  }
+
+  applyPictionaryStroke(input: {
+    socketId: string
+    code: string
+    stroke: DrawStroke
+  }): { ok: true; room: ActiveRoom; stroke: DrawStroke } | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.status !== 'PLAYING' || !room.pictionaryState) {
+      return { ok: false, error: 'Ván vẽ đoán chữ chưa được bắt đầu.' }
+    }
+
+    const result = pictionaryEngine.onAction(room.pictionaryState, input.socketId, {
+      type: 'stroke',
+      stroke: input.stroke
+    })
+    if (!result.ok) return result
+    room.pictionaryState = result.state
+    return { ok: true, room, stroke: input.stroke }
+  }
+
+  clearPictionaryCanvas(input: {
+    socketId: string
+    code: string
+  }): { ok: true; room: ActiveRoom } | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.status !== 'PLAYING' || !room.pictionaryState) {
+      return { ok: false, error: 'Ván vẽ đoán chữ chưa được bắt đầu.' }
+    }
+
+    const result = pictionaryEngine.onAction(room.pictionaryState, input.socketId, {
+      type: 'clear'
+    })
+    if (!result.ok) return result
+    room.pictionaryState = result.state
+    return { ok: true, room }
+  }
+
+  submitPictionaryGuess(input: { socketId: string; code: string; text: string }):
+    | {
+        ok: true
+        room: ActiveRoom
+        correct: boolean
+        pointsEarned: number
+        chatMessage: ChatMessage
+      }
+    | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.status !== 'PLAYING' || !room.pictionaryState) {
+      return { ok: false, error: 'Ván vẽ đoán chữ chưa được bắt đầu.' }
+    }
+    const sender = room.players.find((player) => player.socketId === input.socketId)
+    if (!sender) return { ok: false, error: 'Bạn không thuộc phòng này.' }
+
+    const result = pictionaryEngine.onAction(room.pictionaryState, input.socketId, {
+      type: 'guess',
+      text: input.text
+    })
+    if (!result.ok) return result
+
+    room.pictionaryState = result.state
+    const correct = Boolean(result.correct)
+    const pointsEarned = result.pointsEarned ?? 0
+
+    // Never leak the secret answer into the shared room chat when the guess is correct
+    const chatMessage: ChatMessage = correct
+      ? {
+          id: randomUUID(),
+          senderSocketId: 'system',
+          nickname: 'Hệ thống',
+          text: `${sender.nickname} đã đoán đúng từ khóa! (+${pointsEarned} điểm)`,
+          sentAt: new Date().toISOString()
+        }
+      : {
+          id: randomUUID(),
+          senderSocketId: sender.socketId,
+          nickname: sender.nickname,
+          text: filterChatText(input.text.trim()),
+          sentAt: new Date().toISOString()
+        }
+
+    room.messages.push(chatMessage)
+    if (room.messages.length > MAX_CHAT_HISTORY) {
+      room.messages.splice(0, room.messages.length - MAX_CHAT_HISTORY)
+    }
+
+    return { ok: true, room, correct, pointsEarned, chatMessage: { ...chatMessage } }
+  }
+
+  endPictionaryRound(input: { socketId: string; code: string }):
+    | {
+        ok: true
+        room: ActiveRoom
+        revealedWord: string
+        finished: boolean
+        nextDrawerNickname: string | null
+        scoreboard: ScoreEntry[]
+      }
+    | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (
+      room.status !== 'PLAYING' ||
+      !room.pictionaryState ||
+      room.pictionaryState.status !== 'DRAWING'
+    ) {
+      return { ok: false, error: 'Ván vẽ đoán chữ chưa được bắt đầu.' }
+    }
+    const canEnd =
+      room.hostSocketId === input.socketId || room.pictionaryState.drawerSocketId === input.socketId
+    if (!canEnd) {
+      return { ok: false, error: 'Chỉ chủ phòng hoặc người vẽ mới được kết thúc vòng.' }
+    }
+
+    const outcome = pictionaryEngine.endCurrentRound(room.pictionaryState)
+    room.pictionaryState = outcome.nextState
+    return {
+      ok: true,
+      room,
+      revealedWord: outcome.revealedWord,
+      finished: outcome.finished,
+      nextDrawerNickname: outcome.nextDrawerNickname,
+      scoreboard: outcome.scoreboard
+    }
+  }
+
+  expirePictionaryRounds(now = Date.now()) {
+    const outcomes = []
+    for (const room of this.rooms.values()) {
+      if (room.status !== 'PLAYING' || room.pictionaryState?.status !== 'DRAWING') continue
+      if (Date.parse(room.pictionaryState.roundEndsAt) > now) continue
+      const outcome = this.endPictionaryRound({ socketId: room.hostSocketId, code: room.code })
+      if (outcome.ok) outcomes.push(outcome)
+    }
+    return outcomes
+  }
+
+  prepareChatMessage(input: {
+    socketId: string
+    code: string
+    text: string
+  }): { ok: true; message: ChatMessage; room: ActiveRoom } | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) {
+      return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    }
+
+    const activeCode = this.socketToRoom.get(input.socketId)
+    const sender = [...room.players, ...(room.spectators ?? [])].find(
+      (player) => player.socketId === input.socketId
+    )
+    if (sender?.muted) return { ok: false, error: 'Bạn đang bị tắt chat trong phòng.' }
+    if (activeCode !== normalizedCode || !sender) {
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    }
+
+    const trimmed = input.text.trim()
+    if (!trimmed) {
+      return { ok: false, error: 'Tin nhắn không được để trống.' }
+    }
+
+    // Prevent leaking the Pictionary secret word via regular chat during an active drawing round
+    if (
+      room.pictionaryState &&
+      room.pictionaryState.status === 'DRAWING' &&
+      normalizeVietnamese(trimmed).includes(normalizeVietnamese(room.pictionaryState.secretWord))
+    ) {
+      return {
+        ok: false,
+        error: 'Hãy dùng ô đoán từ khóa để trả lời, không tiết lộ đáp án vào khung chat chung.'
+      }
+    }
+
+    const message: ChatMessage = {
+      id: randomUUID(),
+      senderSocketId: sender.socketId,
+      nickname: sender.nickname,
+      text: filterChatText(trimmed),
+      sentAt: new Date().toISOString()
+    }
+    return { ok: true, message, room }
+  }
+
+  commitChatMessage(room: ActiveRoom, message: ChatMessage) {
+    if (room.messages.some((item) => item.id === message.id)) return
+    room.messages.push(message)
+    if (room.messages.length > MAX_CHAT_HISTORY) {
+      room.messages.splice(0, room.messages.length - MAX_CHAT_HISTORY)
+    }
+  }
+
+  addChatMessage(input: { socketId: string; code: string; text: string }) {
+    const result = this.prepareChatMessage(input)
+    if (result.ok) this.commitChatMessage(result.room, result.message)
+    return result
+  }
+
+  addBot(room: ActiveRoom, difficulty: 'easy' | 'medium' | 'hard') {
+    if (room.status !== 'WAITING' || room.players.length >= room.maxPlayers)
+      throw new Error('Phòng đã đầy hoặc đang chơi.')
+    const bot = {
+      socketId: 'bot-' + randomUUID(),
+      nickname: 'Bot ' + difficulty,
+      joinedAt: new Date().toISOString(),
+      isBot: true,
+      difficulty,
+      ready: true,
+      connected: true
+    }
+    room.players.push(bot)
+    this.socketToRoom.set(bot.socketId, room.code)
+  }
+  allRooms() {
+    return [...this.rooms.values()]
+  }
+  setSecurity(
+    socketId: string,
+    code: string,
+    input: { locked?: boolean; password?: string | null }
+  ) {
+    const room = this.getRoom(code)
+    if (!room || room.hostSocketId !== socketId)
+      throw new Error('Chỉ chủ phòng được đổi bảo mật phòng.')
+    room.settings ??= {
+      locked: false,
+      allowSpectators: true,
+      readyRequired: false,
+      timeSeconds: 300,
+      increment: 0,
+      mode: 'CASUAL'
+    }
+    if (input.locked !== undefined) room.settings.locked = input.locked
+    if (input.password !== undefined)
+      room.passwordHash = input.password === null ? undefined : hashRoomPassword(input.password)
+    return room
+  }
+  exportState() {
+    return this.allRooms()
+  }
+  importState(rooms: ActiveRoom[]) {
+    this.rooms.clear()
+    this.socketToRoom.clear()
+    for (const room of rooms.slice(0, MAX_ACTIVE_ROOMS)) {
+      this.rooms.set(room.code, room)
+      for (const player of [...room.players, ...(room.spectators ?? [])]) {
+        player.connected = Boolean(player.isBot)
+        this.socketToRoom.set(player.socketId, room.code)
+      }
+    }
+  }
+  member(socketId: string) {
+    const code = this.socketToRoom.get(socketId),
+      room = code ? this.getRoom(code) : undefined
+    return room
+      ? [...room.players, ...(room.spectators ?? [])].find((player) => player.socketId === socketId)
+      : undefined
+  }
+  reconnect(oldId: string, newId: string) {
+    const code = this.socketToRoom.get(oldId),
+      room = code ? this.getRoom(code) : undefined
+    if (!room) return null
+    const replace = (value: unknown): unknown => {
+      if (typeof value === 'string') return value === oldId ? newId : value
+      if (Array.isArray(value)) return value.map(replace)
+      if (value && typeof value === 'object')
+        return Object.fromEntries(
+          Object.entries(value).map(([key, item]) => [key === oldId ? newId : key, replace(item)])
+        )
+      return value
+    }
+    Object.assign(room, replace(room))
+    this.socketToRoom.delete(oldId)
+    this.socketToRoom.set(newId, room.code)
+    const member = this.member(newId)
+    if (member) member.connected = true
+    this.systemMessage(room, (member?.nickname ?? 'Người chơi') + ' đã kết nối lại.')
+    return room
+  }
+  systemMessage(room: ActiveRoom, text: string) {
+    const message = {
+      id: randomUUID(),
+      senderSocketId: 'system',
+      nickname: 'Hệ thống',
+      text,
+      sentAt: new Date().toISOString()
+    }
+    this.commitChatMessage(room, message)
+    return message
+  }
+  recordAction(room: ActiveRoom, actor: string, type: string, payload: unknown) {
+    room.actions ??= []
+    if (room.actions.length < 10000) room.actions.push({ actor, type, payload, at: Date.now() })
+  }
+  configureRoom(socketId: string, code: string, game: GameType, settings: Partial<RoomSettings>) {
+    const room = this.getRoom(code)
+    if (!room || room.hostSocketId !== socketId)
+      throw new Error('Chỉ chủ phòng được thay đổi cấu hình.')
+    if (
+      (room.caroState && !room.caroState.winner) ||
+      room.pictionaryState?.status === 'DRAWING' ||
+      (room.chessState && !room.chessState.winner)
+    )
+      throw new Error('Không đổi cấu hình giữa ván.')
+    if (room.players.length > MAX_PLAYERS_BY_GAME[game])
+      throw new Error('Quá nhiều người cho game đã chọn.')
+    room.game = game
+    room.maxPlayers = MAX_PLAYERS_BY_GAME[game]
+    room.status = 'WAITING'
+    room.caroState = null
+    room.pictionaryState = null
+    room.chessState = null
+    room.settings = {
+      locked: false,
+      allowSpectators: true,
+      readyRequired: false,
+      timeSeconds: 300,
+      increment: 0,
+      mode: 'CASUAL',
+      ...room.settings,
+      ...settings
+    }
+    for (const player of room.players) player.ready = false
+    return room
+  }
+  playChess(socketId: string, code: string, from: string, to: string, promotion?: string) {
+    const room = this.getRoom(code)
+    if (!room?.chessState || this.socketToRoom.get(socketId) !== room.code)
+      throw new Error('Bạn không ở trong ván cờ vua.')
+    moveChess(room.chessState, socketId, from, to, promotion)
+    this.recordAction(room, socketId, 'chess:move', { from, to, promotion })
+    return room
+  }
+  tickCaroRoom(room: ActiveRoom) {
+    const state = room.caroState
+    if (!state || state.winner) return
+    if (state.turnDeadlineAt !== undefined && Date.now() >= state.turnDeadlineAt) {
+      state.winner = state.currentTurn === 'X' ? 'O' : 'X'
+      room.finishReason = 'TURN_TIMEOUT'
+      return
+    }
+    if (!state.clock) return
+    const mark = state.currentTurn,
+      now = Date.now()
+    state.clock.remaining[mark] = Math.max(
+      0,
+      state.clock.remaining[mark] - (now - state.clock.lastTick)
+    )
+    state.clock.lastTick = now
+    if (!state.clock.remaining[mark]) {
+      state.winner = mark === 'X' ? 'O' : 'X'
+      room.finishReason = 'TIMEOUT'
+    }
+  }
+  tickCaroGames() {
+    const finished: ActiveRoom[] = []
+    for (const room of this.rooms.values())
+      if (room.caroState && !room.caroState.winner) {
+        this.tickCaroRoom(room)
+        if (room.caroState.winner) finished.push(room)
+      }
+    return finished
+  }
+  tickChessGames() {
+    const finished: ActiveRoom[] = []
+    for (const room of this.rooms.values())
+      if (room.chessState && !room.chessState.winner) {
+        tickChess(room.chessState)
+        if (room.chessState.winner) finished.push(room)
+      }
+    return finished
+  }
+
+  private generateUniqueCode(): string {
+    for (let attempt = 0; attempt < 64; attempt += 1) {
+      let candidate = ''
+      for (let index = 0; index < ROOM_CODE_LENGTH; index += 1) {
+        candidate += ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)]
+      }
+      if (!this.rooms.has(candidate) && !this.expiredCodes.has(candidate)) {
+        return candidate
+      }
+    }
+    throw new Error('Không thể sinh mã phòng mới.')
+  }
+}
+
+function hashRoomPassword(password: string) {
+  const salt = randomBytes(16).toString('hex')
+  return salt + ':' + scryptSync(password, salt, 32).toString('hex')
+}
+function verifyRoomPassword(password: string, hash: string) {
+  const [salt, expected] = hash.split(':')
+  const actual = scryptSync(password, salt, 32)
+  const stored = Buffer.from(expected, 'hex')
+  return stored.length === actual.length && timingSafeEqual(actual, stored)
+}
