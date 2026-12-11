@@ -5,6 +5,7 @@
 @import './room-effects.css';
 @import './arena.css';
 @import './chess.css';
+@import './board-experience.css';
 
 * {
   box-sizing: border-box;

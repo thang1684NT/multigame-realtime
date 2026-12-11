@@ -173,6 +173,13 @@ export async function installPlatform(
               : result
           sendAck(ack, { ok: true, result: visible })
         } catch (error) {
+          // A late move may have advanced the authoritative clock and skipped
+          // a turn before being rejected; both players still need that state.
+          if (event === 'chess:move') {
+            const code = store.getSocketRoomCode(socket.id)
+            const room = code ? store.getRoom(code) : undefined
+            if (room) publish(room)
+          }
           sendAck(ack, {
             ok: false,
             code: error instanceof PublicError ? error.code : 'REQUEST_REJECTED',

@@ -8,6 +8,8 @@ export type { CaroGameState, CaroPlayerPair, Coord, Stone } from '@multigame/con
 
 function cloneState(state: CaroGameState): CaroGameState {
   return {
+    startsAt: state.startsAt,
+    lastSkippedTurn: state.lastSkippedTurn,
     turnDeadlineAt: state.turnDeadlineAt,
     turnSeconds: state.turnSeconds,
     ...(state.history ? { history: state.history.map((move) => ({ ...move })) } : {}),

@@ -97,6 +97,7 @@ describe('P0–P2 persisted game flows', () => {
       expect((await ack(user.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
     expect((await ack(a.socket, 'game:start', { code })).ok).toBe(true)
     const action = { code, from: 'e2', to: 'e4', clientActionId: randomUUID() }
+    await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(a.socket, 'chess:move', action)).ok).toBe(true)
     expect((await ack(a.socket, 'chess:move', action)).ok).toBe(true)
     expect(server.store.getRoom(code)!.chessState!.moves).toEqual(['e4'])
@@ -231,6 +232,7 @@ describe('P0–P2 persisted game flows', () => {
     const code = created.room.code
     expect((await ack(d.socket, 'room:bot', { code, difficulty: 'hard' })).ok).toBe(true)
     expect((await ack(d.socket, 'game:start', { code })).ok).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(d.socket, 'caro:move', { code, row: 7, col: 7 })).ok).toBe(true)
     await expect
       .poll(() => server.store.getRoom(code)!.caroState!.moveCount, { timeout: 5000 })

@@ -7,12 +7,14 @@ export function startChess(
   players: ChessState['players'],
   seconds = 300,
   increment = 0,
-  turnSeconds = 30
+  turnSeconds = 30,
+  startsAt = Date.now()
 ): ChessState {
   const chess = new Chess()
   return {
+    startsAt,
     turnSeconds,
-    turnDeadlineAt: Date.now() + turnSeconds * 1000,
+    turnDeadlineAt: startsAt + turnSeconds * 1000,
     fen: chess.fen(),
     pgn: '',
     moves: [],
@@ -23,25 +25,29 @@ export function startChess(
     players,
     remaining: { w: seconds * 1000, b: seconds * 1000 },
     incrementMs: seconds < 0 ? 0 : increment * 1000,
-    lastTick: Date.now(),
+    lastTick: startsAt,
     drawOffer: null
   }
 }
 
 export function chessPosition(state: ChessState) {
-  const chess = new Chess()
-  if (state.pgn) chess.loadPgn(state.pgn)
+  const initialFen = state.pgn.match(/^\[FEN "([^"]+)"\]/m)?.[1]
+  const chess = new Chess(state.pgn ? initialFen : state.fen)
+  // chess.js can write null moves but its PGN parser cannot read them.
+  if (state.moves.includes('--')) {
+    for (const move of state.moves) chess.move(move === '--' ? null : move)
+  } else if (state.pgn) chess.loadPgn(state.pgn)
   return chess
 }
 
 export function tickChess(state: ChessState, now = Date.now()) {
-  if (state.winner) return
+  if (state.winner || now < (state.startsAt ?? 0)) return
   const totalDeadline =
     state.remaining[state.turn] < 0 ? Infinity : state.lastTick + state.remaining[state.turn]
   const turnDeadline = state.turnDeadlineAt ?? Infinity
-  if (now >= Math.min(totalDeadline, turnDeadline)) {
+  if (now >= totalDeadline && totalDeadline <= turnDeadline) {
     state.winner = state.turn === 'w' ? 'b' : 'w'
-    state.reason = totalDeadline <= turnDeadline ? 'TIMEOUT' : 'TURN_TIMEOUT'
+    state.reason = 'TIMEOUT'
     if (state.remaining[state.turn] >= 0)
       state.remaining[state.turn] = Math.max(
         0,
@@ -50,42 +56,35 @@ export function tickChess(state: ChessState, now = Date.now()) {
     state.lastTick = now
     return
   }
-  if (state.remaining[state.turn] < 0) return
-  state.remaining[state.turn] = Math.max(
-    0,
-    state.remaining[state.turn] - Math.max(0, now - state.lastTick)
-  )
+  const elapsed = Math.max(0, Math.min(now, turnDeadline) - state.lastTick)
+  if (state.remaining[state.turn] >= 0)
+    state.remaining[state.turn] = Math.max(0, state.remaining[state.turn] - elapsed)
   state.lastTick = now
-  if (state.remaining[state.turn] === 0) {
-    state.winner = state.turn === 'w' ? 'b' : 'w'
-    state.reason = 'TIMEOUT'
+  if (now >= turnDeadline) {
+    const player = state.players[state.turn], chess = chessPosition(state)
+    // A null move preserves PGN/replay. In check, play a legal defense so a king
+    // is never left exposed or allowed to be captured after a skipped turn.
+    const defense = chess.isCheck() ? chess.moves({ verbose: true })[0] : undefined
+    if (defense) chess.move(defense)
+    else chess.move(null)
+    updatePosition(state, chess)
+    state.lastSkippedTurn = {
+      socketId: player.socketId,
+      nickname: player.nickname,
+      at: now,
+      ...(defense ? { automaticMove: defense.san } : {})
+    }
+    state.turnDeadlineAt = now + (state.turnSeconds ?? 30) * 1000
+    state.drawOffer = null
   }
 }
 
-export function moveChess(
-  state: ChessState,
-  socketId: string,
-  from: string,
-  to: string,
-  promotion = 'q'
-) {
-  tickChess(state)
-  if (state.winner) throw new Error('Ván cờ đã kết thúc.')
-  if (state.players[state.turn].socketId !== socketId) throw new Error('Chưa đến lượt bạn.')
-  const chess = chessPosition(state)
-  try {
-    chess.move({ from: from as Square, to: to as Square, promotion })
-  } catch {
-    throw new Error('Nước cờ không hợp lệ.')
-  }
-  state.remaining[state.turn] += state.incrementMs
+function updatePosition(state: ChessState, chess: Chess) {
   state.fen = chess.fen()
   state.pgn = chess.pgn()
   state.moves = chess.history()
   state.turn = chess.turn()
-  state.turnDeadlineAt = Date.now() + (state.turnSeconds ?? 30) * 1000
   state.check = chess.isCheck()
-  state.drawOffer = null
   if (chess.isCheckmate()) {
     state.winner = state.turn === 'w' ? 'b' : 'w'
     state.reason = 'CHECKMATE'
@@ -99,5 +98,28 @@ export function moveChess(
           ? 'INSUFFICIENT_MATERIAL'
           : 'FIFTY_MOVE'
   }
+}
+
+export function moveChess(
+  state: ChessState,
+  socketId: string,
+  from: string,
+  to: string,
+  promotion = 'q'
+) {
+  if (Date.now() < (state.startsAt ?? 0)) throw new Error('Đang đếm ngược. Sẵn sàng nhé!')
+  tickChess(state)
+  if (state.winner) throw new Error('Ván cờ đã kết thúc.')
+  if (state.players[state.turn].socketId !== socketId) throw new Error('Chưa đến lượt bạn.')
+  const chess = chessPosition(state)
+  try {
+    chess.move({ from: from as Square, to: to as Square, promotion })
+  } catch {
+    throw new Error('Nước cờ không hợp lệ.')
+  }
+  state.remaining[state.turn] += state.incrementMs
+  updatePosition(state, chess)
+  state.turnDeadlineAt = Date.now() + (state.turnSeconds ?? 30) * 1000
+  state.drawOffer = null
   return state
 }

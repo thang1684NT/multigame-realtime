@@ -1,5 +1,5 @@
 import type { DrawStroke } from '@multigame/contracts'
-import { Chess } from 'chess.js'
+import { replayChessPosition } from '../../../games/chess/hooks/useChessPosition'
 import { useEffect, useMemo, useRef } from 'react'
 
 const glyphs: Record<string, string> = {
@@ -17,7 +17,7 @@ const glyphs: Record<string, string> = {
   bp: '♟'
 }
 type Action = { actor: string; type: string; payload: { row?: number; col?: number } }
-type State = { pgn?: string; board?: Array<Array<string | null>>; strokes?: DrawStroke[] }
+type State = { pgn?: string; moves?: string[]; board?: Array<Array<string | null>>; strokes?: DrawStroke[] }
 export default function ReplayBoard({
   game,
   state,
@@ -34,10 +34,7 @@ export default function ReplayBoard({
   const canvas = useRef<HTMLCanvasElement>(null)
   const position = useMemo(() => {
     if (game === 'CHESS') {
-      const source = new Chess()
-      if (state.pgn) source.loadPgn(state.pgn)
-      const replay = new Chess()
-      for (const move of source.history().slice(0, step)) replay.move(move)
+      const replay = replayChessPosition(state, step)
       return replay
         .board()
         .flat()
@@ -53,7 +50,7 @@ export default function ReplayBoard({
         board[action.payload.row * 15 + action.payload.col] =
           participants[0]?.socketId === action.actor ? 'X' : 'O'
     return board
-  }, [game, state.pgn, actions, step, participants])
+  }, [game, state.pgn, state.moves, actions, step, participants])
   useEffect(() => {
     if (game !== 'PICTIONARY') return
     const context = canvas.current?.getContext('2d')

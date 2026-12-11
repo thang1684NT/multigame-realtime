@@ -131,7 +131,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     (input) => {
       const room = roomFor(input.code, true)
       if (room.game === 'PICTIONARY' || room.settings?.mode === 'RANKED')
-        throw new Error('Bot chỉ hỗ trợ Caro/cờ vua Casual.')
+        throw new Error('Bot chỉ hỗ trợ Caro/cờ vua chơi vui.')
       store.addBot(room, input.difficulty)
     }
   )

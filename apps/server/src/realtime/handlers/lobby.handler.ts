@@ -342,6 +342,9 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
         col: parsed.data.col
       })
       if (!result.ok) {
+        const room = store.getRoom(parsed.data.code)
+        if (room && store.getSocketRoomCode(socket.id) === room.code)
+          emitRoomStatePerMember(io, room)
         sendAck(ack, result)
         return
       }

@@ -1,4 +1,5 @@
-import type { ChatMessage, GameKey, PlayerInfo, RoomSettings } from '@multigame/contracts'
+import type { ChatMessage, GameKey, MatchScore, PlayerInfo, RoomSettings } from '@multigame/contracts'
+import { updateMatchScore } from '../../games/services/match-score.service.js'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { caroEngine, type CaroGameState } from '../../../game-engines/caro/caro.engine.js'
 import {
@@ -25,6 +26,7 @@ export type RoomVisibility = 'PUBLIC' | 'PRIVATE'
 export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
+  matchScore?: MatchScore
   id?: string
   version?: number
   lastActiveAt?: number
@@ -90,6 +92,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     version: room.version,
     id: room.id,
     matchId: room.matchId,
+    matchScore: room.matchScore,
     settings: room.settings,
     spectators: room.spectators?.map((player) => ({ ...player })),
     chessState: room.chessState,
@@ -354,20 +357,22 @@ export class LobbyStore {
       room.settings?.mode === 'RANKED' &&
       room.players.some((player) => !player.registered || player.isBot)
     )
-      return { ok: false, error: 'Ranked cần tài khoản và không cho bot tham gia.' }
+      return { ok: false, error: 'Chế độ xếp hạng cần tài khoản và không cho bot tham gia.' }
     const required = room.game === 'PICTIONARY' ? 3 : 2
     if (room.players.length < required) return { ok: false, error: 'Chưa đủ người để bắt đầu ván.' }
     if (
       room.settings?.mode === 'RANKED' &&
       new Set(room.players.map((player) => player.accountId)).size !== room.players.length
     )
-      return { ok: false, error: 'Ranked cần các tài khoản khác nhau.' }
+      return { ok: false, error: 'Chế độ xếp hạng cần các tài khoản khác nhau.' }
     if (
       room.settings?.mode === 'RANKED' &&
       room.game !== 'PICTIONARY' &&
       (room.settings.timeSeconds ?? 300) < 0
     )
-      return { ok: false, error: 'Cờ vua Ranked cần đồng hồ.' }
+      return { ok: false, error: 'Chế độ xếp hạng cần đồng hồ tổng thời gian.' }
+    updateMatchScore(room)
+    const startsAt = Date.now() + 3000
     for (const player of room.players) player.ready = Boolean(player.isBot)
     room.finishReason = undefined
     room.matchId = randomUUID()
@@ -379,11 +384,13 @@ export class LobbyStore {
         { w: room.players[0], b: room.players[1] },
         room.settings?.timeSeconds ?? 300,
         room.settings?.increment ?? 0,
-        room.settings?.turnSeconds ?? 30
+        room.settings?.turnSeconds ?? 30,
+        startsAt
       )
       room.caroState = null
       room.pictionaryState = null
       room.status = 'PLAYING'
+      updateMatchScore(room)
       return { ok: true, game: 'CHESS', room, chessState: room.chessState }
     }
     room.chessState = null
@@ -398,17 +405,19 @@ export class LobbyStore {
       })
       room.status = 'PLAYING'
       caroState.turnSeconds = room.settings?.turnSeconds ?? 30
-      caroState.turnDeadlineAt = Date.now() + caroState.turnSeconds * 1000
+      caroState.startsAt = startsAt
+      caroState.turnDeadlineAt = startsAt + caroState.turnSeconds * 1000
       if ((room.settings?.timeSeconds ?? 300) > 0)
         caroState.clock = {
           remaining: {
             X: (room.settings?.timeSeconds ?? 300) * 1000,
             O: (room.settings?.timeSeconds ?? 300) * 1000
           },
-          lastTick: Date.now(),
+          lastTick: startsAt,
           incrementMs: (room.settings?.increment ?? 0) * 1000
         }
       room.caroState = caroState
+      updateMatchScore(room)
       room.pictionaryState = null
       return { ok: true, game: 'CARO', room, caroState: caroEngine.getPublicState(caroState) }
     }
@@ -448,6 +457,8 @@ export class LobbyStore {
     }
 
     if (room.caroState.winner) return { ok: false, error: 'Ván Caro đã kết thúc.' }
+    if (Date.now() < (room.caroState.startsAt ?? 0))
+      return { ok: false, error: 'Đang đếm ngược. Sẵn sàng nhé!' }
     this.tickCaroRoom(room)
     if (room.caroState.winner)
       return { ok: true, room, caroState: caroEngine.getPublicState(room.caroState) }
@@ -815,48 +826,72 @@ export class LobbyStore {
     const room = this.getRoom(code)
     if (!room?.chessState || this.socketToRoom.get(socketId) !== room.code)
       throw new Error('Bạn không ở trong ván cờ vua.')
-    moveChess(room.chessState, socketId, from, to, promotion)
+    const skippedAt = room.chessState.lastSkippedTurn?.at
+    try {
+      moveChess(room.chessState, socketId, from, to, promotion)
+    } finally {
+      this.recordChessSkip(room, skippedAt)
+    }
     this.recordAction(room, socketId, 'chess:move', { from, to, promotion })
     return room
   }
+  private recordChessSkip(room: ActiveRoom, previous?: number) {
+    const skipped = room.chessState?.lastSkippedTurn
+    if (!skipped || skipped.at === previous) return
+    this.recordAction(room, skipped.socketId, 'chess:skip', { automaticMove: skipped.automaticMove })
+  }
   tickCaroRoom(room: ActiveRoom) {
     const state = room.caroState
-    if (!state || state.winner) return
-    if (state.turnDeadlineAt !== undefined && Date.now() >= state.turnDeadlineAt) {
-      state.winner = state.currentTurn === 'X' ? 'O' : 'X'
-      room.finishReason = 'TURN_TIMEOUT'
-      return
+    const now = Date.now()
+    if (!state || state.winner || now < (state.startsAt ?? 0)) return
+    const mark = state.currentTurn, deadline = state.turnDeadlineAt ?? Infinity
+    const totalDeadline = state.clock ? state.clock.lastTick + state.clock.remaining[mark] : Infinity
+    if (state.clock) {
+      state.clock.remaining[mark] = Math.max(0,
+        state.clock.remaining[mark] - Math.max(0, Math.min(now, deadline) - state.clock.lastTick))
+      state.clock.lastTick = now
     }
-    if (!state.clock) return
-    const mark = state.currentTurn,
-      now = Date.now()
-    state.clock.remaining[mark] = Math.max(
-      0,
-      state.clock.remaining[mark] - (now - state.clock.lastTick)
-    )
-    state.clock.lastTick = now
-    if (!state.clock.remaining[mark]) {
+    if (now >= totalDeadline && totalDeadline <= deadline) {
       state.winner = mark === 'X' ? 'O' : 'X'
       room.finishReason = 'TIMEOUT'
+      return
+    }
+    if (now >= deadline) {
+      state.lastSkippedTurn = { ...state.players[mark], at: now }
+      state.currentTurn = mark === 'X' ? 'O' : 'X'
+      state.turnDeadlineAt = now + (state.turnSeconds ?? 30) * 1000
+      state.drawOffer = null
+      state.undoOffer = null
+      this.systemMessage(room, `${state.players[mark].nickname} hết giờ lượt đi. Chuyển lượt cho ${state.players[state.currentTurn].nickname}.`)
     }
   }
   tickCaroGames() {
-    const finished: ActiveRoom[] = []
+    const changed: ActiveRoom[] = []
     for (const room of this.rooms.values())
       if (room.caroState && !room.caroState.winner) {
+        const turn = room.caroState.currentTurn
         this.tickCaroRoom(room)
-        if (room.caroState.winner) finished.push(room)
+        if (room.caroState.winner || room.caroState.currentTurn !== turn) changed.push(room)
       }
-    return finished
+    return changed
   }
   tickChessGames() {
-    const finished: ActiveRoom[] = []
+    const changed: ActiveRoom[] = []
     for (const room of this.rooms.values())
       if (room.chessState && !room.chessState.winner) {
+        const turn = room.chessState.turn
+        const skippedAt = room.chessState.lastSkippedTurn?.at
         tickChess(room.chessState)
-        if (room.chessState.winner) finished.push(room)
+        this.recordChessSkip(room, skippedAt)
+        if (room.chessState.turn !== turn) {
+          const skipped = room.chessState.lastSkippedTurn!
+          this.systemMessage(room, skipped.automaticMove
+            ? `${skipped.nickname} hết giờ. Tự động đi ${skipped.automaticMove} để giải chiếu, chuyển lượt cho đối thủ.`
+            : `${skipped.nickname} hết giờ lượt đi. Chuyển lượt cho ${room.chessState.players[room.chessState.turn].nickname}.`)
+        }
+        if (room.chessState.winner || room.chessState.turn !== turn) changed.push(room)
       }
-    return finished
+    return changed
   }
 
   private generateUniqueCode(): string {

@@ -12,14 +12,14 @@ export function CapturedRail({
   return (
     <aside className="captured-rail" aria-label={'Quân ' + name + ' đã ăn'}>
       <header>
-        <span>ĐÃ ĂN</span>
-        <strong title={name}>{mine ? 'Bạn' : name}</strong>
+        <span>Quân đã ăn</span>
+        <strong title={mine ? 'Quân bạn đã ăn' : 'Quân ' + name + ' đã ăn'}>{pieces.length}</strong>
       </header>
       <div className="captured-rail-pieces">
         {pieces.length ? (
           pieces.map((piece, index) => (
             <span
-              key={index}
+              key={index + piece}
               className={piece === piece.toUpperCase() ? 'captured-ivory' : 'captured-obsidian'}
               aria-label={PIECE_NAMES[piece.toLowerCase()]}
               title={PIECE_NAMES[piece.toLowerCase()]}

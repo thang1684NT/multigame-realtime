@@ -84,6 +84,7 @@ describe('US-03 Caro 15x15 Server-Authoritative Gameplay (TDD)', () => {
     if (!joined.ok) throw new Error(joined.error)
 
     const started = await emitAck<{ caroState: CaroPublicState }>(playerX, 'game:start', { code })
+    await new Promise(resolve => setTimeout(resolve, 3000))
     return { playerX, playerO, code, started }
   }
 

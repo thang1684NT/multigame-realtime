@@ -6,9 +6,9 @@ import { Modal } from '../../../components/ui/Modal'
 import { lobbyClient } from '../../../lib/socket'
 import { useChessPosition } from '../hooks/useChessPosition'
 import { useChessUiStore } from '../store/chess-ui.store'
-import { playTurnSound } from '../../shared/hooks/turn-sound'
+import { playGameSound, playTurnSound } from '../../shared/hooks/turn-sound'
 import { ChessPiece, PIECE_NAMES } from './ChessPiece'
-import { CapturedRail } from './CapturedRail'
+import { useCountdown } from '../../../features/game/hooks/useCountdown'
 
 export default function ChessBoard({
   socket,
@@ -30,9 +30,9 @@ export default function ChessBoard({
     cells,
     lastMove,
     checkedKing,
-    legal,
-    captured: capturedArmies
+    legal
   } = useChessPosition(state, selected)
+  const countdown = useCountdown(state.startsAt)
   const previousPgn = useRef(state.pgn),
     pending = useRef<{ signature: string; id: string } | null>(null),
     mounted = useRef(true)
@@ -55,8 +55,8 @@ export default function ChessBoard({
     setPromotionMove(null)
   }, [state.fen])
   useEffect(() => {
-    if (side === state.turn && !state.winner) playTurnSound()
-  }, [side, state.turn, state.winner])
+    if (side === state.turn && !state.winner && !countdown) playTurnSound()
+  }, [side, state.turn, state.winner, countdown])
   useEffect(() => {
     if (previousPgn.current === state.pgn) return
     previousPgn.current = state.pgn
@@ -74,6 +74,7 @@ export default function ChessBoard({
       return
     }
     setEvent({ text, capture: lastMove.captured, key: state.pgn })
+    if (lastMove.captured) playGameSound('capture')
     const timer = window.setTimeout(() => setEvent(null), 1300)
     return () => clearTimeout(timer)
   }, [state.pgn, state.check, lastMove])
@@ -105,7 +106,7 @@ export default function ChessBoard({
     }
   }
   function cell(index: number) {
-    if (!side || state.winner || state.turn !== side || busy) return
+    if (!side || state.winner || state.turn !== side || busy || countdown) return
     const square = 'abcdefgh'[index % 8] + (8 - Math.floor(index / 8)),
       piece = cells[index]
     if (piece && (side === 'w' ? piece === piece.toUpperCase() : piece === piece.toLowerCase())) {
@@ -130,11 +131,6 @@ export default function ChessBoard({
           : 'Lượt ' + state.players[state.turn].nickname + (state.check ? ' · Chiếu tướng' : '')}
       </div>
       <div className="chess-board-surround">
-        <CapturedRail
-          pieces={capturedArmies[side === 'b' ? 'w' : 'b']}
-          name={state.players[side === 'b' ? 'w' : 'b'].nickname}
-          mine={false}
-        />
         <div className="chess-grid" role="grid" aria-label="Bàn cờ vua 8 nhân 8">
           {indices.map((index) => {
             const square = 'abcdefgh'[index % 8] + (8 - Math.floor(index / 8)),
@@ -147,7 +143,7 @@ export default function ChessBoard({
                 className={`chess-cell ${(Math.floor(index / 8) + (index % 8)) % 2 ? 'dark-square' : 'light-square'} ${selected === square ? 'selected-square' : ''} ${legal.includes(square as Square) ? 'legal-square' : ''} ${lastMove?.from === square ? 'last-from' : ''} ${lastMove?.to === square ? 'last-to' : ''} ${checkedKing === square ? 'king-in-check' : ''} ${piece && piece === piece.toUpperCase() ? 'white-piece' : 'black-piece'}`}
                 aria-label={square + (piece ? ' ' + piece : '')}
                 aria-pressed={selected === square}
-                disabled={!socket || !side || Boolean(state.winner) || busy || state.turn !== side}
+                disabled={!socket || !side || Boolean(state.winner) || busy || state.turn !== side || countdown > 0}
                 onClick={() => cell(index)}
               >
                 {piece && (
@@ -175,11 +171,6 @@ export default function ChessBoard({
             )
           })}
         </div>
-        <CapturedRail
-          pieces={capturedArmies[side === 'b' ? 'b' : 'w']}
-          name={state.players[side === 'b' ? 'b' : 'w'].nickname}
-          mine={Boolean(side)}
-        />
       </div>
       {event && (
         <div

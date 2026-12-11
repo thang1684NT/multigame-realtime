@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import type { ChatRepository } from '../../modules/chat/repositories/chat.repository.js'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
+import { updateMatchScore } from '../../modules/games/services/match-score.service.js'
 import {
   LobbyStore,
   serializeRoomForSocket,
@@ -70,6 +71,7 @@ export async function createSnapshotAdapter(context: {
         if (!player.isBot) disconnected.set(player.socketId, Date.now() + 60_000)
   }
   const publish = (room: ActiveRoom) => {
+    updateMatchScore(room)
     room.version = (room.version ?? 0) + 1
     for (const player of [...room.players, ...(room.spectators ?? [])])
       io.to(player.socketId).emit('room:updated', serializeRoomForSocket(room, player.socketId))

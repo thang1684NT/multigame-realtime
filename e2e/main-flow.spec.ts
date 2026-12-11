@@ -5,6 +5,7 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
   browser
 }) => {
   test.setTimeout(60000)
+  await page.setViewportSize({ width: 1366, height: 768 })
   const title = 'E2E ' + Date.now()
   await page.goto('/templates')
   await page.getByRole('button', { name: 'Tạo mẫu phòng', exact: true }).click()
@@ -22,6 +23,20 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
     await expect(page.getByRole('list', { name: 'Danh sách thành viên' })).toContainText('Minh Anh')
     await page.getByRole('button', { name: /^Bắt đầu caro/ }).click()
     await expect(second.getByRole('grid', { name: 'Bàn cờ Caro 15 nhân 15' })).toBeVisible()
+    await expect(page.locator('.game-start-effect')).toHaveCount(0, { timeout: 6000 })
+    const board = page.getByRole('grid', { name: 'Bàn cờ Caro 15 nhân 15' })
+    const boardBounds = (await board.boundingBox())!
+    const left = (await page.locator('.arena-players .player-tile').first().boundingBox())!
+    const right = (await page.locator('.arena-players .player-tile').last().boundingBox())!
+    expect(left.x + left.width).toBeLessThan(boardBounds.x)
+    expect(right.x).toBeGreaterThan(boardBounds.x + boardBounds.width)
+    await page.screenshot({ path: 'docs/ui/qa/caro-arena-dark-1366.png' })
+    for (const width of [1024, 900, 375]) {
+      await page.setViewportSize({ width, height: 812 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await page.screenshot({ path: 'docs/ui/qa/caro-arena-dark-375.png', fullPage: true })
+    await page.setViewportSize({ width: 1366, height: 768 })
     for (let col = 1; col <= 5; col++) {
       await page.getByRole('button', { name: 'Ô hàng 1 cột ' + col, exact: true }).click()
       await expect(
@@ -36,7 +51,7 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
     }
     await expect(page.getByRole('heading', { name: 'Bạn thắng rồi!', exact: true })).toBeVisible()
     await expect(
-      second.getByRole('heading', { name: 'Hẹn gỡ ván sau!', exact: true })
+      second.getByRole('heading', { name: 'Bạn đã thua ván này', exact: true })
     ).toBeVisible()
     await second
       .locator('.match-result')
@@ -53,6 +68,7 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
       .click()
     await expect(page.locator('.match-result')).toHaveCount(0)
     await expect(second.locator('.match-result')).toHaveCount(0)
+    await expect(page.locator('.scoreboard-score strong').first()).toHaveText('1')
     await expect(second.getByRole('button', { name: 'Ô hàng 1 cột 1', exact: true })).toBeVisible()
   } finally {
     await context.close()

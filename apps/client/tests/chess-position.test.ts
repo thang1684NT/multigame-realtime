@@ -1,8 +1,17 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { chessPositionView } from '../src/games/chess/hooks/useChessPosition'
+import { chessPositionView, replayChessPosition } from '../src/games/chess/hooks/useChessPosition'
 
 describe('Chess presentation from authoritative position and PGN', () => {
+  it('keeps captured pieces and replay correct after a skipped turn', () => {
+    const chess = new Chess()
+    chess.move(null)
+    for (const move of ['d5', 'e4', 'dxe4']) chess.move(move)
+    const state = { fen: chess.fen(), pgn: chess.pgn(), moves: chess.history() }
+    expect(chessPositionView(state).captured).toEqual({ w: [], b: ['P'] })
+    expect(replayChessPosition(state, 1).turn()).toBe('b')
+    expect(replayChessPosition(state).fen()).toBe(state.fen)
+  })
   it('lists pieces captured by each player rather than pieces missing from their own army', () => {
     const chess = new Chess()
     for (const move of ['e4', 'd5', 'exd5', 'Qxd5']) chess.move(move)

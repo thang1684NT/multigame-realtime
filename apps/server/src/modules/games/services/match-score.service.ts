@@ -1,0 +1,27 @@
+import type { ActiveRoom } from '../../rooms/services/room.service.js'
+
+export function updateMatchScore(room: ActiveRoom) {
+  if (room.game === 'PICTIONARY') return
+  const state = room.caroState ?? room.chessState
+  if (!state) return
+  const players = Object.values(state.players)
+  if (!room.matchScore || room.matchScore.game !== room.game ||
+      players.some(player => !room.matchScore!.players.some(entry => entry.socketId === player.socketId))) {
+    room.matchScore = {
+      game: room.game,
+      players: players.map(player => ({ socketId: player.socketId, nickname: player.nickname, wins: 0 })),
+      draws: 0,
+      completed: 0
+    }
+  }
+  const score = room.matchScore
+  if (!state.winner || !room.matchId || score.lastMatchId === room.matchId) return
+  if (state.winner === 'DRAW') score.draws++
+  else {
+    const winner = (state.players as Record<string, { socketId: string }>)[state.winner]
+    const player = score.players.find(entry => entry.socketId === winner.socketId)
+    if (player) player.wins++
+  }
+  score.completed++
+  score.lastMatchId = room.matchId
+}

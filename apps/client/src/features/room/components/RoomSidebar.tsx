@@ -19,14 +19,14 @@ export function RoomSidebar({
     room.caroState?.history?.map(
       (move) => `${move.mark} · Hàng ${move.row + 1}, cột ${move.col + 1}`
     ) ??
-    room.chessState?.moves ??
+    room.chessState?.moves.map(move => move === '--' ? 'Hết giờ · Bỏ lượt' : move) ??
     []
   return (
     <div className="desktop-chat surface room-conversation">
       <header className="conversation-heading">
         <UsersRound size={14} />
         <span>{room.players.length} người trong phòng</span>
-        <span className="tag">{room.settings?.mode === 'RANKED' ? 'Ranked' : 'Casual'}</span>
+        <span className="tag">{room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}</span>
       </header>
       <div className="conversation-tabs" role="tablist" aria-label="Thông tin ván">
         <button

@@ -134,8 +134,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   name="mode"
                   defaultValue={room.settings?.mode ?? 'CASUAL'}
                 >
-                  <option value="CASUAL">Casual</option>
-                  <option value="RANKED">Ranked</option>
+                  <option value="CASUAL">Chơi vui</option>
+                  <option value="RANKED">Xếp hạng</option>
                 </Select>
               </Field>
               <Field id="settings-time" label="Đồng hồ">
@@ -175,6 +175,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 </Select>
               </Field>
             </div>
+            <p className="muted">Hết giờ mỗi lượt sẽ chuyển lượt cho đối thủ. Hết tổng thời gian sẽ thua ván. Khi bị chiếu, hệ thống tự đi một nước giải chiếu nếu hết giờ lượt.</p>
             <label className="check-label">
               <input type="checkbox" name="ready" defaultChecked={room.settings?.readyRequired} />
               Yêu cầu sẵn sàng
@@ -189,7 +190,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             </label>
             <label className="check-label">
               <input type="checkbox" name="undo" defaultChecked={room.settings?.allowUndo} />
-              Cho phép đề nghị đi lại Caro Casual
+              Cho phép đề nghị đi lại Caro chơi vui
             </label>
             <details className="advanced-settings">
               <summary>Tùy chọn Pictionary</summary>

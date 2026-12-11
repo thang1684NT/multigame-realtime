@@ -126,6 +126,7 @@ describe('Accounts, social and persistent sessions', () => {
     expect((await ack(guest, 'room:join', { nickname: 'Khách', code })).ok).toBe(true)
     const started = await ack(host, 'game:start', { code })
     expect(started.ok).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(host, 'chess:move', { code, from: 'e2', to: 'e4' })).ok).toBe(true)
     const originalId = host.id
     host.disconnect()

@@ -4,6 +4,8 @@ export type Stone = 'X' | 'O'
 export type Coord = { row: number; col: number }
 
 export type CaroGameState = {
+  startsAt?: number
+  lastSkippedTurn?: { socketId: string; nickname: string; at: number; automaticMove?: string }
   turnDeadlineAt?: number
   turnSeconds?: number
   history?: Array<{ row: number; col: number; mark: Stone }>
@@ -46,6 +48,8 @@ export type PictionaryPublicState = {
 }
 
 export type ChessState = {
+  startsAt?: number
+  lastSkippedTurn?: { socketId: string; nickname: string; at: number; automaticMove?: string }
   turnDeadlineAt?: number
   turnSeconds?: number
   fen: string
@@ -86,6 +90,7 @@ export type ChatMessage = {
 }
 
 export type ActiveRoom = {
+  matchScore?: MatchScore
   finishReason?: string
   hasPassword?: boolean
   version?: number
@@ -133,3 +138,11 @@ export type PublicRoomSummary = {
 
 export type CaroPlayerPair = CaroGameState['players']
 export type RoomSettings = NonNullable<ActiveRoom['settings']>
+
+export type MatchScore = {
+  game: GameKey
+  players: Array<{ socketId: string; nickname: string; wins: number }>
+  draws: number
+  completed: number
+  lastMatchId?: string
+}

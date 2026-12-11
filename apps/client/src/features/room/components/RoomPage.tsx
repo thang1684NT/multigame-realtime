@@ -24,6 +24,7 @@ import { toast } from '../../../stores/feedback.store'
 import RoomChat from '../../chat/components/RoomChat'
 import { MatchResult } from '../../game/components/MatchResult'
 import { GameStartEffect } from '../../game/components/GameStartEffect'
+import { MatchScoreboard } from '../../game/components/MatchScoreboard'
 import { RoomSidebar } from './RoomSidebar'
 import { ChessSidebar } from '../../../games/chess/components/ChessSidebar'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
@@ -83,7 +84,7 @@ export default function RoomPage() {
           </Link>
           <div>
             <span className="eyebrow">
-              {meta.name} · {room.settings?.mode ?? 'CASUAL'}
+              {meta.name} · {room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
             </span>
             <h1>{room.name}</h1>
           </div>
@@ -140,14 +141,14 @@ export default function RoomPage() {
         </div>
       </header>
       <div
-        className={`room-workspace ${started ? 'playing' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
+        className={`room-workspace ${started ? 'playing' : ''} ${started && room.game !== 'PICTIONARY' ? 'board-workspace' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
       >
         <section className="room-stage">
           {started ? (
             <div
               className={`game-screen ${room.game === 'CARO' ? 'board-arena' : room.game === 'CHESS' ? 'chess-arena' : ''}`}
             >
-              {room.game === 'CARO' && <RoomPlayers room={room} arena />}
+              {room.game !== 'PICTIONARY' && <RoomPlayers room={room} arena />}
               <Suspense fallback={<Loading label="Đang chuẩn bị bàn chơi…" />}>
                 <Game />
               </Suspense>
@@ -222,7 +223,7 @@ export default function RoomPage() {
             </div>
           )}
           <MatchResult room={room} />
-          {!finished && started && <GameStartEffect matchId={room.matchId} />}
+          {!finished && started && <GameStartEffect matchId={room.matchId} startsAt={(room.caroState ?? room.chessState)?.startsAt} />}
           {!connected && (
             <p className="connection-banner" role="status">
               Đang kết nối lại. Phòng được giữ chỗ tối đa 60 giây.
@@ -235,7 +236,8 @@ export default function RoomPage() {
           )}
         </section>
         <aside className="room-sidebar">
-          {(!started || room.game !== 'CARO') && <RoomPlayers room={room} />}
+          {(!started || room.game === 'PICTIONARY') && <RoomPlayers room={room} />}
+          {started && <MatchScoreboard room={room} />}
           {started && room.game === 'CHESS' && (
             <ChessSidebar
               room={room}

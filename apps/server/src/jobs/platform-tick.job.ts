@@ -70,15 +70,15 @@ export function startPlatformTick(context: {
           if (result?.updatedRoom) publish(result.updatedRoom)
         }
       for (const room of store.tickCaroGames()) {
-        store.systemMessage(room, 'Ván Caro kết thúc vì hết giờ.')
+        if (room.caroState?.winner) store.systemMessage(room, 'Ván Caro kết thúc vì hết tổng thời gian.')
         publish(room)
       }
       for (const room of store.tickChessGames()) {
-        store.systemMessage(room, 'Ván cờ vua đã kết thúc.')
+        if (room.chessState?.winner) store.systemMessage(room, 'Ván cờ vua đã kết thúc.')
         publish(room)
       }
       for (const room of store.allRooms()) {
-        if (room.chessState && !room.chessState.winner) {
+        if (room.chessState && !room.chessState.winner && Date.now() >= (room.chessState.startsAt ?? 0)) {
           const bot = room.players.find(
             (player) =>
               player.isBot &&
@@ -92,7 +92,7 @@ export function startPlatformTick(context: {
             }
           }
         }
-        if (room.caroState && !room.caroState.winner) {
+        if (room.caroState && !room.caroState.winner && Date.now() >= (room.caroState.startsAt ?? 0)) {
           const bot = room.players.find(
             (player) =>
               player.isBot &&

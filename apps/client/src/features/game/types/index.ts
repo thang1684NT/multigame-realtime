@@ -16,6 +16,7 @@ export type Match = {
   }>
   finalState?: {
     pgn?: string
+    moves?: string[]
     strokes?: DrawStroke[]
     board?: Array<Array<string | null>>
     scores?: Record<string, { nickname: string; score: number }>

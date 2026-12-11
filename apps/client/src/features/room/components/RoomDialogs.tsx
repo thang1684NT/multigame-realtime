@@ -100,7 +100,7 @@ export function RoomDialogs() {
                 value={mode}
                 onChange={(event) => setMode(event.target.value as typeof mode)}
               >
-                <option value="CASUAL">Casual · Chơi vui</option>
+                <option value="CASUAL">Chơi vui · Không xếp hạng</option>
                 <option value="RANKED" disabled={account?.isGuest}>
                   Ranked · Xếp hạng
                 </option>
@@ -231,7 +231,7 @@ export function RoomDialogs() {
                     </Field>
                     <Field id="room-mode" label="Chế độ">
                       <Select id="room-mode" name="mode" defaultValue="CASUAL">
-                        <option value="CASUAL">Casual</option>
+                        <option value="CASUAL">Chơi vui</option>
                         <option value="RANKED" disabled={account?.isGuest}>
                           Ranked
                         </option>

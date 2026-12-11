@@ -1,6 +1,10 @@
 import type { ActiveRoom, PlayerInfo } from '@multigame/contracts'
-import { Check, Clock3, Crown, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, Clock3, Crown, Timer, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { chessPositionView } from '../../../games/chess/hooks/useChessPosition'
+import { CapturedRail } from '../../../games/chess/components/CapturedRail'
+import { ChessPiece } from '../../../games/chess/components/ChessPiece'
+import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Avatar } from '../../../components/common/Avatar'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
@@ -20,10 +24,31 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
   const state = room.caroState ?? room.chessState,
     finished = Boolean(state?.winner || room.pictionaryState?.status === 'FINISHED'),
     playing = Boolean((state && !state.winner) || room.pictionaryState?.status === 'DRAWING')
+  const countdown = Boolean(state?.startsAt && now < state.startsAt)
+  const captured = useMemo(() => room.chessState ? chessPositionView(room.chessState).captured : null,
+    [room.chessState?.fen, room.chessState?.pgn])
+  const warned = useRef('')
+  const activeId = room.caroState
+    ? room.caroState.players[room.caroState.currentTurn].socketId
+    : room.chessState?.players[room.chessState.turn].socketId
+  const turnSeconds = state?.turnDeadlineAt ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
+  const totalRemaining = room.caroState?.clock
+    ? room.caroState.clock.remaining[room.caroState.currentTurn] - Math.max(0, Math.min(now, room.caroState.turnDeadlineAt ?? now) - room.caroState.clock.lastTick)
+    : room.chessState && room.chessState.remaining[room.chessState.turn] >= 0
+      ? room.chessState.remaining[room.chessState.turn] - Math.max(0, Math.min(now, room.chessState.turnDeadlineAt ?? now) - room.chessState.lastTick)
+      : Infinity
+  const warningSeconds = Math.min(turnSeconds ?? Infinity, Math.ceil(totalRemaining / 1000))
+  useEffect(() => {
+    if (!playing || countdown || activeId !== socketId || warningSeconds < 1 || warningSeconds > 5) return
+    const key = `${state?.turnDeadlineAt}:${warningSeconds}`
+    if (warned.current === key) return
+    warned.current = key
+    playGameSound('warning')
+  }, [playing, countdown, activeId, socketId, warningSeconds, state?.turnDeadlineAt])
   const host = room.hostSocketId === socketId
   const players = arena
     ? [...room.players].sort(
-        (a, b) => Number(a.socketId === socketId) - Number(b.socketId === socketId)
+        (a, b) => Number(b.socketId === socketId) - Number(a.socketId === socketId)
       )
     : room.players
   function clock(player: PlayerInfo) {
@@ -39,16 +64,16 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
           : 'b'
         : ''
     const active =
-      !finished &&
+      !finished && !countdown &&
       (caro
         ? caro.currentTurn === mark
         : chess
           ? chess.turn === mark
           : room.pictionaryState?.drawerSocketId === player.socketId)
     const remaining = caro?.clock
-      ? caro.clock.remaining[mark as 'X' | 'O'] - (active ? now - caro.clock.lastTick : 0)
+      ? caro.clock.remaining[mark as 'X' | 'O'] - (active ? Math.max(0, Math.min(now, caro.turnDeadlineAt ?? now) - caro.clock.lastTick) : 0)
       : chess && chess.remaining[mark as 'w' | 'b'] >= 0
-        ? chess.remaining[mark as 'w' | 'b'] - (active ? now - chess.lastTick : 0)
+        ? chess.remaining[mark as 'w' | 'b'] - (active ? Math.max(0, Math.min(now, chess.turnDeadlineAt ?? now) - chess.lastTick) : 0)
         : null
     const seconds = state?.turnDeadlineAt
       ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000))
@@ -67,19 +92,30 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
         {players.map((player) => {
           const { mark, active, remaining, seconds } = clock(player),
             mine = player.socketId === socketId
+          const urgent = active && playing && ((seconds !== null && seconds <= 5) || (remaining !== null && remaining <= 10000))
           return (
             <li
               key={player.socketId}
-              className={`player-tile ${active && playing ? 'has-turn' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
+              data-side={mark}
+              className={`player-tile ${mine ? 'is-self' : ''} ${active && playing ? 'has-turn' : ''} ${urgent ? 'time-critical' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
             >
               <div className="player-identity">
-                <Avatar name={player.nickname} online={player.connected !== false} />
+                {arena ? (
+                  <div className="player-emblem" aria-hidden="true">
+                    {room.chessState
+                      ? <ChessPiece piece={mark === 'w' ? 'N' : 'n'} />
+                      : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{mark || player.nickname.slice(0, 1)}</span>}
+                    {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}
+                    <i className={player.connected === false ? 'is-offline' : ''} />
+                  </div>
+                ) : <Avatar name={player.nickname} online={player.connected !== false} />}
                 <div className="person-name">
-                  <strong>
+                  <strong title={player.nickname}>
                     {player.nickname}
-                    {player.socketId === room.hostSocketId && <Crown size={12} />}
+                    {!arena && player.socketId === room.hostSocketId && <Crown size={12} />}
                   </strong>
                   <small>
+                    {arena && <i className={player.connected === false ? 'is-offline' : ''} aria-hidden="true" />}
                     {player.isBot
                       ? 'Bot'
                       : mine
@@ -145,7 +181,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
               {state && (
                 <div className="player-clock-row">
                   <span
-                    className="player-total-time"
+                    className={`player-total-time ${remaining === null ? 'is-unlimited' : ''}`}
                     aria-label={'Thời gian còn lại của ' + player.nickname}
                   >
                     <Clock3 size={13} />
@@ -198,10 +234,27 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   />
                 </div>
               )}
+              {arena && <span className="player-turn-label">{finished ? 'Ván đã kết thúc' : countdown ? 'Sắp bắt đầu' : active ? mine ? 'Lượt của bạn' : 'Đang đi cờ' : 'Đang chờ lượt'}</span>}
+              {urgent && (
+                <p className="time-warning" role="status"><TriangleAlert size={13} />
+                  {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · Hết giờ sẽ chuyển lượt` : 'Sắp hết tổng thời gian!' }
+                </p>
+              )}
+              {arena && captured && (mark === 'w' || mark === 'b') && (
+                <CapturedRail pieces={captured[mark]} name={player.nickname} mine={mine} />
+              )}
             </li>
           )
         })}
       </ul>
+      {arena && playing && state?.lastSkippedTurn && now - state.lastSkippedTurn.at < 4000 && (
+        <div className="turn-skipped-notice" role="status" key={state.lastSkippedTurn.at}>
+          <Timer size={16} />
+          {state.lastSkippedTurn.nickname} hết giờ.{state.lastSkippedTurn.automaticMove
+            ? ` Tự động đi ${state.lastSkippedTurn.automaticMove} để giải chiếu, đã chuyển lượt.`
+            : ' Đã chuyển lượt cho đối thủ.'}
+        </div>
+      )}
       {Boolean(room.spectators?.length) && (
         <p className="spectator-count">{room.spectators?.length} người đang xem</p>
       )}

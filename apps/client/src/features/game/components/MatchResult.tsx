@@ -1,6 +1,7 @@
 import type { ActiveRoom } from '@multigame/contracts'
-import { Check, Handshake, Trophy, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, Flag, Handshake, Trophy, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Button } from '../../../components/ui/Button'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../room/hooks/useRoomActions'
@@ -13,7 +14,16 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     chess = room.chessState,
     pict = room.pictionaryState
   const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
+  const previousCompleted = useRef(completed)
   useEffect(() => setExpanded(true), [room.matchId, completed])
+  useEffect(() => {
+    const state = caro ?? chess
+    if (completed && !previousCompleted.current && state?.winner && state.winner !== 'DRAW' &&
+        room.players.some(player => player.socketId === socketId) &&
+        (state.players as Record<string, { socketId: string }>)[state.winner].socketId !== socketId)
+      playGameSound('lost')
+    previousCompleted.current = completed
+  }, [completed, caro, chess, room.players, socketId])
   if (!completed) return null
   const self = room.players.find((player) => player.socketId === socketId)
   const state = caro ?? chess,
@@ -36,7 +46,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     : won
       ? 'Bạn thắng rồi!'
       : self
-        ? 'Hẹn gỡ ván sau!'
+        ? 'Bạn đã thua ván này'
         : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
   const reason = room.finishReason ?? chess?.reason
   const subtitle =
@@ -77,8 +87,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
             <X size={18} />
           </button>
           <div className="result-medal">
-            {draw ? <Handshake size={32} /> : <Trophy size={36} />}
+            {draw ? <Handshake size={32} /> : outcome === 'lost' ? <Flag size={36} /> : <Trophy size={36} />}
           </div>
+          {outcome === 'lost' && <div className="defeat-rings" aria-hidden="true"><i /><i /><i /></div>}
         </>
       )}
       <div className="result-copy">

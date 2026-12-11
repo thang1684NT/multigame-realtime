@@ -3,6 +3,7 @@ import type { Socket } from 'socket.io-client'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { lobbyClient, type CaroGameState, type Stone } from '../../../lib/socket'
 import { playTurnSound } from '../../shared/hooks/turn-sound'
+import { useCountdown } from '../../../features/game/hooks/useCountdown'
 
 type CaroBoardProps = {
   socket: Socket | null
@@ -27,12 +28,13 @@ export default function CaroBoard({
   const dialog = useDialog()
   const [moveError, setMoveError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const countdown = useCountdown(caroState.startsAt)
 
   let myMark: Stone | null = null
   if (caroState.players.X.socketId === currentSocketId) myMark = 'X'
   else if (caroState.players.O.socketId === currentSocketId) myMark = 'O'
 
-  const isMyTurn = caroState.winner === null && myMark === caroState.currentTurn
+  const isMyTurn = caroState.winner === null && myMark === caroState.currentTurn && !countdown
 
   useEffect(() => {
     if (isMyTurn) playTurnSound()
@@ -53,7 +55,7 @@ export default function CaroBoard({
   }
 
   async function handleCellClick(row: number, col: number) {
-    if (!socket || submitting) return
+    if (!socket || submitting || countdown) return
     setMoveError('')
     setSubmitting(true)
     try {
