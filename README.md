@@ -30,6 +30,7 @@ npm run dev
 - [Kế hoạch kỹ thuật và API](docs/TECHNICAL_PLAN.md).
 - [Trạng thái triển khai và kết quả kiểm thử](docs/IMPLEMENTATION_STATUS.md).
 - [Task nâng cấp hệ thống và UI](docs/NEXT_UPDATE_TASKS.md).
+- [Task hệ thống quản trị: sidebar, dashboard và quản lý người dùng](docs/ADMIN_DASHBOARD_TASKS.md).
 - [Task FE làm lại theo mẫu Dark/Light, gate 95%](docs/FE_REDESIGN_TASKS.md).
 - [Audit và task BE phòng/bạn bè/lời mời](docs/BE_ROOM_SOCIAL_TASKS.md).
 - [Kiến trúc hiện hành](docs/ARCHITECTURE.md).

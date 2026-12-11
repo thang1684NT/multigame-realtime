@@ -14,6 +14,8 @@ Cải thiện độ bền dữ liệu, khả năng vận hành và trải nghi�
 
 Ưu tiên A: xử lý lỗi/điểm yếu hiện hữu và luồng sử dụng chính. B: nâng độ bền, chất lượng chơi và vận hành. C: mở rộng sau khi có số liệu hoặc cấu hình dịch vụ. S/M/L là độ lớn tương đối, không phải cam kết số ngày.
 
+Backlog riêng cho yêu cầu quản trị mới ngày 12/12/2026: [ADMIN_DASHBOARD_TASKS.md](ADMIN_DASHBOARD_TASKS.md), gồm sidebar, dashboard thống kê, quản lý người dùng và các màn hình vận hành. Khi làm phần quản trị của UI-08, dùng các task ADM-01 đến ADM-15 và tiêu chí nghiệm thu trong tài liệu này.
+
 ## 2. Căn cứ từ bản hiện tại
 
 - `/matches` lấy 300 trận gần nhất toàn hệ thống rồi mới lọc account trong JSON; lịch sử cá nhân cũ có thể bị bỏ sót. Party tìm membership bằng cách quét tối đa 500 party. Cần truy vấn theo quan hệ/index và phân trang thật.
