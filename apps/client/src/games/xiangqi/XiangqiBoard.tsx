@@ -42,6 +42,5 @@ export function XiangqiBoard({ board, side = 'r', selected = -1, legal = [], las
       })}
       <XiangqiEffects impact={impact} side={side} />
     </div>
-    <div className="xq-files" aria-hidden="true">{(side === 'b' ? 'ihgfedcba' : 'abcdefghi').split('').map(file => <span key={file}>{file}</span>)}</div>
   </div>
 }

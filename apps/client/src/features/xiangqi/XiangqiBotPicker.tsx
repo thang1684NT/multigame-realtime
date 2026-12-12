@@ -1,9 +1,9 @@
 import type { PlayerInfo } from '@multigame/contracts'
-import { XIANGQI_RANKS, xiangqiRank } from '@multigame/contracts/xiangqi'
+import { XIANGQI_RANKS } from '@multigame/contracts/xiangqi'
 import { Field, Select } from '../../components/ui/Field'
 
 export function xiangqiPlayerName(player: PlayerInfo) {
-  return player.isBot ? `BOT · ${xiangqiRank(player.rating ?? player.botElo ?? 800).label}` : player.nickname
+  return player.nickname
 }
 
 export function XiangqiBotPicker({ value, onChange, id = 'xq-bot-level' }: { value: number; onChange: (value: number) => void; id?: string }) {

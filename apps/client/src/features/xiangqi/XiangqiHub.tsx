@@ -17,6 +17,7 @@ import { XiangqiRankBadge, XiangqiVariantPicker } from './XiangqiRank'
 import { XiangqiBotPicker } from './XiangqiBotPicker'
 import { XiangqiRankedLobby } from './XiangqiRankedLobby'
 import { XiangqiHubTabs } from './XiangqiHubTabs'
+import { enterRoom } from '../../lib/game-navigation'
 
 export default function XiangqiHub() {
   const [params, setParams] = useSearchParams(), navigate = useNavigate(), action = useRoomActions()
@@ -31,7 +32,7 @@ export default function XiangqiHub() {
     const matchMode = ranked ? 'RANKED' : 'CASUAL'
     const result = await action.command<{ waiting: boolean; code?: string }>('matchmaking:join', { game: 'XIANGQI', mode: matchMode, variant, ...(withParty && party.party ? { partyCode: party.party.code } : {}) })
     if (result.waiting) useLobbyStore.getState().setQueue({ game: 'XIANGQI', mode: matchMode, variant, since: Date.now() })
-    else if (result.code) navigate('/rooms/' + result.code)
+    else if (result.code) { const matched = useAppStore.getState().room; if (matched?.code === result.code) enterRoom(navigate, matched) }
   })
   const create = () => useLobbyStore.getState().setDialog({ kind: 'create', game: 'XIANGQI', mode: 'CASUAL', variant, visibility: 'PUBLIC' })
   const practice = () => void action.run(async () => {

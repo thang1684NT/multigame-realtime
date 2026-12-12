@@ -135,18 +135,20 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     expect((await request(server.app).get('/api/leaderboards?game=XIANGQI&variant=BAD').set('Cookie', a.cookie)).status).toBe(400)
     expect((await request(server.app).get('/api/leaderboards?game=XIANGQI&variant=OPEN').set('Cookie', a.cookie)).status).toBe(200)
   })
-  it('waits 30 seconds for bot fallback, reserves a bot per game and updates its rating', async () => {
+  it('waits 15 seconds for bot fallback, uses a player nickname, reserves a bot per game and updates its rating', async () => {
     expect(engines.available('OPEN')).toBe(true)
     const [a, b] = users
     await matchmaking.join(a.id, a.socket.id!, 'OPEN')
     const first = queued.get(a.id)!
-    await matchmaking.tick(first.since! + 29999)
+    await matchmaking.tick(first.since! + 14999)
     expect(server.store.getSocketRoomCode(a.socket.id!)).toBeUndefined()
-    await matchmaking.tick(first.since! + 30001)
+    await matchmaking.tick(first.since! + 15000)
     const room = roomFor(a.socket), bot = room.players.find(player => player.isBot)!
     expect(bot.botProfileId).toBeTruthy()
+    expect(bot.nickname).not.toMatch(/BOT|Pikafish|AB-JChess/i)
+    expect(bot.nickname).not.toBe(room.players.find(player => !player.isBot)!.nickname)
     await matchmaking.join(b.id, b.socket.id!, 'OPEN')
-    await matchmaking.tick(queued.get(b.id)!.since! + 30001)
+    await matchmaking.tick(queued.get(b.id)!.since! + 15000)
     const other = roomFor(b.socket)
     expect(other.players.find(player => player.isBot)!.botProfileId).not.toBe(bot.botProfileId)
     room.xiangqiState!.winner = room.xiangqiState!.players.r.socketId === a.socket.id ? 'r' : 'b'; room.xiangqiState!.reason = 'RESIGN'

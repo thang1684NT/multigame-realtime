@@ -36,6 +36,19 @@ afterAll(async () => {
 })
 
 describe('Xiangqi queue reservations', () => {
+  it('matches casual chess only with the same chosen clocks and keeps ranked clocks server-controlled', async () => {
+    const [a, b] = users
+    const rapid = { timeSeconds: 600, increment: 5, turnSeconds: 60 }, custom = { timeSeconds: 420, increment: 3, turnSeconds: 45 }
+    expect((await ack(a, 'matchmaking:join', { game: 'CHESS', mode: 'CASUAL', clock: rapid })).result.waiting).toBe(true)
+    expect((await ack(b, 'matchmaking:join', { game: 'CHESS', mode: 'CASUAL', clock: custom })).result.waiting).toBe(true)
+    expect(server.store.getSocketRoomCode(a.id!)).toBeUndefined()
+    await ack(a, 'matchmaking:cancel')
+    expect((await ack(a, 'matchmaking:join', { game: 'CHESS', mode: 'CASUAL', clock: custom })).ok).toBe(true)
+    const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
+    expect(room.settings).toMatchObject({ mode: 'CASUAL', ...custom })
+    await ack(a, 'room:leave'); await ack(b, 'room:leave')
+    expect((await ack(a, 'matchmaking:join', { game: 'CHESS', mode: 'RANKED', clock: custom })).ok).toBe(false)
+  })
   it('pairs different accounts with the same display name in Casual and Ranked', async () => {
     const [a, b] = users
     for (const mode of ['CASUAL', 'RANKED'] as const) {

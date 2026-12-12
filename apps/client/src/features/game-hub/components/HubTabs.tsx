@@ -21,7 +21,7 @@ export function HubTabs({ onSelect }: { onSelect?: (mode: HubMode) => void }) {
 
   const select = (next: HubMode) => {
     onSelect?.(next)
-    setSearchParams(next === 'CASUAL' ? {} : { mode: next.toLowerCase() }, { replace: true })
+    setSearchParams(previous => { const params = new URLSearchParams(previous); if (next === 'CASUAL') params.delete('mode'); else params.set('mode', next.toLowerCase()); return params }, { replace: true })
   }
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {

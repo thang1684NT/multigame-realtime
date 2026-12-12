@@ -1,8 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ActiveRoom } from '@multigame/contracts'
-import { enterRoom, gameHubPath, rememberRoomOrigin, returnToOrigin, roomOrigin } from '../src/lib/game-navigation'
+import { enterRoom, gameHubPath, rememberRoomOrigin, returnToOrigin, roomOrigin, sameGameHub } from '../src/lib/game-navigation'
 
 afterEach(() => { window.history.replaceState({}, '', '/'); sessionStorage.clear() })
+it('recognizes the same ranked hub despite query order and explicit defaults, while keeping different pools and variants separate', () => {
+  expect(sameGameHub('/games/chess?mode=ranked', '/games/chess?pool=BLITZ&mode=RANKED')).toBe(true)
+  expect(sameGameHub('/games/xiangqi?mode=ranked', '/games/xiangqi?variant=OPEN&mode=ranked')).toBe(true)
+  expect(sameGameHub('/games/chess?mode=ranked&pool=RAPID', '/games/chess?mode=ranked&pool=LONG')).toBe(false)
+  expect(sameGameHub('/games/xiangqi?mode=ranked&variant=HIDDEN', '/games/xiangqi?mode=ranked&variant=OPEN')).toBe(false)
+  expect(gameHubPath({ game: 'CHESS', settings: { mode: 'RANKED', chessPool: 'RAPID' } } as ActiveRoom)).toBe('/games/chess?mode=ranked&pool=RAPID')
+})
 it('preserves the ranked pool hub across entry and uses the actual previous history entry for Back', () => {
   window.history.replaceState({ idx: 4 }, '', '/games/chess?mode=ranked')
   rememberRoomOrigin('NAV001')

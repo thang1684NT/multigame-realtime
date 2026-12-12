@@ -3,6 +3,7 @@ export const CHESS_POOLS = {
   RAPID: { label: 'Rapid', clock: '10+5', seconds: 600, increment: 5 },
   LONG: { label: 'Long', clock: '20+0', seconds: 1200, increment: 0 }
 }
+export const CHESS_CASUAL_DEFAULT = { timeSeconds: 300, increment: 0, turnSeconds: 30 }
 
 export const CHESS_RANKS = [
   { key: 'bronze', name: 'Bronze', label: 'Đồng', min: 0, max: 799 },

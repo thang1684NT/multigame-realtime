@@ -8,8 +8,18 @@ const safePath = (path: unknown): path is string => typeof path === 'string' && 
 export function gameHubPath(room: Pick<ActiveRoom, 'game' | 'settings'>) {
   const params = new URLSearchParams()
   if (room.settings?.mode === 'RANKED') params.set('mode', 'ranked')
+  if (room.game === 'CHESS' && room.settings?.chessPool && room.settings.chessPool !== 'BLITZ') params.set('pool', room.settings.chessPool)
   if (room.game === 'XIANGQI') params.set('variant', room.settings?.xiangqiVariant ?? 'OPEN')
   return `/games/${room.game.toLowerCase()}${params.size ? '?' + params : ''}`
+}
+
+export function sameGameHub(first: string, second: string) {
+  if (!safePath(first) || !safePath(second)) return false
+  const a = new URL(first, 'http://navigation.local'), b = new URL(second, 'http://navigation.local')
+  return a.pathname.startsWith('/games/') && a.pathname === b.pathname &&
+    (a.searchParams.get('mode') ?? 'casual').toLowerCase() === (b.searchParams.get('mode') ?? 'casual').toLowerCase() &&
+    (a.searchParams.get('pool') ?? 'BLITZ').toUpperCase() === (b.searchParams.get('pool') ?? 'BLITZ').toUpperCase() &&
+    (a.searchParams.get('variant') ?? 'OPEN').toUpperCase() === (b.searchParams.get('variant') ?? 'OPEN').toUpperCase()
 }
 
 export function rememberRoomOrigin(code: string) {

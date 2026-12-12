@@ -134,7 +134,7 @@ test('xiangqi Ranked fallback, variant ratings and persisted result at 375px', a
   await page.getByRole('button', { name: 'Tìm trận xếp hạng', exact: true }).click()
   await expect(page).toHaveURL(/\/rooms\/[A-Z0-9]+$/, { timeout: 45000 })
   await expect(page.locator('.xq-room-header')).toContainText('Cờ úp')
-  await expect(page.locator('.xq-seat-opponent .xq-player')).toContainText('BOT')
+  await expect(page.locator('.xq-seat-opponent .xq-player-name strong')).not.toHaveText(/BOT|Pikafish|AB-JChess/i)
   await expect(page.locator('.xq-seat-self .xq-player')).toBeVisible()
   const side = await page.locator('.xq-seat-self .xq-player').getAttribute('data-side')
   await expect(page.getByRole('gridcell', { name: side === 'r' ? /^a3 / : /^a6 / })).toBeEnabled({ timeout: 15000 })

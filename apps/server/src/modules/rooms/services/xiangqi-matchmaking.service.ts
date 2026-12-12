@@ -36,6 +36,7 @@ export class XiangqiMatchmaking {
       const row = await ensureXiangqiRating(prisma, accountId, variant)
       if (queued.get(accountId) !== entry || !this.valid(entry)) return { waiting: false, cancelled: true }
       entry.rating = row.rating; entry.placements = row.placementPlayed
+      if (this.context.xiangqiBots.available(variant)) void this.seedBots().catch(() => {})
       await this.tick()
       const code = this.context.store.getSocketRoomCode(socketId)
       return code ? { waiting: false, code } : { waiting: queued.get(accountId) === entry, rating: row.rating }
@@ -79,14 +80,14 @@ export class XiangqiMatchmaking {
       const entries = [...queued.entries()].filter(([, entry]) => entry.game === 'XIANGQI' && entry.mode === 'RANKED' && entry.rating !== undefined)
       for (const [key, entry] of entries) await this.pairHuman(key, entry, now)
       for (const [key, entry] of entries) {
-        if (queued.get(key) !== entry || !this.valid(entry) || now - entry.since! < 30000 || !xiangqiBots.available(entry.variant!)) continue
+        if (queued.get(key) !== entry || !this.valid(entry) || now - entry.since! < 15000 || !xiangqiBots.available(entry.variant!)) continue
         await this.seedBots()
         const bots = await prisma.xiangqiRating.findMany({ where: { variant: entry.variant, bot: { enabled: true } }, include: { bot: true } })
         const busy = new Set(store.allRooms().filter(room => room.matchId && (!outcome(room) || !room.ratingResults)).flatMap(room => room.players.map(player => player.botProfileId)))
         bots.sort((a, b) => Math.abs(a.rating - entry.rating!) - Math.abs(b.rating - entry.rating!))
         const bot = bots.find(candidate => !busy.has(candidate.botId!))
         if (await this.pairHuman(key, entry, now)) continue
-        if (bot?.bot && Math.abs(bot.rating - entry.rating!) <= matchmakingWindow(now - entry.since!) && queued.get(key) === entry && this.valid(entry))
+        if (bot?.bot && queued.get(key) === entry && this.valid(entry))
           await this.create([[key, entry]], { id: bot.bot.id, name: bot.bot.name, elo: bot.bot.engineElo, rating: bot.rating })
       }
     } finally { this.busy = false }
@@ -117,7 +118,7 @@ export class XiangqiMatchmaking {
     const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
     if (!started.ok) throw new Error(started.error)
     await persistMatch(prisma, room)
-    store.systemMessage(room, bot ? `Đã ghép BOT ${bot.name} · ${bot.rating} Elo. Trận có tính xếp hạng.` : 'Đã tìm thấy đối thủ. Ván cờ tướng xếp hạng bắt đầu!')
+    store.systemMessage(room, 'Đã tìm thấy đối thủ. Ván cờ tướng xếp hạng bắt đầu!')
     publish(room); await this.context.capture()
   }
   stop() { this.stopped = true }

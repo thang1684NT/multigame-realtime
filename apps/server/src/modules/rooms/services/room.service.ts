@@ -799,7 +799,7 @@ export class LobbyStore {
     if (room.settings?.mode === 'RANKED' && !(room.matchmakingManaged && profile))
       throw new Error('Bot xếp hạng chỉ được hệ thống ghép trận.')
     const bot: PlayerInfo = {
-      socketId: 'bot-' + randomUUID(), nickname: profile?.name ?? `${room.settings?.xiangqiVariant === 'HIDDEN' ? 'AB-JChess' : 'Pikafish'} ${elo}`,
+      socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo, botProfileId: profile?.id,
       rating: profile?.rating ?? elo, placementPlayed: 10, ready: true, connected: true
     }
@@ -957,7 +957,6 @@ export class LobbyStore {
       player.placementPlayed = undefined
       if (game === 'XIANGQI' && player.isBot && !player.botProfileId) {
         player.botElo ??= { easy: 500, medium: 1500, hard: 2500 }[player.difficulty ?? 'medium']
-        player.nickname = `${room.settings.xiangqiVariant === 'HIDDEN' ? 'AB-JChess' : 'Pikafish'} ${player.botElo}`
       }
     }
     return room

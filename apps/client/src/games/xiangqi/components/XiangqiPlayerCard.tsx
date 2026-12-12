@@ -1,6 +1,6 @@
 import type { ActiveRoom, PlayerInfo } from '@multigame/contracts'
 import { XIANGQI_PIECE_NAMES, type XiangqiColor } from '@multigame/contracts/xiangqi'
-import { Bot, Circle, Crown, Hourglass, Timer } from 'lucide-react'
+import { Circle, Crown, Hourglass, Timer } from 'lucide-react'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import type { Player } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
@@ -32,7 +32,7 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const captures = state?.captures.filter(capture => capture.by === color) ?? []
   return <article className={`xq-player ${arena ? 'xq-player-arena' : ''} ${mine ? 'xq-player-self' : ''} ${active ? 'xq-player-active' : ''} ${urgent ? 'xq-player-urgent' : ''}`} data-side={color} aria-label={player ? `${mine ? 'Bạn' : 'Đối thủ'} · ${name}` : 'Vị trí còn trống'}>
     <div className="xq-avatar" aria-hidden="true">
-      {avatar ? <img className="xq-avatar-image" src={mediaUrl(avatar)} alt="" referrerPolicy="no-referrer" /> : <span>{player?.isBot ? <Bot size={25} /> : player?.nickname.slice(0, 1).toLocaleUpperCase('vi') ?? '弈'}</span>}
+      {avatar ? <img className="xq-avatar-image" src={mediaUrl(avatar)} alt="" referrerPolicy="no-referrer" /> : <span>{name.slice(0, 1).toLocaleUpperCase('vi') || '弈'}</span>}
       <img className="xq-avatar-frame" src="/artwork/xiangqi/avatar-frame.svg" alt="" />
       {player && <i className={player.connected === false ? 'offline' : ''} />}
     </div>

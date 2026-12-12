@@ -1,7 +1,8 @@
 import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, LogIn, Plus, ScanLine, Search, Trophy, UsersRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { type ChessPool } from '@multigame/contracts/chess'
+import { useEffect } from 'react'
+import { CHESS_POOLS, type ChessPool, type ChessCasualClock } from '@multigame/contracts/chess'
+import { ChessCasualLobby } from '../chess-ranks/ChessCasualLobby'
 import { ChessRankedLobby } from '../chess-ranks/ChessRankedLobby'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import type { Player } from '../../services/api'
@@ -26,10 +27,9 @@ export default function GameHubPage() {
 }
 
 function ClassicGameHubPage() {
-  const [pool, setPool] = useState<ChessPool>('BLITZ')
   const me = useApiQuery<Player>('me', '/me')
   const { game: gameParam = '' } = useParams(),
-    [searchParams] = useSearchParams(),
+    [searchParams, setSearchParams] = useSearchParams(),
     navigate = useNavigate(),
     tabsInHeader = useTabsInHeader(),
     rooms = useAppStore((state) => state.rooms),
@@ -56,6 +56,8 @@ function ClassicGameHubPage() {
     game = key in GAME_META ? (key as GameKey) : null,
     meta = game ? GAME_META[game] : null,
     mode = hubModeFrom(searchParams.get('mode'))
+  const pool = (searchParams.get('pool') && searchParams.get('pool')! in CHESS_POOLS ? searchParams.get('pool') : 'BLITZ') as ChessPool
+  const setPool = (value: ChessPool) => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('pool', value); return next }, { replace: true })
 
   useEffect(() => {
     setError('')
@@ -72,15 +74,16 @@ function ClassicGameHubPage() {
     isPartyHost = Boolean(party && account && party.hostId === account.id),
      gameRooms = rooms.filter((item) => item.mode !== 'RANKED' && item.game === game)
 
-  const startQueue = (matchMode: 'CASUAL' | 'RANKED', withParty = false) => {
+  const startQueue = (matchMode: 'CASUAL' | 'RANKED', withParty = false, clock?: ChessCasualClock) => {
     void run(async () => {
       const result = await command<{ waiting: boolean; code?: string }>('matchmaking:join', {
         game,
         mode: matchMode,
         ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}),
+        ...(clock ? { clock } : {}),
         ...(withParty && party ? { partyCode: party.code } : {})
       })
-      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now(), ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}) })
+      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now(), ...(clock ? { clock } : {}), ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}) })
       else if (result.code) {
         const matched = useAppStore.getState().room
         if (matched?.code === result.code) enterRoom(navigate, matched)
@@ -118,7 +121,7 @@ function ClassicGameHubPage() {
             </span>
           </div>
         </div>
-        {!(mode === 'RANKED' && game === 'CHESS') && <div className="hub-hero-actions">
+        {game !== 'CHESS' && <div className="hub-hero-actions">
           <Button
             busy={busy}
             disabled={!canStart}
@@ -143,16 +146,17 @@ function ClassicGameHubPage() {
         role="tabpanel"
         aria-labelledby={'hub-tab-' + mode}
       >
+        {mode === 'CASUAL' && game === 'CHESS' && <ChessCasualLobby canStart={canStart} busy={busy} onQueue={clock => startQueue('CASUAL', false, clock)} onCreate={clock => setDialog({ kind: 'create', game: 'CHESS', visibility: 'PUBLIC', mode: 'CASUAL', clock })} onJoin={openJoinRoom} />}
         {mode === 'CASUAL' && (
           <div className="hub-rooms" aria-labelledby="hub-rooms-title">
             <div className="section-heading">
               <h2 id="hub-rooms-title">Phòng chung</h2>
-              <div className="hub-room-actions">
+              {game !== 'CHESS' && <div className="hub-room-actions">
                 <Button variant="secondary" onClick={openJoinRoom}>
                   <ScanLine size={17} />
                   Nhập mã
                 </Button>
-              </div>
+              </div>}
             </div>
             <div className="room-preview-list hub-room-list">
               <PublicRoomList

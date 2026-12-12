@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Volume2, VolumeX } from 'lucide-react'
 import { legalMoves, typeCode, squareName } from '@multigame/xiangqi-rules'
 import { jieqiLegalMoves } from '@multigame/xiangqi-rules/jieqi'
 import { useAppStore } from '../../stores/app.store'
@@ -10,6 +11,7 @@ import { useXiangqiUi } from './xiangqi-ui.store'
 import { XiangqiPlayerCard } from './components/XiangqiPlayerCard'
 import { XiangqiResult } from './components/XiangqiResult'
 import { XiangqiIcon } from './components/XiangqiUi'
+import { XiangqiMatchActions } from './components/XiangqiMatchActions'
 import { xiangqiImpact, type XiangqiEffectSnapshot, type XiangqiImpact } from './xiangqi-effects'
 
 export default function XiangqiGame() {
@@ -98,15 +100,14 @@ export default function XiangqiGame() {
       <span className="xq-turn" role="status">{state.winner ? state.winner === 'DRAW' ? 'Ván hòa' : 'Ván đã kết thúc' : countdown ? `Khai cuộc sau ${countdown}s` : `${state.turn === 'r' ? 'Đỏ' : 'Đen'} đi${state.check ? ' · Chiếu tướng!' : ''}`}</span>
     </header>
     <div className="xq-captures" role="group" aria-label="Quân bị ăn">
-    <div className="xq-player-seat xq-seat-opponent"><XiangqiPlayerCard room={room} player={player(top)} color={top} now={now} arena /></div>
-    <div className="xq-player-seat xq-seat-self"><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
+    <div className="xq-player-seat xq-seat-opponent"><div className="xq-seat-toolbar xq-opponent-tools"><XiangqiMatchActions room={room} /></div><XiangqiPlayerCard room={room} player={player(top)} color={top} now={now} arena /></div>
+    <div className="xq-player-seat xq-seat-self"><div className="xq-seat-toolbar xq-own-tools"><span>Hoàng Mộc · {state.moves.length} nước</span><button type="button" className="xq-icon-button" aria-label="Đổi hướng bàn cờ" title="Đổi hướng bàn cờ" onClick={flip}><XiangqiIcon name="flip" size={16} /></button><button type="button" className="xq-expand" aria-label={sound ? 'Tắt âm thanh cờ tướng' : 'Bật âm thanh cờ tướng'} aria-pressed={sound} onClick={toggleSound}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</span></button></div><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
     </div>
     <div className="xq-board-surround">
       <XiangqiBoard board={state.board} side={viewSide} selected={selected} legal={legal}
         last={state.moves.at(-1)} check={state.check} turn={state.turn} ply={state.moves.length}
         onSquare={point} disabled={!playing || !connected || action.busy || state.turn !== side} impact={impact} />
     </div>
-    <div className="xq-board-footer"><span>Hoàng Mộc · {state.moves.length} nước</span><div><button type="button" aria-label="Đổi hướng bàn cờ" title="Đổi hướng bàn cờ" onClick={flip}><XiangqiIcon name="flip" size={16} /></button><button type="button" aria-label={sound ? 'Tắt âm thanh cờ tướng' : 'Bật âm thanh cờ tướng'} aria-pressed={sound} onClick={toggleSound}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button></div></div>
     <XiangqiResult key={room.matchId} room={room} />
     {action.error && <p className="field-error xq-stage-error" role="alert">{action.error}</p>}
   </section>

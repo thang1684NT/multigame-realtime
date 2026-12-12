@@ -10,7 +10,6 @@ import { XIANGQI_PIECE_NAMES, XIANGQI_VARIANTS } from '@multigame/contracts/xian
 import { XiangqiButton, XiangqiIcon, XiangqiPanel } from './XiangqiUi'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
 import { XiangqiPiece } from '../XiangqiPiece'
-import { XiangqiMatchActions } from './XiangqiMatchActions'
 
 const tabs = [{ key: 'moves', label: 'Nước đi' }, { key: 'chat', label: 'Trò chuyện' }, { key: 'people', label: 'Người xem' }] as const
 type Tab = typeof tabs[number]['key']
@@ -48,7 +47,6 @@ export function XiangqiSidebar({ room }: { room: ActiveRoom }) {
     </XiangqiPanel>
     <XiangqiPanel className="xq-side-actions">
       <h2 className="sr-only">Thao tác ván đấu</h2>
-      <XiangqiMatchActions room={room} />
       <XiangqiButton variant="quiet" className="xq-report" onClick={() => void action.run(async () => { const reason = await dialog.prompt('Lý do báo cáo phòng:'); if (reason) { await platformApi('/reports', { roomCode: room.code, reason }); setNotice('Đã gửi báo cáo.') } })}><ShieldAlert size={14} />Báo cáo</XiangqiButton>
       {notice && <p role="status" className="xq-muted">{notice}</p>}{action.error && <p role="alert" className="field-error">{action.error}</p>}
     </XiangqiPanel>
@@ -63,7 +61,7 @@ export function XiangqiSidebar({ room }: { room: ActiveRoom }) {
       <section className="xq-tab-content xq-chat-content" role="tabpanel" id="xq-panel-chat" aria-labelledby="xq-tab-chat" hidden={tab !== 'chat'}><RoomChat socket={connected ? socket : null} room={room} currentSocketId={socket?.id ?? ''} /></section>
       <section className="xq-tab-content" role="tabpanel" id="xq-panel-people" aria-labelledby="xq-tab-people" hidden={tab !== 'people'}>
         <h3 className="xq-list-title">Kỳ thủ · {room.players.length}/{room.maxPlayers}</h3>
-        <ul className="xq-people" aria-label="Danh sách thành viên">{room.players.map(player => <li key={player.socketId}><i className={player.connected === false ? 'offline' : ''} /><span><strong>{xiangqiPlayerName(player)}</strong><small>{player.isBot ? 'BOT' : player.socketId === socket?.id ? 'Bạn' : 'Kỳ thủ'}{player.ready ? ' · Sẵn sàng' : ''}</small></span>{room.hostSocketId === socket?.id && player.socketId !== socket.id && !room.matchmakingManaged && <details className="xq-member-menu"><summary aria-label={'Quản lý ' + xiangqiPlayerName(player)}>•••</summary><div>{!player.isBot && <button onClick={() => void action.run(() => action.command('room:moderate', { code: room.code, target: player.socketId, action: 'TRANSFER' }))}>Chuyển chủ phòng</button>}<button onClick={() => void action.run(() => action.command('room:moderate', { code: room.code, target: player.socketId, action: player.muted ? 'UNMUTE' : 'MUTE' }))}>{player.muted ? 'Mở chat' : 'Tắt chat'}</button><button onClick={() => void action.run(async () => { if (await dialog.confirm('Mời ' + xiangqiPlayerName(player) + ' ra khỏi phòng?')) await action.command('room:moderate', { code: room.code, target: player.socketId, action: 'KICK' }) })}>Mời ra</button></div></details>}</li>)}</ul>
+        <ul className="xq-people" aria-label="Danh sách thành viên">{room.players.map(player => <li key={player.socketId}><i className={player.connected === false ? 'offline' : ''} /><span><strong>{xiangqiPlayerName(player)}</strong><small>{player.socketId === socket?.id ? 'Bạn' : 'Người chơi'}{player.ready ? ' · Sẵn sàng' : ''}</small></span>{room.hostSocketId === socket?.id && player.socketId !== socket.id && !room.matchmakingManaged && <details className="xq-member-menu"><summary aria-label={'Quản lý ' + xiangqiPlayerName(player)}>•••</summary><div>{!player.isBot && <button onClick={() => void action.run(() => action.command('room:moderate', { code: room.code, target: player.socketId, action: 'TRANSFER' }))}>Chuyển chủ phòng</button>}<button onClick={() => void action.run(() => action.command('room:moderate', { code: room.code, target: player.socketId, action: player.muted ? 'UNMUTE' : 'MUTE' }))}>{player.muted ? 'Mở chat' : 'Tắt chat'}</button><button onClick={() => void action.run(async () => { if (await dialog.confirm('Mời ' + xiangqiPlayerName(player) + ' ra khỏi phòng?')) await action.command('room:moderate', { code: room.code, target: player.socketId, action: 'KICK' }) })}>Mời ra</button></div></details>}</li>)}</ul>
         <h3 className="xq-list-title">Khán giả · {room.spectators?.length ?? 0}</h3>
         {room.spectators?.length ? <ul className="xq-people">{room.spectators.map(person => <li key={person.socketId}><Eye size={15} /><span>{person.nickname}</span></li>)}</ul> : <p className="xq-muted">Chưa có khán giả.</p>}
       </section>

@@ -1,7 +1,6 @@
 import type { ActiveRoom } from '@multigame/contracts'
 import { Check, Flag, Handshake, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { queryClient } from '../../../lib/query-client'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../../features/room/hooks/useRoomActions'
@@ -11,6 +10,8 @@ import { useXiangqiUi } from '../xiangqi-ui.store'
 import { XiangqiButton } from './XiangqiUi'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
 import { Modal } from '../../../components/ui/Modal'
+import { gameHubPath } from '../../../lib/game-navigation'
+import { useLobbyStore } from '../../../features/lobby/stores/lobby.store'
 
 export function XiangqiResult({ room }: { room: ActiveRoom }) {
   return room.xiangqiState?.winner ? <XiangqiFinished room={room} /> : null
@@ -19,7 +20,7 @@ export function XiangqiResult({ room }: { room: ActiveRoom }) {
 function XiangqiFinished({ room }: { room: ActiveRoom }) {
   const socketId = useAppStore(state => state.socket?.id), sound = useXiangqiUi(state => state.sound)
   const connected = useAppStore(state => state.connected)
-  const action = useRoomActions(), navigate = useNavigate(), state = room.xiangqiState!
+  const action = useRoomActions(), state = room.xiangqiState!
   const [open, setOpen] = useState(false)
   const sounded = useRef(false)
   const self = room.players.find(player => player.socketId === socketId)
@@ -46,7 +47,12 @@ function XiangqiFinished({ room }: { room: ActiveRoom }) {
     <section className="xq-result" aria-label="Kết quả ván cờ">
     <div className="xq-result-symbol" aria-hidden="true">{draw ? <Handshake size={40} /> : self && !won ? <Flag size={40} /> : <Trophy size={40} />}<i /><i /></div>
     {change && <div className="ranked-rating-result xq-result-rating"><XiangqiRankBadge rating={change.after} placementPlayed={change.placementPlayed} /><strong>{change.before} → {change.after} Elo ({change.after >= change.before ? '+' : ''}{change.after - change.before})</strong></div>}
-    {self && (room.matchmakingManaged ? <XiangqiButton busy={action.busy} disabled={!connected} onClick={() => void action.run(async () => { await action.leave(); navigate(`/games/xiangqi?mode=RANKED&variant=${state.variant}`) })}>Tìm trận xếp hạng mới</XiangqiButton> : <><XiangqiButton busy={action.busy} disabled={!connected} onClick={() => void action.run(() => action.command('room:ready', { code: room.code, ready: !self.ready }))}><Check size={16} />{self.ready ? 'Đã sẵn sàng · Hủy' : 'Sẵn sàng chơi lại'}</XiangqiButton><small role="status">{self.ready ? 'Đang chờ đối thủ sẵn sàng…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}</small></>)}
+    {self && (room.matchmakingManaged ? <XiangqiButton busy={action.busy} disabled={!connected} onClick={() => void action.run(async () => {
+      await action.leave(gameHubPath(room))
+      const options = { game: 'XIANGQI' as const, mode: 'RANKED' as const, variant: state.variant }
+      const result = await action.command<{ waiting: boolean }>('matchmaking:join', options)
+      if (result.waiting) useLobbyStore.getState().setQueue({ ...options, since: Date.now() })
+    })}>Tìm trận xếp hạng mới</XiangqiButton> : <><XiangqiButton busy={action.busy} disabled={!connected} onClick={() => void action.run(() => action.command('room:ready', { code: room.code, ready: !self.ready }))}><Check size={16} />{self.ready ? 'Đã sẵn sàng · Hủy' : 'Sẵn sàng chơi lại'}</XiangqiButton><small role="status">{self.ready ? 'Đang chờ đối thủ sẵn sàng…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}</small></>)}
     <XiangqiButton variant="quiet" onClick={() => setOpen(false)}>Xem lại bàn cờ</XiangqiButton>
     {action.error && <p role="alert" className="field-error">{action.error}</p>}
     </section>

@@ -1,8 +1,8 @@
 import type { GameKey } from '@multigame/contracts'
 import { create } from 'zustand'
-import type { ChessPool } from '@multigame/contracts/chess'
+import type { ChessPool, ChessCasualClock } from '@multigame/contracts/chess'
 import type { XiangqiVariant } from '@multigame/contracts/xiangqi'
-type Queue = { game: GameKey; mode: 'CASUAL' | 'RANKED'; since: number; pool?: ChessPool; variant?: XiangqiVariant }
+type Queue = { game: GameKey; mode: 'CASUAL' | 'RANKED'; since: number; pool?: ChessPool; clock?: ChessCasualClock; variant?: XiangqiVariant }
 type Dialog =
   | { kind: 'play'; game: GameKey }
   | {
@@ -11,6 +11,7 @@ type Dialog =
       visibility?: 'PUBLIC' | 'PRIVATE'
       mode?: 'CASUAL' | 'RANKED'
       variant?: XiangqiVariant
+      clock?: ChessCasualClock
     }
   | { kind: 'join'; code?: string; password?: boolean; spectator?: boolean }
   | null

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAction } from '../../../hooks/useAction'
 import { lobbyClient } from '../../../lib/socket'
 import { useAppStore } from '../../../stores/app.store'
-import { enterRoom, gameHubPath, returnToOrigin, roomOrigin } from '../../../lib/game-navigation'
+import { enterRoom, gameHubPath, returnToOrigin, roomOrigin, sameGameHub } from '../../../lib/game-navigation'
 export function useRoomActions() {
   const navigate = useNavigate(),
     action = useAction()
@@ -32,7 +32,7 @@ export function useRoomActions() {
       const origin = room ? roomOrigin(room.code, gameHubPath(room)) : { path: '/' }
       await lobbyClient.leaveRoom(socket())
       useAppStore.getState().set({ room: null })
-      if (destination) navigate(destination, { replace: true })
+      if (destination && origin.path !== destination && !sameGameHub(origin.path, destination)) navigate(destination, { replace: true })
       else returnToOrigin(navigate, origin)
     }
   }

@@ -27,6 +27,7 @@ export function GameBackButton({ roomCode, label = 'Quay lại' }: { roomCode?: 
   const fallback = roomCode && room ? gameHubPath(room) : '/'
   return <button type="button" className="game-back-button" onClick={() => {
     const origin = roomCode ? roomOrigin(roomCode, fallback) : previousEntries.get(location.key)
-    returnToOrigin(navigate, origin && !origin.path.startsWith('/rooms/') && origin.path !== location.pathname + location.search ? origin : { path: fallback })
+    const valid = origin && origin.path !== location.pathname + location.search && (!roomCode || !origin.path.startsWith('/rooms/'))
+    returnToOrigin(navigate, valid ? origin : { path: fallback })
   }}><ArrowLeft size={17} /><span>{label}</span></button>
 }

@@ -1,4 +1,6 @@
 export type ChessPool = 'BLITZ' | 'RAPID' | 'LONG'
+export type ChessCasualClock = { timeSeconds: number; increment: number; turnSeconds: number }
+export const CHESS_CASUAL_DEFAULT: ChessCasualClock
 export type ChessRank = {
   key: string
   name: string

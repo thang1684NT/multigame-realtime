@@ -51,6 +51,7 @@ export function QueueStatus() {
         {GAME_META[queue.game].name} <span>·</span> {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
         {queue.pool && ` · ${CHESS_POOLS[queue.pool].label} ${CHESS_POOLS[queue.pool].clock}`}
         {queue.variant && ` · ${XIANGQI_VARIANTS[queue.variant].label} · 20+0`}
+        {queue.clock && ` · ${queue.clock.timeSeconds < 0 ? 'Không giới hạn' : queue.clock.timeSeconds / 60 + '+' + queue.clock.increment}`}
       </p>
       {error && <p className="field-error" role="alert">{error}</p>}
       <Button
@@ -197,6 +198,7 @@ export function RoomDialogs() {
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
                       settings: { mode: ['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED',
+                        ...(createGame === 'CHESS' ? dialog.clock : {}),
                         ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}) }
                     })
                     setDialog(null)

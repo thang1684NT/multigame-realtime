@@ -16,7 +16,7 @@ import { XiangqiButton, XiangqiDivider } from './XiangqiUi'
 import { useFullscreen } from '../../../features/room/hooks/useFullscreen'
 import { FloatingRoomChat } from '../../../features/room/components/FloatingRoomChat'
 import { GameBackButton } from '../../../components/common/GameBackButton'
-import { XiangqiMatchActions } from './XiangqiMatchActions'
+import { GameStartEffect } from '../../../features/game/components/GameStartEffect'
 
 const XiangqiGame = lazy(() => import('../index'))
 
@@ -43,11 +43,12 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
             {host && room.players.length < 2 && room.settings?.mode !== 'RANKED' && <div className="xq-waiting-bot"><XiangqiBotPicker id="xq-waiting-level" value={botElo} onChange={setBotElo} /><XiangqiButton variant="secondary" busy={action.busy} onClick={() => void action.run(() => action.command('room:bot', { code: room.code, elo: botElo }))}><Bot size={17} />Thêm bot</XiangqiButton></div>}
           </div>
         </section>}
+        {state && !state.winner && <GameStartEffect matchId={room.matchId} startsAt={state.startsAt} />}
         {!connected && <p role="status" className="xq-callout">Đang kết nối lại. Phòng được giữ chỗ tối đa 60 giây.</p>}{action.error && <p role="alert" className="field-error">{action.error}</p>}
       </section>
       <XiangqiSidebar room={room} />
     </div>
-    {fullscreen.active && <FloatingRoomChat key={room.code} room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} actions={<XiangqiMatchActions room={room} compact />} />}
+    {fullscreen.active && <FloatingRoomChat key={room.code} room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} />}
     <Modal open={panel === 'settings'} onClose={() => setPanel(null)} title="Cài đặt phòng"><div className="xq-system xq-modal-content">{host && <RoomSettings key={room.code + room.game} room={room} />}</div></Modal>
     <Modal open={panel === 'invite'} onClose={() => setPanel(null)} title="Rủ bạn cùng chơi"><div className="xq-system xq-modal-content"><InvitePicker room={room} /></div></Modal>
   </section>

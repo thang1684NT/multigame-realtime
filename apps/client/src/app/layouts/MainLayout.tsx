@@ -1,4 +1,4 @@
-import { Bell, History, Moon, Sun } from 'lucide-react'
+import { Bell, Moon, Sun } from 'lucide-react'
 import { GameBackButton, useGameNavigationTrail } from '../../components/common/GameBackButton'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountMenu } from '../../components/common/AccountMenu'
@@ -33,9 +33,7 @@ export default function MainLayout() {
       <header className={`main-header ${hubGame ? 'game-hub-header' : ''}`}>
         {hubGame ? (
           <GameBackButton />
-        ) : inRoom ? <GameBackButton roomCode={room?.code ?? location.pathname.split('/')[2]?.toUpperCase()} /> : (
-          <Logo />
-        )}
+        ) : inRoom ? <GameBackButton roomCode={room?.code ?? location.pathname.split('/')[2]?.toUpperCase()} /> : location.pathname !== '/' ? <GameBackButton /> : <Logo />}
         {inRoom && (
           <div className="game-header-navigation">
             <span>Phòng #{room?.code ?? '······'}</span>
@@ -89,12 +87,6 @@ export default function MainLayout() {
         </GameHubTabsContext.Provider>
       </main>
       <RoomDialogs />
-      <footer className="site-footer">
-        <span>Chơi hay. Kết nối thật.</span>
-        <Link to="/history">
-          Lịch sử trận <History size={13} />
-        </Link>
-      </footer>
     </div>
   )
 }

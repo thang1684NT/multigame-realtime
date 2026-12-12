@@ -18,6 +18,7 @@
 @import './game-experience.css';
 @import './board-layout.css';
 @import './xiangqi-layout.css';
+@import './chess-casual.css';
 
 * {
   box-sizing: border-box;
