@@ -1,7 +1,21 @@
 .chess-casual-lobby { margin-bottom: var(--space-5); color: var(--ranked-ink); }
 .ranked-arena.chess-casual-arena { grid-template-areas: 'identity play'; }
 .chess-casual-card { gap: var(--space-4); }
-.chess-casual-human { grid-area: identity; display: flex; flex-direction: column; min-width: 0; }
+.chess-casual-rooms { padding: var(--space-5) var(--space-6); border: 1px solid var(--ranked-border); border-radius: calc(var(--radius-lg) + var(--space-2)); background: var(--ranked-surface); box-shadow: var(--ranked-shadow); }
+.chess-casual-rooms .section-heading h2 { color: var(--ranked-ink); font-size: var(--font-size-body); }
+.chess-casual-bot { justify-content: flex-start; }
+.chess-bot-mascot { display: grid; place-items: center; flex: 1; min-height: calc(var(--space-12) * 3); }
+.chess-bot-mascot > svg { display: block; width: min(100%, calc(var(--space-12) * 5)); overflow: visible; }
+.chess-bot-float { animation: chess-bot-float 3.6s ease-in-out infinite; }
+.chess-bot-wave { transform-origin: 115px 119px; animation: chess-bot-wave 4.8s ease-in-out infinite; }
+.chess-bot-eyes { transform-box: fill-box; transform-origin: center; animation: chess-bot-blink 5.2s linear infinite; }
+.chess-bot-shadow { transform-origin: 143px 164px; animation: chess-bot-shadow 3.6s ease-in-out infinite; }
+.chess-bot-sparkles { animation: chess-bot-sparkle 3.6s ease-in-out infinite; }
+@keyframes chess-bot-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(1deg); } }
+@keyframes chess-bot-wave { 0%, 55%, 100% { transform: rotate(0); } 62%, 78% { transform: rotate(17deg); } 70%, 86% { transform: rotate(-8deg); } }
+@keyframes chess-bot-blink { 0%, 43%, 47%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.08); } }
+@keyframes chess-bot-shadow { 0%, 100% { transform: scaleX(1); opacity: .2; } 50% { transform: scaleX(.8); opacity: .12; } }
+@keyframes chess-bot-sparkle { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
 .chess-casual-card .field { margin: 0; min-width: 0; }
 .chess-casual-card .input, .chess-casual-card .select-trigger { min-height: var(--space-10); height: var(--space-10); font-size: var(--font-size-sm); }
 .casual-human-options { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
@@ -16,8 +30,15 @@
 @media (max-width: 760px) {
   .ranked-arena.chess-casual-arena { grid-template-areas: 'identity' 'play'; }
 }
+@media (max-width: 1000px) {
+  .chess-casual-rooms { padding: var(--space-4); }
+}
 @media (max-width: 480px) {
+  .chess-casual-rooms { border-radius: var(--radius-lg); }
   .casual-room-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .casual-room-actions .casual-primary-action { grid-column: 1 / -1; }
   .casual-room-actions .btn { padding-inline: var(--space-2); font-size: var(--font-size-xs); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chess-bot-mascot svg * { animation: none; }
 }

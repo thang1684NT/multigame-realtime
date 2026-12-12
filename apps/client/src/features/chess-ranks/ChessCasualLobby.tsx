@@ -6,6 +6,7 @@ import { Field, Input, Select } from '../../components/ui/Field'
 import { useAppStore } from '../../stores/app.store'
 import { useRoomActions } from '../room/hooks/useRoomActions'
 import { ChessPoolPicker } from './ChessPoolPicker'
+import { ChessBotMascot } from './ChessBotMascot'
 
 export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: {
   canStart: boolean; busy: boolean
@@ -44,7 +45,7 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
   })
   return <div className="chess-casual-lobby">
     <div className="ranked-arena chess-casual-arena">
-      <section className="chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
+      <section className="ranked-identity chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
         <header className="ranked-card-heading"><h2 id="casual-human-title"><UsersRound size={20} />Đấu với người</h2><span className="ranked-pool-tag">Chơi vui</span></header>
         <ChessPoolPicker value={selectedClock} onChange={value => set('clock', value)} prefix="casual" />
         <div className="casual-human-options">
@@ -60,6 +61,7 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
       </section>
       <section className={`ranked-play-panel chess-casual-card chess-casual-bot rank-${rank.key}`} aria-labelledby="casual-bot-title">
         <header className="ranked-card-heading"><h2 id="casual-bot-title"><Bot size={20} />Đấu với máy</h2><span className="ranked-pool-tag">Không tính Elo</span></header>
+        <ChessBotMascot />
         <Field id="casual-bot-level" label="Hạng đối thủ"><Select id="casual-bot-level" value={botKey} onChange={event => set('bot', event.target.value)}>
           {CHESS_RANKS.map(level => <option key={level.key} value={level.key}>{level.label} · {Math.max(500, level.min)} Elo</option>)}
           <option value="custom">Tùy chỉnh Elo</option>

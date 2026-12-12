@@ -148,7 +148,7 @@ function ClassicGameHubPage() {
       >
         {mode === 'CASUAL' && game === 'CHESS' && <ChessCasualLobby canStart={canStart} busy={busy} onQueue={clock => startQueue('CASUAL', false, clock)} onCreate={clock => setDialog({ kind: 'create', game: 'CHESS', visibility: 'PUBLIC', mode: 'CASUAL', clock })} onJoin={openJoinRoom} />}
         {mode === 'CASUAL' && (
-          <div className="hub-rooms" aria-labelledby="hub-rooms-title">
+          <div className={`hub-rooms ${game === 'CHESS' ? 'chess-casual-rooms' : ''}`} aria-labelledby="hub-rooms-title">
             <div className="section-heading">
               <h2 id="hub-rooms-title">Phòng chung</h2>
               {game !== 'CHESS' && <div className="hub-room-actions">
