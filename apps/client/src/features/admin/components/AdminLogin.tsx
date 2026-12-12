@@ -30,6 +30,11 @@ export default function AdminLogin() {
         </div>
         <h1>Đăng nhập quản trị</h1>
         <p>Truy cập không gian quản lý và vận hành hệ thống.</p>
+        {params.get('expired') === '1' && (
+          <p className="admin-info" role="status">
+            Phiên quản trị đã hết hạn do lâu không hoạt động. Vui lòng đăng nhập lại.
+          </p>
+        )}
         <form
           className="admin-form"
           onSubmit={(e) => {

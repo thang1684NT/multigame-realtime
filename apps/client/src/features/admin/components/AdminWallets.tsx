@@ -12,7 +12,8 @@ import { Button } from '../../../components/ui/Button'
 import { Modal } from '../../../components/ui/Modal'
 import { Loading, ErrorState, EmptyState } from '../../../components/feedback/Feedback'
 import { CATEGORY_LABELS, formatCoins } from '../../cosmetics/constants'
-import { AdminHeading, Pagination, dateTime } from './AdminShared'
+import { AdminHeading, ExportButton, Pagination, dateTime } from './AdminShared'
+import { walletKindLabel } from '../labels'
 type Entry = {
   id: string
   accountId: string
@@ -95,6 +96,7 @@ export default function AdminWallets() {
       <AdminHeading
         title="Ví & quà tặng"
         description="Quản lý số dư xu, lịch sử giao dịch và cấp vật phẩm cho người dùng."
+        action={<ExportButton kind="wallet" params={params} />}
       />
       <div className="admin-kpi-grid compact">
         {[
@@ -133,7 +135,7 @@ export default function AdminWallets() {
             {users.isFetching ? (
               <Loading label="Đang tìm người dùng…" />
             ) : users.error ? (
-              <ErrorState message={users.error.message} />
+              <ErrorState message={users.error.message} retry={() => void users.refetch()} />
             ) : users.data?.items.length ? (
               users.data.items.map((u) => (
                 <button
@@ -161,7 +163,7 @@ export default function AdminWallets() {
           (user.isLoading ? (
             <Loading />
           ) : user.error ? (
-            <ErrorState message={user.error.message} />
+            <ErrorState message={user.error.message} retry={() => void user.refetch()} />
           ) : (
             user.data && (
               <div className="admin-selected-recipient">
@@ -256,13 +258,7 @@ export default function AdminWallets() {
                       </Link>
                     </td>
                     <td>
-                      <span className="admin-status">
-                        {{
-                          PURCHASE: 'Mua skin',
-                          ADMIN_ADJUSTMENT: 'Điều chỉnh xu',
-                          SKIN_GIFT: 'Tặng skin'
-                        }[e.kind] ?? e.kind}
-                      </span>
+                      <span className="admin-status">{walletKindLabel(e.kind)}</span>
                     </td>
                     <td
                       className={

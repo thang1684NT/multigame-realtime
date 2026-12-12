@@ -26,6 +26,10 @@ import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.se
 import { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
 import type { QueueEntry } from './events/gateway-context.js'
+import { adminBus, type AdminCommand } from '../infrastructure/messaging/admin.bus.js'
+import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
+import { publishRoomRegistry } from '../modules/admin/services/admin-rooms.js'
+import { applyNoticeConfig, publicNotices } from '../modules/admin/services/platform-notices.js'
 
 type Ack = (result: { ok: boolean; error?: string; [key: string]: unknown }) => void
 
@@ -91,6 +95,56 @@ export async function installPlatform(
   const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture })
   const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture })
   accountEvents.on('chat-hidden', hideChat)
+  // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
+  const applyAdminCommand = async (command: AdminCommand) => {
+    if (command.type === 'revoke') return revoke({ accountId: command.accountId })
+    if (command.type === 'notices:refresh') {
+      applyNoticeConfig(await prisma.platformConfig.findMany({ where: { key: { in: ['announcements', 'maintenance'] } } }))
+      io.emit('platform:notices', publicNotices())
+      return
+    }
+    const room = store.getRoom(command.code)
+    if (!room) return
+    const abortMatch = async (reason: string) => {
+      if (!room.matchId || outcome(room)) return
+      await persistMatch(prisma, room)
+      await prisma.matchRecord.updateMany({
+        where: { id: room.matchId, status: 'IN_GAME' },
+        data: { status: 'ABORTED', endedAt: new Date(), result: { reason, winners: [], draw: true } }
+      })
+    }
+    const evict = (socketId: string, payload: Record<string, unknown>) => {
+      store.leaveRoom(socketId)
+      io.to(socketId).emit('room:kicked', payload)
+      void io.sockets.sockets.get(socketId)?.leave(room.code)
+    }
+    const members = [...room.players, ...(room.spectators ?? [])].filter((m) => !m.isBot)
+    if (command.type === 'room:kick') {
+      const targets = members.filter((m) => m.accountId === command.accountId)
+      if (!targets.length) return
+      // Remember the kick so the account cannot rejoin this room with the same code (bounded).
+      room.kickedAccountIds = [...(room.kickedAccountIds ?? []).filter((id) => id !== command.accountId), command.accountId].slice(-100)
+      if (targets.some((t) => room.players.includes(t))) await abortMatch('ADMIN_KICK')
+      for (const t of targets) evict(t.socketId, { reason: command.reason, byAdmin: true })
+      const remaining = store.getRoom(command.code)
+      if (remaining) {
+        store.systemMessage(remaining, `Quản trị viên đã mời ${targets[0].nickname} ra khỏi phòng.`)
+        publish(remaining)
+      }
+    } else {
+      await abortMatch('ADMIN_CLOSED')
+      for (const m of members) evict(m.socketId, { reason: command.reason, closed: true })
+    }
+    // Lobbies must stop listing a room that an admin action removed.
+    if (!store.getRoom(command.code)) io.emit('lobby:rooms', store.listPublicRooms())
+    await capture()
+  }
+  const offAdminBus = adminBus.on(applyAdminCommand)
+  const roomRegistry = redis
+    ? setInterval(() => void publishRoomRegistry(store).catch(() => undefined), 10_000)
+    : null
+  roomRegistry?.unref()
+  if (redis) void publishRoomRegistry(store).catch(() => undefined)
   installSocketAuthentication(io, accounts)
   io.on('connection', (socket) => {
     const session = socket.data.session
@@ -115,6 +169,7 @@ export async function installPlatform(
       .update({ where: { id: session.id }, data: { lastSocketId: socket.id } })
       .catch(() => socket.disconnect(true))
     socket.emit('session:ready', { account: publicAccount(session.account), restoredRoomCode: store.getSocketRoomCode(socket.id) ?? null })
+    socket.emit('platform:notices', publicNotices())
     installPacketMiddleware({
       socket,
       session,
@@ -284,6 +339,8 @@ export async function installPlatform(
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)
+      offAdminBus()
+      if (roomRegistry) clearInterval(roomRegistry)
       stopped = true
       await snapshots.stop()
     }

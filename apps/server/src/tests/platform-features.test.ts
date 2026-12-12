@@ -137,14 +137,21 @@ describe('P0–P2 persisted game flows', () => {
     expect(report.status).toBe(200)
     expect(report.body.targetId).toBe(a.id)
     await prisma.account.update({ where: { id: moderator.id }, data: { role: 'MODERATOR' } })
-    expect(
-      (
-        await request(server.app)
-          .post('/api/admin/messages/' + sent.message.id + '/hide')
-          .set('Cookie', moderator.cookie)
-          .send({})
-      ).status
-    ).toBe(200)
+    const hide = (body: object) =>
+      request(server.app)
+        .post('/api/admin/messages/' + sent.message.id + '/hide')
+        .set('Cookie', moderator.cookie)
+        .send(body)
+    // Hiding now requires a reason, and from a report the message must be the reported one.
+    expect((await hide({})).status).toBe(400)
+    const unrelated = await prisma.report.create({ data: { reporterId: b.id, reason: 'Unrelated report' } })
+    expect((await hide({ reason: 'Vi phạm quy tắc chat', reportId: unrelated.id })).status).toBe(400)
+    await prisma.report.delete({ where: { id: unrelated.id } })
+    expect((await hide({ reason: 'Vi phạm quy tắc chat', reportId: report.body.id })).status).toBe(200)
+    const hiddenLog = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'HIDE_CHAT', targetId: sent.message.id }
+    })
+    expect(hiddenLog.details).toMatchObject({ reason: 'Vi phạm quy tắc chat', reportId: report.body.id })
     expect((await ack(a.socket, 'chat:send', data)).ok).toBe(false)
     expect(
       (await ack(b.socket, 'chat:history', { code })).messages.some(

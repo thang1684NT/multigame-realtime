@@ -7,12 +7,20 @@ import { useApiQuery } from '../../../hooks/useApiQuery'
 import { useAction } from '../../../hooks/useAction'
 import { platformApi } from '../../../services/api'
 import { toast } from '../../../stores/feedback.store'
-import { useDialog } from '../../../components/ui/DialogProvider'
+import { useAppStore } from '../../../stores/app.store'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { Loading, ErrorState, EmptyState } from '../../../components/feedback/Feedback'
 import ReplayBoard from '../../game/components/ReplayBoard'
 import { AdminHeading, Pagination, dateTime } from './AdminShared'
+import {
+  gameLabel,
+  matchReasonLabel,
+  matchStatusLabel,
+  modeLabel,
+  reportStatusLabel,
+  roomStatusLabel
+} from '../labels'
 type Room = {
   code: string
   name: string
@@ -24,6 +32,7 @@ type Room = {
   matchId?: string
   players: { accountId?: string; nickname: string; connected: boolean; isBot: boolean }[]
   spectators: number
+  remote?: boolean
 }
 type Report = {
   id: string
@@ -37,9 +46,8 @@ type Report = {
   resolution: string | null
   reviewerId: string | null
   createdAt: string
+  message: { text: string; nickname: string; sentAt: string; hidden: boolean } | null
 }
-const gameLabel = (g: string) =>
-  ({ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', XIANGQI: 'Cờ tướng' })[g] ?? g
 function useFilters() {
   const [params, setParams] = useSearchParams()
   return {
@@ -77,7 +85,18 @@ export function AdminRooms() {
       true,
       15000
     ),
-    [room, setRoom] = useState<Room | null>(null)
+    [room, setRoom] = useState<Room | null>(null),
+    [command, setCommand] = useState<{ type: 'kick' | 'close'; accountId?: string; nickname?: string } | null>(
+      null
+    ),
+    action = useAction(),
+    isAdmin = useAppStore((s) => s.account?.role === 'ADMIN'),
+    selfId = useAppStore((s) => s.account?.id)
+  const closeRoomModal = () => {
+    if (action.busy) return
+    setRoom(null)
+    setCommand(null)
+  }
   return (
     <>
       <AdminHeading
@@ -106,7 +125,7 @@ export function AdminRooms() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : !query.data?.available ? (
           <EmptyState title="Nguồn phòng trực tuyến chưa khả dụng" />
         ) : !query.data.items.length ? (
@@ -132,14 +151,15 @@ export function AdminRooms() {
                       <button className="text-link" onClick={() => setRoom(r)}>
                         {r.name}
                       </button>
-                      <small className="admin-cell-sub">#{r.code}</small>
+                      <small className="admin-cell-sub">
+                        #{r.code}
+                        {r.remote && ' · tiến trình máy chủ khác'}
+                      </small>
                     </td>
                     <td>{gameLabel(r.game)}</td>
-                    <td>{r.mode === 'RANKED' ? 'Xếp hạng' : 'Giải trí'}</td>
+                    <td>{modeLabel(r.mode)}</td>
                     <td>
-                      <span className="admin-status">
-                        {r.status === 'PLAYING' ? 'Đang chơi' : 'Đang chờ'}
-                      </span>
+                      <span className="admin-status">{roomStatusLabel(r.status)}</span>
                     </td>
                     <td>
                       {r.players.length} · {r.spectators} khán giả
@@ -164,7 +184,7 @@ export function AdminRooms() {
       </p>
       <Modal
         open={Boolean(room)}
-        onClose={() => setRoom(null)}
+        onClose={closeRoomModal}
         title={room?.name ?? 'Phòng'}
         description={'Mã phòng: ' + room?.code}
       >
@@ -179,8 +199,70 @@ export function AdminRooms() {
                   <strong>{p.nickname}</strong>
                 )}
                 <span>{p.isBot ? 'Bot' : p.connected ? 'Trực tuyến' : 'Mất kết nối'}</span>
+                {!p.isBot && p.accountId && p.accountId !== selfId && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => setCommand({ type: 'kick', accountId: p.accountId, nickname: p.nickname })}
+                  >
+                    Mời ra khỏi phòng
+                  </button>
+                )}
               </div>
             ))}
+            <div className="admin-inline-actions">
+              <Link className="btn secondary" to={'/admin/chat?roomCode=' + room.code}>
+                Xem log chat
+              </Link>
+              {isAdmin && (
+                <Button type="button" variant="danger" onClick={() => setCommand({ type: 'close' })}>
+                  Đóng phòng…
+                </Button>
+              )}
+            </div>
+            {command && (
+              <form
+                className="admin-form surface admin-section"
+                aria-label={command.type === 'close' ? 'Đóng phòng' : 'Mời người chơi ra khỏi phòng'}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const reason = String(new FormData(e.currentTarget).get('reason'))
+                  void action.run(async () => {
+                    await platformApi(
+                      '/admin/rooms/' + room.code + '/' + command.type,
+                      command.type === 'kick' ? { accountId: command.accountId, reason } : { reason }
+                    )
+                    toast(command.type === 'kick' ? 'Đã mời ' + command.nickname + ' ra khỏi phòng.' : 'Đã đóng phòng.')
+                    setCommand(null)
+                    setRoom(null)
+                    await query.refetch()
+                  })
+                }}
+              >
+                <p className="admin-info">
+                  {command.type === 'kick'
+                    ? `Mời ${command.nickname} ra khỏi phòng. Nếu đang trong ván, ván sẽ bị hủy và không tính Elo.`
+                    : 'Đóng phòng sẽ đưa mọi người ra ngoài; ván đang chơi bị hủy và không tính Elo.'}
+                </p>
+                <label>
+                  Lý do (người chơi sẽ thấy)
+                  <textarea name="reason" required minLength={3} maxLength={300} rows={2} />
+                </label>
+                {action.error && (
+                  <p role="alert" className="field-error">
+                    {action.error}
+                  </p>
+                )}
+                <div className="admin-editor-actions">
+                  <Button type="button" variant="secondary" disabled={action.busy} onClick={() => setCommand(null)}>
+                    Hủy
+                  </Button>
+                  <Button variant="danger" busy={action.busy}>
+                    Xác nhận
+                  </Button>
+                </div>
+              </form>
+            )}
             {room.matchId && (
               <Link className="admin-inline-link" to={'/admin/matches/' + room.matchId}>
                 Xem trận liên quan
@@ -239,7 +321,7 @@ export function AdminMatches() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : !query.data?.items.length ? (
           <EmptyState title="Chưa có trận phù hợp" />
         ) : (
@@ -266,15 +348,9 @@ export function AdminMatches() {
                     </td>
                     <td>{gameLabel(m.game)}</td>
                     <td>{m.participants.map((p) => p.nickname).join(' · ')}</td>
-                    <td>{m.mode === 'RANKED' ? 'Xếp hạng' : 'Giải trí'}</td>
+                    <td>{modeLabel(m.mode)}</td>
                     <td>
-                      <span className="admin-status">
-                        {m.status === 'FINISHED'
-                          ? 'Hoàn tất'
-                          : m.status === 'ABORTED'
-                            ? 'Đã hủy'
-                            : 'Đang chơi'}
-                      </span>
+                      <span className="admin-status">{matchStatusLabel(m.status)}</span>
                     </td>
                     <td className="muted">{dateTime(m.startedAt)}</td>
                   </tr>
@@ -313,14 +389,14 @@ export function AdminMatchDetail() {
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
-        <ErrorState message={query.error.message} />
+        <ErrorState message={query.error.message} retry={() => void query.refetch()} />
       ) : (
         m && (
           <div className="admin-detail-sections">
             <section className="surface admin-section">
               <div className="admin-section-heading">
                 <h2>Thông tin trận</h2>
-                <span className="admin-status">{m.status}</span>
+                <span className="admin-status">{matchStatusLabel(m.status)}</span>
               </div>
               <dl>
                 <dt>Người chơi</dt>
@@ -331,7 +407,26 @@ export function AdminMatchDetail() {
                 </dd>
                 <dt>Kết quả</dt>
                 <dd>
-                  <pre>{JSON.stringify(m.result, null, 2)}</pre>
+                  {!m.result ? (
+                    'Chưa có kết quả'
+                  ) : (
+                    <>
+                      {m.result.draw
+                        ? 'Hòa'
+                        : 'Thắng: ' +
+                          (m.result.winners
+                            .map(
+                              (w) =>
+                                m.participants.find((p) => p.socketId === w || p.accountId === w)?.nickname ?? w
+                            )
+                            .join(', ') || '—')}
+                      {m.result.reason && ' · ' + matchReasonLabel(m.result.reason)}
+                      <details className="admin-raw">
+                        <summary>Dữ liệu gốc</summary>
+                        <pre>{JSON.stringify(m.result, null, 2)}</pre>
+                      </details>
+                    </>
+                  )}
                 </dd>
               </dl>
               {m.ratings.map((r) => (
@@ -339,6 +434,11 @@ export function AdminMatchDetail() {
                   Elo: {r.before} → {r.after} · {r.formula}
                 </p>
               ))}
+              <div className="admin-inline-actions">
+                <Link className="btn secondary" to={'/admin/chat?matchId=' + encodeURIComponent(m.id)}>
+                  Xem log chat của trận
+                </Link>
+              </div>
             </section>
             <section className="surface admin-section">
               <h2>Phát lại trận đấu</h2>
@@ -376,6 +476,7 @@ export function AdminMatchDetail() {
     </>
   )
 }
+const REPORT_STATUSES = ['OPEN', 'REVIEWED', 'ACTIONED', 'DISMISSED']
 export function AdminReports() {
   const f = useFilters(),
     query = useApiQuery<AdminPage<Report>>(
@@ -383,8 +484,18 @@ export function AdminReports() {
       '/admin/reports?' + new URLSearchParams({ ...Object.fromEntries(f.params), pageSize: '20' })
     ),
     [selected, setSelected] = useState<Report | null>(null),
-    action = useAction(),
-    dialog = useDialog()
+    [sub, setSub] = useState<'hide' | 'ban' | null>(null),
+    action = useAction()
+  const close = () => {
+    if (action.busy) return
+    setSelected(null)
+    setSub(null)
+  }
+  const refresh = async () => {
+    const fresh = await query.refetch()
+    const again = fresh.data?.items.find((r) => r.id === selected?.id)
+    if (again) setSelected(again)
+  }
   return (
     <>
       <AdminHeading
@@ -407,14 +518,9 @@ export function AdminReports() {
           onChange={(e) => f.set('status', e.target.value)}
         >
           <option value="">Mọi trạng thái</option>
-          {[
-            ['OPEN', 'Chờ xử lý'],
-            ['REVIEWED', 'Đang xem xét'],
-            ['ACTIONED', 'Đã xử lý'],
-            ['DISMISSED', 'Đã bỏ qua']
-          ].map(([v, l]) => (
+          {REPORT_STATUSES.map((v) => (
             <option value={v} key={v}>
-              {l}
+              {reportStatusLabel(v)}
             </option>
           ))}
         </select>
@@ -423,7 +529,7 @@ export function AdminReports() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : !query.data?.items.length ? (
           <EmptyState title="Không có báo cáo phù hợp" />
         ) : (
@@ -446,7 +552,7 @@ export function AdminReports() {
                     <td>{r.reporterName}</td>
                     <td>{r.targetName || r.roomCode || '—'}</td>
                     <td>
-                      <span className="admin-status">{r.status}</span>
+                      <span className="admin-status">{reportStatusLabel(r.status)}</span>
                     </td>
                     <td className="muted">{dateTime(r.createdAt)}</td>
                     <td>
@@ -470,65 +576,178 @@ export function AdminReports() {
       <Modal
         open={Boolean(selected)}
         wide
-        onClose={() => !action.busy && setSelected(null)}
+        onClose={close}
         title="Xử lý báo cáo"
-        description={selected ? dateTime(selected.createdAt) + ' · ' + selected.status : ''}
+        description={
+          selected ? dateTime(selected.createdAt) + ' · ' + reportStatusLabel(selected.status) : ''
+        }
       >
         {selected && (
-          <form
-            className="admin-form"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const d = Object.fromEntries(new FormData(e.currentTarget))
-              void action.run(async () => {
-                await platformApi(
-                  '/admin/reports/' + selected.id,
-                  { ...d, expectedStatus: selected.status },
-                  'PATCH'
-                )
-                await query.refetch()
-                setSelected(null)
-                toast('Đã cập nhật báo cáo.')
-              })
-            }}
-          >
-            <p>{selected.reason}</p>
-            <p className="hint">Người gửi: {selected.reporterName}</p>
+          <div className="admin-form">
+            <dl>
+              <dt>Nội dung báo cáo</dt>
+              <dd>{selected.reason}</dd>
+              <dt>Người gửi</dt>
+              <dd>{selected.reporterName}</dd>
+              <dt>Đối tượng</dt>
+              <dd>{selected.targetName || '—'}</dd>
+              {selected.roomCode && (
+                <>
+                  <dt>Phòng</dt>
+                  <dd>#{selected.roomCode}</dd>
+                </>
+              )}
+            </dl>
+            {selected.messageId && (
+              <section aria-label="Tin nhắn bị báo cáo">
+                <h3>Tin nhắn bị báo cáo</h3>
+                {selected.message ? (
+                  <>
+                    <p className={'admin-report-message' + (selected.message.hidden ? ' hidden-message' : '')}>
+                      <strong>{selected.message.nickname}:</strong> {selected.message.text}
+                    </p>
+                    <p className="hint">
+                      {dateTime(selected.message.sentAt)}
+                      {selected.message.hidden && ' · Đã ẩn khỏi phòng chat'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="hint">Tin nhắn không còn trong hệ thống.</p>
+                )}
+              </section>
+            )}
             <div className="admin-inline-actions">
               {selected.targetId && (
                 <Link className="btn secondary" to={'/admin/users/' + selected.targetId}>
                   Mở hồ sơ đối tượng
                 </Link>
               )}
-              {selected.messageId && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  busy={action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      if (await dialog.confirm('Ẩn tin nhắn trong báo cáo này?')) {
-                        await platformApi('/admin/messages/' + selected.messageId + '/hide', {})
-                        toast('Đã ẩn tin nhắn.')
-                      }
-                    })
-                  }
-                >
-                  Ẩn tin nhắn liên quan
+              {selected.roomCode && (
+                <>
+                  <Link className="btn secondary" to={'/admin/rooms?q=' + selected.roomCode}>
+                    Xem phòng
+                  </Link>
+                  <Link className="btn secondary" to={'/admin/matches?q=' + selected.roomCode}>
+                    Trận trong phòng
+                  </Link>
+                  <Link className="btn secondary" to={'/admin/chat?roomCode=' + selected.roomCode}>
+                    Xem log chat
+                  </Link>
+                </>
+              )}
+              {selected.messageId && selected.message && !selected.message.hidden && (
+                <Button type="button" variant="secondary" onClick={() => setSub('hide')}>
+                  Ẩn tin nhắn…
+                </Button>
+              )}
+              {selected.targetId && (
+                <Button type="button" variant="danger" onClick={() => setSub('ban')}>
+                  Khóa tài khoản…
                 </Button>
               )}
             </div>
+            {sub === 'hide' && selected.messageId && (
+              <form
+                className="admin-form surface admin-section"
+                aria-label="Ẩn tin nhắn"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const reason = String(new FormData(e.currentTarget).get('reason'))
+                  void action.run(async () => {
+                    await platformApi('/admin/messages/' + selected.messageId + '/hide', {
+                      reason,
+                      reportId: selected.id
+                    })
+                    toast('Đã ẩn tin nhắn.')
+                    setSub(null)
+                    await refresh()
+                  })
+                }}
+              >
+                <label>
+                  Lý do ẩn tin nhắn
+                  <textarea name="reason" required minLength={3} maxLength={300} rows={2} />
+                </label>
+                <div className="admin-editor-actions">
+                  <Button type="button" variant="secondary" disabled={action.busy} onClick={() => setSub(null)}>
+                    Hủy
+                  </Button>
+                  <Button busy={action.busy}>Xác nhận ẩn</Button>
+                </div>
+              </form>
+            )}
+            {sub === 'ban' && selected.targetId && (
+              <form
+                className="admin-form surface admin-section"
+                aria-label="Khóa tài khoản đối tượng"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const d = new FormData(e.currentTarget)
+                  void action.run(async () => {
+                    await platformApi('/admin/users/' + selected.targetId + '/ban', {
+                      days: Number(d.get('days')),
+                      reason: String(d.get('reason'))
+                    })
+                    toast('Đã khóa tài khoản ' + (selected.targetName ?? '') + '.')
+                    setSub(null)
+                  })
+                }}
+              >
+                <p className="admin-info">
+                  Khóa {selected.targetName ?? 'đối tượng'}: thu hồi phiên và ngắt kết nối đang hoạt động.
+                  Chỉ áp dụng cho người chơi đã đăng ký.
+                </p>
+                <label>
+                  Thời hạn
+                  <select name="days" defaultValue="7">
+                    {[1, 7, 30, 365].map((d) => (
+                      <option key={d} value={d}>
+                        {d} ngày
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Lý do khóa
+                  <textarea name="reason" required minLength={3} maxLength={300} rows={2} />
+                </label>
+                <div className="admin-editor-actions">
+                  <Button type="button" variant="secondary" disabled={action.busy} onClick={() => setSub(null)}>
+                    Hủy
+                  </Button>
+                  <Button variant="danger" busy={action.busy}>
+                    Xác nhận khóa
+                  </Button>
+                </div>
+              </form>
+            )}
             {selected.status === 'OPEN' || selected.status === 'REVIEWED' ? (
-              <>
+              <form
+                className="admin-form"
+                aria-label="Kết quả xử lý báo cáo"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const d = Object.fromEntries(new FormData(e.currentTarget))
+                  void action.run(async () => {
+                    await platformApi(
+                      '/admin/reports/' + selected.id,
+                      { ...d, expectedStatus: selected.status },
+                      'PATCH'
+                    )
+                    await query.refetch()
+                    setSelected(null)
+                    toast('Đã cập nhật báo cáo.')
+                  })
+                }}
+              >
                 <label>
                   Trạng thái mới
-                  <select
-                    name="status"
-                    defaultValue={selected.status === 'OPEN' ? 'REVIEWED' : 'ACTIONED'}
-                  >
-                    {selected.status === 'OPEN' && <option value="REVIEWED">Đang xem xét</option>}
-                    <option value="ACTIONED">Đã xử lý</option>
-                    <option value="DISMISSED">Bỏ qua</option>
+                  <select name="status" defaultValue={selected.status === 'OPEN' ? 'REVIEWED' : 'ACTIONED'}>
+                    {selected.status === 'OPEN' && (
+                      <option value="REVIEWED">{reportStatusLabel('REVIEWED')}</option>
+                    )}
+                    <option value="ACTIONED">{reportStatusLabel('ACTIONED')}</option>
+                    <option value="DISMISSED">{reportStatusLabel('DISMISSED')}</option>
                   </select>
                 </label>
                 <label>
@@ -536,7 +755,7 @@ export function AdminReports() {
                   <textarea name="resolution" required minLength={3} maxLength={500} rows={3} />
                 </label>
                 <Button busy={action.busy}>Lưu kết quả xử lý</Button>
-              </>
+              </form>
             ) : (
               <p className="admin-info">Báo cáo đã đóng. Ghi chú: {selected.resolution || '—'}</p>
             )}
@@ -545,7 +764,7 @@ export function AdminReports() {
                 {action.error}
               </p>
             )}
-          </form>
+          </div>
         )}
       </Modal>
     </>

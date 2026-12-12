@@ -86,7 +86,11 @@ it('enforces roles for admin APIs and protects email and config from moderators'
   expect(users.status).toBe(200)
   expect(users.body.items[0]).not.toHaveProperty('email')
   expect(users.body.items[0]).not.toHaveProperty('passwordHash')
-  expect((await get('/admin/overview', modToken)).body.config).toEqual([])
+  // Ported from the removed /admin/overview: moderators may read stats but never emails or config.
+  const stats = await get('/admin/stats', modToken)
+  expect(stats.status).toBe(200)
+  expect(stats.body.recentUsers.every((u: object) => !('email' in u))).toBe(true)
+  expect(stats.body).not.toHaveProperty('config')
   expect(
     (
       await post(

@@ -100,7 +100,8 @@ export class Accounts {
     return this.issue(account, response, current?.lastSocketId)
   }
 
-  async login(response: CookieWriter, login: string, password: string) {
+  /** Returns the account only when the password matches (banned or not). */
+  async checkCredentials(login: string, password: string) {
     const account = await this.repository.accountFindFirst({
       where: { OR: [{ username: login.toLowerCase() }, { email: login.toLowerCase() }] }
     })
@@ -109,8 +110,14 @@ export class Accounts {
       password,
       account?.passwordHash ?? '$2b$12$Z8KHCjhmwqnkCXz8v6nmZ.gszxr0nbD9ffuS9n9hZFBwXDC9pJXUje'
     )
-    if (!account || !valid || (account.bannedUntil && account.bannedUntil.getTime() > Date.now()))
-      return null
+    return account && valid ? account : null
+  }
+
+  /** null = wrong credentials; { bannedUntil } = correct password but the account is banned (no session issued). */
+  async login(response: CookieWriter, login: string, password: string) {
+    const account = await this.checkCredentials(login, password)
+    if (!account) return null
+    if (account.bannedUntil && account.bannedUntil.getTime() > Date.now()) return { bannedUntil: account.bannedUntil, accountId: account.id }
     return this.issue(account, response)
   }
 

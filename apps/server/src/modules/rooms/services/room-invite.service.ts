@@ -225,7 +225,8 @@ export class RoomInvites {
       code: room.code,
       nickname: account.displayName,
       password: input.password,
-      spectator: input.spectator
+      spectator: input.spectator,
+      accountId: account.id
     })
     if (!joined.ok) {
       await this.repository.roomInviteUpdateMany({

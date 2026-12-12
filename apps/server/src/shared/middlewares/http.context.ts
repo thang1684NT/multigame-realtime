@@ -1,5 +1,5 @@
 import { resolveAllowedOrigins } from '../../config/cors.config.js'
-import { Prisma, type Account, type PrismaClient } from '@prisma/client'
+import type { Account, Prisma, PrismaClient } from '@prisma/client'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { Accounts, readToken } from '../../modules/auth/services/auth.service.js'
@@ -9,6 +9,9 @@ import { RoomInvites } from '../../modules/rooms/services/room-invite.service.js
 import type { LobbyStore } from '../../modules/rooms/services/room.service.js'
 import { SocketRateLimiter } from '../../realtime/socket-rate-limiter.js'
 import { PublicError } from '../errors/public.error.js'
+import { prismaErrorCode } from '../../infrastructure/logger/logger.js'
+import { consumeAdminWrite } from '../../infrastructure/cache/admin-write-limiter.js'
+import { touchAdminSession } from '../../infrastructure/cache/admin-session.js'
 import { ServiceResponse, type ServiceOperation } from '../interfaces/application.interface.js'
 export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
   const router = Router(),
@@ -56,6 +59,25 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
           response.status(403).json({ error: 'Không có quyền quản trị.' })
           return
         }
+        // Admin responses (user data, a one-time generated password) must never be cached.
+        if (admin) response.setHeader('Cache-Control', 'no-store')
+        // Staff sessions expire after a period without admin activity (ADMIN_SESSION_IDLE_MINUTES).
+        if (admin && session && !(await touchAdminSession(session))) {
+          await prisma.session.deleteMany({ where: { id: session.id } })
+          response.status(401).json({
+            error: 'Phiên quản trị đã hết hạn do lâu không hoạt động. Vui lòng đăng nhập lại.',
+            code: 'ADMIN_IDLE'
+          })
+          return
+        }
+        if (admin && request.method !== 'GET' && session && !(await consumeAdminWrite(session.account.id))) {
+          response.setHeader('Retry-After', '60')
+          response.status(429).json({
+            error: 'Bạn thao tác quản trị quá nhanh. Vui lòng chờ một phút rồi thử lại.',
+            code: 'ADMIN_RATE_LIMIT'
+          })
+          return
+        }
         const result = new ServiceResponse()
         const output = await fn(
           {
@@ -66,7 +88,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
             socket: { remoteAddress: request.socket.remoteAddress }
           },
           result,
-          { account: session?.account as Account }
+          { account: session?.account as Account, sessionId: session?.id }
         )
         result.apply(response)
         if (!response.headersSent) response.json(output)
@@ -79,7 +101,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
           response.status(400).json({ error: error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' })
           return
         }
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (prismaErrorCode(error) === 'P2002') {
           response.status(409).json({ error: 'Username hoặc email đã được dùng.' })
           return
         }

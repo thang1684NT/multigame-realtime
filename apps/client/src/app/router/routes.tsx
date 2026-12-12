@@ -45,6 +45,15 @@ const AdminReports = lazy(() =>
     default: m.AdminReports
   }))
 )
+const AdminNotices = lazy(() =>
+  import('../../features/admin/components/AdminModeration').then((m) => ({ default: m.AdminNotices }))
+)
+const AdminAppeals = lazy(() =>
+  import('../../features/admin/components/AdminModeration').then((m) => ({ default: m.AdminAppeals }))
+)
+const AdminChatLog = lazy(() =>
+  import('../../features/admin/components/AdminModeration').then((m) => ({ default: m.AdminChatLog }))
+)
 const AdminSkins = lazy(() => import('../../features/admin/components/AdminSkins'))
 const Cosmetics = lazy(() => import('../../features/cosmetics'))
 const Templates = lazy(() => import('../../features/room/components/TemplatesPage'))
@@ -77,6 +86,8 @@ export function AppRoutes() {
             { path: 'matches/:id', element: <AdminMatchDetail /> },
             { path: 'reports', element: <AdminReports /> },
             { path: 'audit', element: <AdminAudit /> },
+            { path: 'appeals', element: <AdminAppeals /> },
+            { path: 'chat', element: <AdminChatLog /> },
             {
               element: <ProtectedRoute adminOnly />,
               children: [
@@ -85,7 +96,8 @@ export function AppRoutes() {
                 { path: 'games', element: <AdminContent key="games" /> },
                 { path: 'word-sets', element: <AdminContent key="word-sets" /> },
                 { path: 'settings', element: <AdminContent key="settings" /> },
-                { path: 'seasons', element: <AdminSeasons /> }
+                { path: 'seasons', element: <AdminSeasons /> },
+                { path: 'notices', element: <AdminNotices /> }
               ]
             },
             { path: 'catalog', element: <Navigate to="/admin/games" replace /> },

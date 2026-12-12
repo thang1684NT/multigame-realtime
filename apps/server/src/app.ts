@@ -1,5 +1,5 @@
-import { logger } from './infrastructure/logger/logger.js'
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { errorSummary, logger, prismaErrorCode } from './infrastructure/logger/logger.js'
+import type { PrismaClient } from '@prisma/client'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import { prisma as defaultPrisma } from './config/database.config.js'
 import { createRoomsRouter } from './modules/rooms/room.module.js'
@@ -16,12 +16,14 @@ const securityHeaders: RequestHandler = (_request, response, next) => {
   next()
 }
 
+export { errorSummary }
+
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   if (response.headersSent) {
     next(error)
     return
   }
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+  if (prismaErrorCode(error) === 'P2025') {
     response.status(404).json({ error: 'Không tìm thấy phòng.' })
     return
   }
@@ -33,7 +35,7 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
     response.status(413).json({ error: 'Nội dung yêu cầu quá lớn.' })
     return
   }
-  logger.error('HTTP request failed')
+  logger.error('HTTP request failed: ' + errorSummary(error))
   response.status(500).json({ error: 'Máy chủ không thể xử lý yêu cầu.' })
 }
 

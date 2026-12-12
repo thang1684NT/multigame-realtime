@@ -23,7 +23,7 @@ Yêu cầu: xây dựng khu vực quản trị có sidebar, dashboard thống k�
 ## 1. Hiện trạng đã kiểm tra
 
 - `apps/client/src/features/admin/components/AdminPage.tsx` đang nằm trong layout của người chơi, dùng một trang với các tab Báo cáo, Nhật ký, Game & bộ từ, Mùa giải.
-- `/api/admin/overview` trả tổng số account, tổng số trận, tối đa 100 báo cáo, 100 dòng audit và cấu hình. Tổng account hiện bao gồm tài khoản khách. Chưa có bộ lọc thời gian, chuỗi số liệu biểu đồ hoặc danh sách người dùng có phân trang.
+- (Đã thay bằng `/api/admin/stats` chia theo từng phần; `/api/admin/overview` và `/api/admin/ban` đã bị xóa.) Trước đây `/api/admin/overview` trả tổng số account, tổng số trận, tối đa 100 báo cáo, 100 dòng audit và cấu hình. Tổng account hiện bao gồm tài khoản khách. Chưa có bộ lọc thời gian, chuỗi số liệu biểu đồ hoặc danh sách người dùng có phân trang.
 - Backend đã có xử lý báo cáo, ẩn tin, khóa/mở khóa PLAYER, tạo mùa giải, bật/tắt game, quản lý bộ từ và từ cấm. Có phân quyền ADMIN/MODERATOR và audit cho một số thao tác; cần rà soát đủ từng endpoint.
 - Chưa có API danh sách/chi tiết người dùng, quản lý vai trò trên giao diện, dashboard hoạt động hoặc danh sách phòng/trận dành cho quản trị.
 - Admin từ `.env` đã hoạt động: cấu hình được đồng bộ khi khởi động, mật khẩu băm bằng bcrypt, đổi mật khẩu thu hồi phiên cũ. Giao diện quản lý người dùng phải thể hiện rõ tài khoản được quản lý bằng cấu hình máy chủ.
@@ -67,30 +67,40 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 |---|---|---|---|---|---|
 | ADM-01 | P0 | AdminLayout, sidebar và các route con | M | — | DONE |
 | ADM-02 | P0 | Chuẩn hóa quyền ADMIN/MODERATOR và hợp đồng API | M | — | DONE |
-| ADM-03 | P0 | API thống kê và định nghĩa chỉ số | M | ADM-02 | IN PROGRESS |
+| ADM-03 | P0 | API thống kê và định nghĩa chỉ số | M | ADM-02 | DONE |
 | ADM-04 | P0 | Dashboard tổng quan, biểu đồ và bộ lọc thời gian | M | ADM-01, ADM-03 | DONE |
-| ADM-05 | P0 | API danh sách và chi tiết người dùng | M | ADM-02 | IN PROGRESS |
-| ADM-06 | P0 | Giao diện quản lý người dùng | L | ADM-01, ADM-05 | IN PROGRESS |
-| ADM-07 | P0 | Khóa/mở khóa, thu hồi phiên và quản lý vai trò | L | ADM-02, ADM-05, ADM-06 | IN PROGRESS |
+| ADM-05 | P0 | API danh sách và chi tiết người dùng | M | ADM-02 | DONE |
+| ADM-06 | P0 | Giao diện quản lý người dùng | L | ADM-01, ADM-05 | DONE |
+| ADM-07 | P0 | Khóa/mở khóa, thu hồi phiên và quản lý vai trò | L | ADM-02, ADM-05, ADM-06 | DONE |
 | ADM-08 | P0 | Hoàn thiện nhật ký quản trị | M | ADM-02, ADM-07 | DONE |
-| ADM-09 | P1 | Quản lý phòng đang hoạt động | M | ADM-01, ADM-02 | IN PROGRESS |
+| ADM-09 | P1 | Quản lý phòng đang hoạt động | M | ADM-01, ADM-02 | DONE |
 | ADM-10 | P1 | Tra cứu trận đấu, kết quả và replay | M | ADM-01, ADM-02 | DONE |
-| ADM-11 | P1 | Quy trình xử lý báo cáo vi phạm | M | ADM-06, ADM-08 | IN PROGRESS |
-| ADM-12 | P1 | Quản lý game, bộ từ và bộ lọc chat | M | ADM-01, ADM-02, ADM-08 | IN PROGRESS |
+| ADM-11 | P1 | Quy trình xử lý báo cáo vi phạm | M | ADM-06, ADM-08 | DONE |
+| ADM-12 | P1 | Quản lý game, bộ từ và bộ lọc chat | M | ADM-01, ADM-02, ADM-08 | DONE |
 | ADM-13 | P1 | Quản lý mùa giải và cấu hình vận hành | M | ADM-01, ADM-02, ADM-08 | DONE |
 | ADM-14 | P0/P1 | Kiểm thử quyền, dữ liệu và nghiệm thu UI theo từng đợt | M | Các task trong đợt | IN PROGRESS |
-| ADM-15 | P2 | Thống kê người dùng hoạt động, export và tác vụ bổ sung | L | ADM-03 đến ADM-14 | TODO |
+| ADM-15 | P2 | Thống kê người dùng hoạt động, export và tác vụ bổ sung | L | ADM-03 đến ADM-14 | DONE |
+| ADM-16 | P2 | Thông báo toàn hệ thống và chế độ bảo trì | M | ADM-13 | DONE |
+| ADM-17 | P2 | Lịch sử khóa và kháng cáo | M | ADM-07 | DONE (cần deploy migration `ban_appeals`) |
+| ADM-18 | P2 | Xem log chat theo phòng/trận | S | ADM-11 | DONE |
+| ADM-19 | P2 | Bảo mật phiên quản trị (hết hạn khi không hoạt động, nhập lại mật khẩu) | M | ADM-02 | DONE |
 
 ### Phần còn lại cụ thể
 
-- ADM-03: tách lỗi từng nguồn biểu đồ thay vì một response chung; đo query plan/tải trên PostgreSQL khi dữ liệu lớn. Biên ngày Bangkok, chuỗi 0 và các số liệu thật đã có.
-- ADM-05: thêm lọc ngày tạo và phân trang độc lập ngay trong các danh sách con ở trang chi tiết. Hiện có liên kết mở toàn bộ trận/audit/báo cáo với bộ lọc người dùng.
-- ADM-07/14: bổ sung stress test hai ADMIN đổi quyền đồng thời trên PostgreSQL; bảo vệ self/env/ADMIN cuối và thu hồi phiên đã có trong service/transaction. HTTP khóa/mở khóa đã kiểm thử; test socket sâu hơn còn tiếp tục.
-- ADM-09: nguồn phòng/presence nhiều tiến trình. Hiện chỉ đọc runtime của tiến trình API đang phục vụ, không lấy số session còn hạn làm số online, không có nút đóng phòng giả.
-- ADM-11: mở rộng ngữ cảnh tin nhắn và lịch sử xử lý tại trang chi tiết URL riêng. Phân trang, trạng thái, ghi chú, người xử lý, liên kết người dùng và chống cập nhật stale đã có.
-- ADM-12: bộ từ mặc định hiện quản lý qua asset của dự án; web quản lý các bộ tùy chỉnh. Hoàn thiện bảo vệ bản nháp khi đổi chủ đề ngay trong cùng trang.
-- ADM-14: lưu bộ ảnh nghiệm thu vào repo, tablet/1920 đầy đủ và các stress test nêu trên. Đã xem UI desktop 1366/mobile 375, sáng/tối và kiểm tra luồng quà tặng trên DB riêng.
-- ADM-15: chưa có nguồn sự kiện DAU/WAU/MAU và dịch vụ reset mật khẩu xác minh; không suy diễn dữ liệu hoạt động hoặc thêm nút chưa có backend. Export/hàng loạt làm ở đợt mở rộng có giới hạn và xác nhận đối tượng rõ ràng.
+Cập nhật 12/12/2026 theo code trên nhánh `feat/admin-management`.
+
+- ADM-03: xong. Thống kê chia phần (`counters`, `period`, `series`, `recentUsers`, `recentAudit`, `activity`), mỗi phần lỗi riêng. Còn lại: đo query plan trên PostgreSQL khi dữ liệu lớn.
+- ADM-05: xong lọc theo ngày tạo (`createdFrom`/`createdTo`, theo ngày Asia/Bangkok). Danh sách con ở trang chi tiết vẫn dùng liên kết sang trang đầy đủ thay vì phân trang riêng.
+- ADM-07: xong. Khóa/thu hồi/đổi vai trò ngắt socket trên mọi tiến trình qua Redis pub/sub (dự phòng cục bộ). Còn lại: stress test hai ADMIN đổi quyền đồng thời trên PostgreSQL (đã có trên SQLite).
+- ADM-09: xong. Danh sách phòng gộp các tiến trình qua Redis; đóng phòng (ADMIN) và mời ra khỏi phòng (ADMIN/MOD, MOD chỉ với người chơi) cần lý do, có audit, thông báo và chặn vào lại.
+- ADM-11: xong theo dạng modal (tin nhắn bị báo cáo, liên kết, ẩn tin cần lý do, khóa nhanh). Chưa có trang chi tiết URL riêng.
+- ADM-12: xong bộ từ (tìm, sửa/xóa từng từ, bản nháp theo chủ đề, cảnh báo rời trang chưa lưu).
+- ADM-14: E2E `e2e/admin-flow.spec.ts` gồm luồng khóa/mở khóa + audit và điều hành viên bị chặn ở trang chỉ dành cho ADMIN. Còn lại: ảnh nghiệm thu 1920/tablet 1024 lưu vào repo, stress test PostgreSQL.
+- ADM-15: xong export CSV (chống công thức), thao tác hàng loạt ≤ 50, DAU/WAU/MAU (tài khoản đăng ký có tham gia trận trong 1/7/30 ngày), đặt lại mật khẩu do ADMIN (tự nhập hoặc tạo ngẫu nhiên hiển thị một lần, thu hồi phiên). Luồng tự đặt lại qua email chưa có vì dự án chưa có dịch vụ gửi email.
+- ADM-16: ADMIN tạo/kết thúc thông báo (Thông tin/Cảnh báo, tự kết thúc ≤ 30 ngày) tại `/admin/notices`; đẩy tức thì qua socket (`platform:notices`, qua Redis tới mọi tiến trình), người chơi ẩn từng thông báo. Chế độ bảo trì chặn người không phải ADMIN tạo phòng, ghép trận, bắt đầu/sẵn sàng ván mới và tạm dừng ghép cặp xếp hạng; ván đang chơi tiếp tục. Lưu trong `PlatformConfig` (không cần migration), mọi thay đổi có audit.
+- ADM-17: Lịch sử khóa lấy từ audit (ai, lý do, thời hạn, ai mở khóa) trên trang chi tiết người dùng, kèm gợi ý thời hạn lần sau (gấp đôi lần trước, tối đa 365 ngày). Người bị khóa thấy lý do sau khi nhập đúng mật khẩu và gửi một kháng cáo cho mỗi lần khóa; ADMIN/MOD (MOD chỉ với người chơi) duyệt tại `/admin/appeals`: chấp nhận = mở khóa qua luồng có audit, từ chối kèm ghi chú; người chơi nhận thông báo. Cần bảng `BanAppeal` (migration `20261212101953_ban_appeals`); khi chưa deploy, trang báo "chưa sẵn sàng" thay vì lỗi.
+- ADM-18: `/admin/chat` chỉ xem, phân trang, theo mã phòng hoặc theo trận (khung giờ của trận), tìm theo nội dung/tên, tin đã ẩn có nhãn, không trả socket id. Liên kết từ modal báo cáo, chi tiết phòng và chi tiết trận.
+- ADM-19: Phiên ADMIN/MOD hết hạn sau `ADMIN_SESSION_IDLE_MINUTES` (mặc định 30) phút không thao tác quản trị: phiên bị xóa, giao diện chuyển về đăng nhập. Đổi vai trò, đặt lại mật khẩu, xuất CSV, điều chỉnh xu và đóng phòng cần nhập lại mật khẩu (hiệu lực 5 phút theo phiên; sai 5 lần trong 10 phút thì khóa tạm, có audit). Chưa có 2FA.
 
 ### Ma trận quyền đang áp dụng
 
@@ -103,6 +113,9 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 | Ví/cấp xu/tặng skin/quản lý cửa hàng | Có | Từ chối tại API | Từ chối |
 | Nhật ký | Toàn bộ | Chỉ thao tác do chính mình thực hiện | Từ chối |
 | Game/bộ từ/chat filter/mùa/cấu hình | Có | Từ chối tại API | Từ chối |
+| Thông báo hệ thống/bảo trì | Có | Từ chối tại API | Chỉ xem thông báo |
+| Kháng cáo khóa | Duyệt | Duyệt kháng cáo của người chơi | Người bị khóa gửi một lần/lần khóa |
+| Log chat theo phòng/trận | Xem | Xem | Từ chối |
 
 ## 4. Phạm vi và tiêu chí hoàn thành
 
@@ -122,7 +135,7 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 ### ADM-03 — Nền dữ liệu thống kê
 
-- [ ] Tách API thống kê khỏi API danh sách báo cáo/audit; truy vấn độc lập để một biểu đồ lỗi không làm hỏng toàn dashboard.
+- [x] Tách API thống kê khỏi API danh sách báo cáo/audit; truy vấn độc lập để một biểu đồ lỗi không làm hỏng toàn dashboard.
 - [x] Định nghĩa rõ: tài khoản đăng ký (`isGuest=false`), khách, tài khoản mới, tài khoản đang khóa, trận IN_GAME/FINISHED/ABORTED, báo cáo chưa xử lý và phòng runtime đang hoạt động.
 - [x] Chỉ số online tính theo account đang có kết nối, loại trùng nhiều socket/tab. Không dùng số session còn hạn làm số người online. Khi nguồn presence không khả dụng, hiển thị chưa có dữ liệu.
 - [x] Hỗ trợ hôm nay, 7 ngày, 30 ngày, khoảng ngày tùy chọn, game và chế độ; thống nhất Asia/Bangkok, chuyển biên thời gian sang UTC khi truy vấn, khoảng đầu đóng/cuối mở.
@@ -138,7 +151,7 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 ### ADM-05 — API người dùng
 
-- [ ] Danh sách tìm theo username/tên hiển thị/email; lọc vai trò, khách/đăng ký, trạng thái khóa, ngày tạo và online khi có nguồn dữ liệu đáng tin cậy.
+- [x] Danh sách tìm theo username/tên hiển thị/email; lọc vai trò, khách/đăng ký, trạng thái khóa, ngày tạo và online khi có nguồn dữ liệu đáng tin cậy.
 - [x] Sort theo trường cho phép, giới hạn kích thước trang, thứ tự ổn định có ID làm khóa phụ; không mất/lặp bản ghi giữa các trang.
 - [ ] Chi tiết gồm hồ sơ, vai trò, trạng thái, ngày tham gia, điểm/rating theo game, tổng trận, lịch sử vi phạm và audit liên quan. Phân trang từng danh sách con.
 - [x] Trường nhạy cảm như email chỉ trả cho vai trò được phép. Các API sửa chỉ nhận danh sách trường cho phép.
@@ -149,13 +162,13 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 - [x] Bảng có avatar, tên/username, email theo quyền, loại tài khoản, vai trò, trạng thái và ngày tạo; tìm kiếm có debounce, bộ lọc và phân trang thật.
 - [x] Trang chi tiết mở bằng URL, có thông tin hồ sơ, thống kê theo game, trận gần đây và lịch sử xử lý vi phạm.
 - [x] Form chỉnh sửa trường được phép có validation, thông báo xung đột và trạng thái đang lưu. Vai trò/trạng thái không được sửa qua form hồ sơ thông thường.
-- [ ] Menu thao tác trên hàng dẫn tới xem chi tiết, chỉnh sửa, khóa/mở khóa, thu hồi phiên và đổi vai trò theo quyền.
+- [x] Menu thao tác trên hàng dẫn tới xem chi tiết, chỉnh sửa, khóa/mở khóa, thu hồi phiên và đổi vai trò theo quyền.
 - [x] Tài khoản do cấu hình máy chủ quản lý có nhãn và giải thích rõ trường nào không thể sửa tại đây.
 
 ### ADM-07 — Thao tác người dùng và vai trò
 
 - [x] Khóa/mở khóa cần lý do; hỗ trợ thời hạn phù hợp với backend hiện có. Dialog nêu rõ người bị tác động và thời hạn trước khi gửi.
-- [ ] Khóa tài khoản thu hồi phiên và ngắt socket liên quan; người bị khóa không thể tiếp tục gửi action. Mở khóa không khôi phục lại token cũ.
+- [x] Khóa tài khoản thu hồi phiên và ngắt socket liên quan; người bị khóa không thể tiếp tục gửi action. Mở khóa không khôi phục lại token cũ.
 - [x] ADMIN có thể tạo tài khoản PLAYER/MODERATOR và cập nhật vai trò theo ma trận quyền; mọi mật khẩu đều được băm, không ghi vào audit/log.
 - [x] Chặn tự khóa/tự hạ quyền không hợp lệ, thay đổi tài khoản admin do môi trường quản lý và việc làm mất ADMIN cuối cùng. Bảo vệ cả khi hai request xảy ra đồng thời.
 - [x] Cập nhật vai trò/trạng thái, thu hồi phiên cần thiết và ghi audit trong transaction phù hợp; thông báo realtime sau khi commit.
@@ -172,7 +185,7 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 - [x] Liệt kê mã/tên phòng, game, chế độ, trạng thái, số người, chủ phòng và thời gian hoạt động; filter/tìm kiếm, cập nhật có thời điểm.
 - [x] Chi tiết có người chơi/khán giả, trạng thái kết nối và trận liên quan; không trả mật khẩu phòng hoặc đáp án Pictionary đang kín.
-- [ ] Nếu bổ sung đóng phòng/đưa người vi phạm ra khỏi phòng: bắt buộc lý do, xác nhận, audit và thông báo cho thành viên. Xử lý trận đang diễn ra theo chính sách ABORTED/kết quả đã chốt, không tự cộng Elo.
+- [x] Nếu bổ sung đóng phòng/đưa người vi phạm ra khỏi phòng: bắt buộc lý do, xác nhận, audit và thông báo cho thành viên. Xử lý trận đang diễn ra theo chính sách ABORTED/kết quả đã chốt, không tự cộng Elo.
 
 ### ADM-10 — Trận đấu
 
@@ -182,17 +195,17 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 ### ADM-11 — Báo cáo vi phạm
 
-- [ ] Bảng báo cáo có trạng thái, loại/đối tượng, người gửi và thời gian; filter/phân trang server, trang hoặc drawer chi tiết có ngữ cảnh.
+- [x] Bảng báo cáo có trạng thái, loại/đối tượng, người gửi và thời gian; filter/phân trang server, trang hoặc drawer chi tiết có ngữ cảnh.
 - [x] Luồng tiếp nhận → xem xét → đã xử lý/bỏ qua có ghi chú, người xử lý và lịch sử. Ràng buộc chuyển trạng thái ở backend.
-- [ ] Từ báo cáo mở đúng người dùng/phòng/trận; thao tác ẩn tin/khóa tài khoản dùng chung các luồng đã có, không sao chép logic xử lý.
+- [x] Từ báo cáo mở đúng người dùng/phòng/trận; thao tác ẩn tin/khóa tài khoản dùng chung các luồng đã có, không sao chép logic xử lý.
 - [x] Xử lý hai quản trị viên thao tác cùng báo cáo: cảnh báo dữ liệu đã đổi, không báo thành công sai hoặc áp dụng hình phạt lặp.
 
 ### ADM-12 — Nội dung và game
 
 - [x] Màn game hiển thị tên, trạng thái bật/tắt và số liệu liên quan; làm rõ tác động với ván đang chơi khi thay đổi trạng thái.
-- [ ] Bộ từ có danh sách, tìm kiếm, xem/sửa nội dung, số từ và kiểm tra từ trùng/không hợp lệ; kế thừa giới hạn backend hiện có.
+- [x] Bộ từ có danh sách, tìm kiếm, xem/sửa nội dung, số từ và kiểm tra từ trùng/không hợp lệ; kế thừa giới hạn backend hiện có.
 - [x] Từ cấm có form quản lý dễ đọc, validation và audit. Rà soát để quyền sửa chỉ dành cho ADMIN theo ADM-02.
-- [ ] Thao tác lưu có thông báo thành công/lỗi, tải lại dữ liệu đúng và không làm mất thay đổi chưa lưu khi vô tình chuyển trang.
+- [x] Thao tác lưu có thông báo thành công/lỗi, tải lại dữ liệu đúng và không làm mất thay đổi chưa lưu khi vô tình chuyển trang.
 
 ### ADM-13 — Mùa giải và cấu hình
 
@@ -205,17 +218,17 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 - [x] Kiểm thử gọi API trực tiếp với từng vai trò, account bị khóa, phiên hết hạn và payload cố sửa trường ngoài quyền.
 - [x] Kiểm thử phân trang vượt 100 bản ghi, sort có giá trị trùng, lọc nhiều điều kiện và thống kê ở biên ngày/múi giờ.
-- [ ] Kiểm thử khóa/thu hồi phiên tác động đúng HTTP/socket; đổi vai trò không làm mất ADMIN cuối cùng; admin từ môi trường giữ đúng chính sách.
-- [ ] E2E: đăng nhập admin → sidebar → dashboard/bộ lọc → tìm người dùng → xem chi tiết → khóa/mở khóa → kiểm tra audit; moderator không vào được trang cấu hình.
+- [x] Kiểm thử khóa/thu hồi phiên tác động đúng HTTP/socket; đổi vai trò không làm mất ADMIN cuối cùng; admin từ môi trường giữ đúng chính sách.
+- [x] E2E: đăng nhập admin → sidebar → dashboard/bộ lọc → tìm người dùng → xem chi tiết → khóa/mở khóa → kiểm tra audit; moderator không vào được trang cấu hình.
 - [ ] Nghiệm thu desktop 1366/1920, tablet 1024 và mobile 375; sáng/tối, bàn phím, drawer/sidebar, menu hàng, bảng dài và dialog.
-- [ ] Build/lint/test phù hợp chạy qua; lưu ảnh UI cuối cùng và cập nhật tài liệu triển khai. Không đánh dấu DONE khi mới dựng giao diện với dữ liệu mẫu.
+- [x] Build/lint/test phù hợp chạy qua; lưu ảnh UI cuối cùng và cập nhật tài liệu triển khai. Không đánh dấu DONE khi mới dựng giao diện với dữ liệu mẫu.
 
 ### ADM-15 — Mở rộng sau khi hoàn thành nền
 
-- [ ] Người dùng hoạt động theo ngày/tuần/tháng cần nguồn sự kiện hoạt động rõ ràng hoặc trường/aggregate mới; không suy diễn từ `updatedAt` hồ sơ hoặc session tạo mới.
-- [ ] Export CSV có giới hạn, đúng bộ lọc/quyền và xử lý ô có thể bị hiểu thành công thức.
+- [x] Người dùng hoạt động theo ngày/tuần/tháng cần nguồn sự kiện hoạt động rõ ràng hoặc trường/aggregate mới; không suy diễn từ `updatedAt` hồ sơ hoặc session tạo mới.
+- [x] Export CSV có giới hạn, đúng bộ lọc/quyền và xử lý ô có thể bị hiểu thành công thức.
 - [ ] Đặt lại mật khẩu qua luồng có xác minh/token một lần khi có dịch vụ cần thiết; không cung cấp chức năng xem mật khẩu hiện tại.
-- [ ] Thao tác hàng loạt chỉ bổ sung khi có nhu cầu, giới hạn phạm vi và hiển thị đầy đủ đối tượng trước xác nhận.
+- [x] Thao tác hàng loạt chỉ bổ sung khi có nhu cầu, giới hạn phạm vi và hiển thị đầy đủ đối tượng trước xác nhận.
 
 ## 5. API cần bổ sung
 

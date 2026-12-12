@@ -31,6 +31,10 @@ export default defineConfig({
         ALLOWED_ORIGINS: baseURL,
         REDIS_URL: '',
         PORT: String(e2eApiPort),
+        // Test-only admin bootstrapped into the throwaway e2e.db for e2e/admin-flow.spec.ts.
+        ADMIN_USERNAME: process.env.E2E_ADMIN_USERNAME ?? 'e2e_admin',
+        ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD ?? 'E2e-admin-password-42',
+        ADMIN_DISPLAY_NAME: 'E2E Admin',
       },
     },
     {

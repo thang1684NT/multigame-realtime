@@ -688,6 +688,8 @@ body:has(.admin-shell) {
   overflow: hidden;
 }
 .admin-table-scroll {
+  /* Contains absolutely positioned children (e.g. .sr-only headers) so they cannot widen the page. */
+  position: relative;
   overflow-x: auto;
   width: 100%;
   scrollbar-width: thin;
@@ -1347,5 +1349,277 @@ body:has(.admin-shell) {
   }
   .admin-shell .modal {
     padding: 20px;
+  }
+}
+
+/* Row action menu (users table). Fixed so it is not clipped by the horizontally scrolling table. */
+.admin-row-menu {
+  display: inline-flex;
+}
+.admin-row-menu-list {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--page-bg) 60%, transparent);
+}
+.admin-row-menu-list > a,
+.admin-row-menu-list > button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.admin-row-menu-list > a:hover,
+.admin-row-menu-list > button:hover,
+.admin-row-menu-list > a:focus-visible,
+.admin-row-menu-list > button:focus-visible {
+  background: var(--panel-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.admin-row-menu-list > .danger {
+  color: var(--danger);
+}
+.admin-row-menu-note {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.admin-report-message {
+  padding: 10px 12px;
+  border-left: 3px solid var(--line);
+  background: var(--panel-soft);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-report-message.hidden-message {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.admin-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.admin-word-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-soft);
+  font-size: 0.78rem;
+}
+.admin-word-chip input {
+  width: 9rem;
+  min-height: 0;
+  padding: 2px 6px;
+}
+.admin-word-chip .icon-button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+
+/* P2: bulk selection, bulk results, activity (DAU/WAU/MAU) */
+.admin-check-cell {
+  width: 40px;
+  text-align: center;
+}
+.admin-check-cell input {
+  width: 18px;
+  height: 18px;
+}
+.admin-bulk-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+}
+.admin-bulk-bar > span {
+  flex: 1 1 160px;
+  font-weight: 600;
+}
+.admin-bulk-results {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 260px;
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.admin-activity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.admin-activity > div {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-soft);
+}
+.admin-activity dt {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+.admin-activity dt small {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+.admin-activity dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+}
+.admin-word-chip > label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.admin-word-index {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.admin-date-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.admin-date-filter input {
+  width: auto;
+  max-width: 165px;
+}
+@media (max-width: 480px) {
+  .admin-date-filter {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+/* Batch 2: notices, appeals, chat log, ban history, step-up dialog. */
+.admin-wide-section {
+  grid-column: 1 / -1;
+}
+.admin-notice-list,
+.admin-ban-history,
+.admin-chat-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.admin-notice-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+}
+.admin-notice-list li.warning {
+  border-left-color: var(--warning);
+}
+.admin-notice-list li > div {
+  min-width: 0;
+}
+.admin-notice-list p {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.admin-ban-history li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line);
+}
+.admin-ban-history li.ban {
+  border-left-color: var(--color-danger);
+}
+.admin-ban-history li.unban {
+  border-left-color: var(--success);
+}
+.admin-ban-history span {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+.admin-ban-history p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-chat-log {
+  padding: var(--space-3);
+}
+.admin-chat-log li {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+.admin-chat-log li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.admin-chat-log time {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.admin-chat-log p {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.admin-chat-log li.hidden-message p {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.admin-step-up {
+  display: grid;
+  gap: var(--space-2);
+}
+.admin-step-up > p:first-child {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+}
+.admin-step-up svg {
+  flex: none;
+  margin-top: 2px;
+}
+@media (max-width: 480px) {
+  .admin-notice-list li {
+    flex-direction: column;
   }
 }

@@ -47,7 +47,7 @@ describe('Admin account from environment', () => {
     expect(login.status).toBe(200)
     expect(login.body.role).toBe('ADMIN')
     expect(login.body.passwordHash).toBeUndefined()
-    expect((await client.get('/api/admin/overview')).status).toBe(200)
+    expect((await client.get('/api/admin/stats')).status).toBe(200)
     expect(await prisma.auditLog.count({ where: { targetId: account.id, action: 'ADMIN_ENV_CREATE' } })).toBe(1)
   })
 

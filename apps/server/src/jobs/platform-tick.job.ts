@@ -1,3 +1,4 @@
+import { applyNoticeConfig, maintenanceActive, publicNotices } from '../modules/admin/services/platform-notices.js'
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import { caroBot } from '../game-engines/shared/bot.providers.js'
@@ -171,11 +172,16 @@ export function startPlatformTick(context: {
           if (announced.size > 10000) announced.delete(announced.values().next().value!)
         }
       }
-      void context.chessMatchmaking.tick().catch(() => console.error('Chess matchmaking tick failed.'))
-      void context.xiangqiMatchmaking.tick().catch(() => console.error('Xiangqi matchmaking tick failed.'))
+      // Maintenance: no new ranked pairings (queued players wait; matches in progress continue).
+      if (!maintenanceActive()) {
+        void context.chessMatchmaking.tick().catch(() => console.error('Chess matchmaking tick failed.'))
+        void context.xiangqiMatchmaking.tick().catch(() => console.error('Xiangqi matchmaking tick failed.'))
+      }
       if (Date.now() - lastSnapshot >= 5000) {
         lastSnapshot = Date.now()
         const config = await prisma.platformConfig.findMany()
+        // Announcements/maintenance: broadcast when what players see changes (new, ended or expired).
+        if (applyNoticeConfig(config)) context.io.emit('platform:notices', publicNotices())
         const games = config.find((item) => item.key === 'enabledGames')?.value
         const blockedWords = config.find((item) => item.key === 'chatBlockedWords')?.value
         if (Array.isArray(blockedWords))

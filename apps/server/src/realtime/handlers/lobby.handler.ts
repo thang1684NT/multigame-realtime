@@ -243,7 +243,8 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
 
       const result = store.joinRoom({
         socketId: socket.id,
-        ...parsed.data
+        ...parsed.data,
+        accountId: socket.data.session?.accountId
       })
       if (!result.ok) {
         sendAck(ack, result)

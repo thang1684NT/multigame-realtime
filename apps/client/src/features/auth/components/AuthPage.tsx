@@ -6,11 +6,13 @@ import { useAction } from '../../../hooks/useAction'
 import { toast } from '../../../stores/feedback.store'
 import { loginSchema, registerSchema } from '../schemas/auth.schema'
 import { authService } from '../services/auth.service'
+import { BanAppealPanel, type BanInfo } from './BanAppeal'
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const { busy, error, setError, run } = useAction(),
     [params] = useSearchParams(),
     navigate = useNavigate(),
-    [visible, setVisible] = useState(false)
+    [visible, setVisible] = useState(false),
+    [ban, setBan] = useState<{ info: BanInfo; credentials: { login: string; password: string } } | null>(null)
   return (
     <section className="auth-card">
       <span className="eyebrow">MULTIGAME ACCOUNT</span>
@@ -29,10 +31,22 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
             setError(parsed.error.issues[0].message)
             return
           }
+          setBan(null)
           void run(async () => {
-            const account = register
-              ? await authService.register(registerSchema.parse(input))
-              : await authService.login(loginSchema.parse(input))
+            let account
+            try {
+              account = register
+                ? await authService.register(registerSchema.parse(input))
+                : await authService.login(loginSchema.parse(input))
+            } catch (failure) {
+              // Banned (with the right password): show the reason and the appeal form.
+              const detail = failure as { code?: string; data?: BanInfo }
+              if (!register && detail.code === 'ACCOUNT_BANNED' && detail.data) {
+                const { login, password } = loginSchema.parse(input)
+                setBan({ info: detail.data, credentials: { login, password } })
+              }
+              throw failure
+            }
             authService.apply(account)
             toast(register ? 'Tài khoản đã sẵn sàng!' : 'Đăng nhập thành công.')
             const next = params.get('next')
@@ -85,6 +99,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
           {register ? 'Tạo tài khoản' : 'Đăng nhập'}
         </Button>
       </form>
+      {ban && <BanAppealPanel info={ban.info} credentials={ban.credentials} />}
       <p className="auth-alternative">
         {register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
         <Link to={register ? '/login' : '/register'}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link>

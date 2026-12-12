@@ -20,8 +20,8 @@ npm.cmd run bot:setup:xiangqi
 npm run dev
 ```
 
-- Web: [http://127.0.0.1:5173](http://127.0.0.1:5173).
-- API/Socket.IO: [http://127.0.0.1:3000](http://127.0.0.1:3000).
+- Web: [http://127.0.0.1:5180](http://127.0.0.1:5180).
+- API/Socket.IO: [http://127.0.0.1:3100](http://127.0.0.1:3100).
 - Vào nhanh bằng nickname hoặc mở menu avatar để đăng ký/đăng nhập bằng username/email và mật khẩu.
 - Tạo phòng, chia sẻ mã 6 ký tự; chủ phòng mở Cài đặt phòng để đổi game/time/mode, ready, spectator, bot và moderation.
 - Ranked cần account và clock. Cờ vua/cờ tướng ưu tiên ghép người, sau 30 giây có thể ghép bot hệ thống có tính Elo; bot tự thêm chỉ Casual.
@@ -46,6 +46,8 @@ npm run dev
 P3 chưa triển khai: tournament, team mode, voice, PWA/mobile, phân tích ván, bot Pictionary và economy/cosmetic.
 
 ## Database Code First
+
+Kết nối Supabase: nên dùng transaction pooler (DATABASE_PORT=6543, DATABASE_CONNECTION_LIMIT=8). Server tự thêm pgbouncer=true; migrate/status/diff tự chuyển sang cổng session 5432 (hoặc DIRECT_URL nếu đặt). Session pooler 5432 chỉ có 15 kết nối dùng chung nên dễ báo "max clients reached".
 
 Secrets chỉ nằm trong apps/server/.env, được Git ignore. Frontend không nhận URL/mật khẩu PostgreSQL hoặc Redis. Không cần Supabase anon/service-role key.
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
   Activity,
@@ -21,7 +21,10 @@ import {
   DoorOpen,
   Swords,
   Settings,
-  BookOpen
+  BookOpen,
+  Megaphone,
+  Scale,
+  MessagesSquare
 } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useTheme } from '../../../app/providers/ThemeProvider'
@@ -29,6 +32,9 @@ import { Avatar } from '../../../components/common/Avatar'
 import { Modal } from '../../../components/ui/Modal'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { authService } from '../../auth/services/auth.service'
+import { queryClient } from '../../../lib/query-client'
+import { AdminStepUpDialog } from './AdminStepUp'
+import { ADMIN_SESSION_EXPIRED } from '../step-up'
 import '../../../styles/admin.css'
 const nav = [
   { path: 'dashboard', name: 'Tổng quan', icon: LayoutDashboard },
@@ -36,12 +42,15 @@ const nav = [
   { path: 'wallets', name: 'Ví & quà tặng', icon: Wallet, admin: true },
   { path: 'skins', name: 'Skin & cửa hàng', icon: Palette, admin: true },
   { path: 'reports', name: 'Báo cáo vi phạm', icon: Flag },
+  { path: 'appeals', name: 'Kháng cáo khóa', icon: Scale },
+  { path: 'chat', name: 'Log chat', icon: MessagesSquare },
   { path: 'audit', name: 'Nhật ký hoạt động', icon: ClipboardList },
   { path: 'rooms', name: 'Phòng hoạt động', icon: DoorOpen },
   { path: 'matches', name: 'Trận đấu', icon: Swords },
   { path: 'games', name: 'Trò chơi', icon: Gamepad2, admin: true },
   { path: 'word-sets', name: 'Bộ từ', icon: BookOpen, admin: true },
   { path: 'seasons', name: 'Mùa xếp hạng', icon: Trophy, admin: true },
+  { path: 'notices', name: 'Thông báo & bảo trì', icon: Megaphone, admin: true },
   { path: 'settings', name: 'Cấu hình', icon: Settings, admin: true }
 ]
 export default function AdminLayout() {
@@ -54,6 +63,16 @@ export default function AdminLayout() {
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem('admin-sidebar-collapsed') === 'true'
     )
+  useEffect(() => {
+    // The server ended an idle staff session: sign in again, then come back to this page.
+    const expired = () => {
+      useAppStore.setState({ account: null })
+      queryClient.clear()
+      navigate('/admin/login?expired=1&next=' + encodeURIComponent(window.location.pathname), { replace: true })
+    }
+    window.addEventListener(ADMIN_SESSION_EXPIRED, expired)
+    return () => window.removeEventListener(ADMIN_SESSION_EXPIRED, expired)
+  }, [navigate])
   const links = (
     <nav aria-label="Điều hướng quản trị">
       {nav
@@ -165,6 +184,7 @@ export default function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      <AdminStepUpDialog />
       <Modal open={open} onClose={() => setOpen(false)} title="Quản trị Multigame">
         <div className="admin-mobile-nav">
           {links}
