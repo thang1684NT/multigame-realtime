@@ -11,6 +11,8 @@
 @import './cosmetics.css';
 @import './inventory.css';
 @import './skin-board.css';
+@import './game-experience.css';
+@import './board-layout.css';
 
 * {
   box-sizing: border-box;

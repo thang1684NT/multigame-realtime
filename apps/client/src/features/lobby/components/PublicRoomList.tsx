@@ -1,5 +1,5 @@
 import type { PublicRoomSummary } from '@multigame/contracts'
-import { ArrowRight, KeyRound, LockKeyhole, UsersRound } from 'lucide-react'
+import { ArrowRight, Eye, KeyRound, LockKeyhole, UsersRound } from 'lucide-react'
 import { GAME_META } from '../../../constants/games'
 type Props = {
   rooms: PublicRoomSummary[]
@@ -8,7 +8,7 @@ type Props = {
   busy?: boolean
   limit?: number
   emptyMessage?: string
-  onJoinRoom: (code: string, password?: boolean) => void
+  onJoinRoom: (code: string, password?: boolean, spectator?: boolean) => void
   onCreate?: () => void
 }
 export default function PublicRoomList({
@@ -42,14 +42,17 @@ export default function PublicRoomList({
     )
   return (
     <>
-      {rooms.slice(0, limit).map((room) => (
+      {rooms.slice(0, limit).map((room) => {
+        const needsSpectator = room.status === 'PLAYING' || room.playerCount >= room.maxPlayers
+        const spectate = needsSpectator && Boolean(room.allowSpectators)
+        return (
         <button
           key={room.code}
           type="button"
           className="room-preview"
-          disabled={busy || room.locked || room.playerCount >= room.maxPlayers}
-          aria-label={'Tham gia phòng ' + room.name}
-          onClick={() => onJoinRoom(room.code, room.hasPassword)}
+          disabled={busy || room.locked || (needsSpectator && (!room.allowSpectators || (room.spectatorCount ?? 0) >= 20))}
+          aria-label={(spectate ? 'Xem trận ' : 'Tham gia phòng ') + room.name}
+          onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
         >
           <span className={'room-game-icon ' + room.game.toLowerCase()}>
             {room.game === 'CHESS' ? '♞' : room.game === 'CARO' ? '×' : '✎'}
@@ -61,14 +64,14 @@ export default function PublicRoomList({
             <KeyRound size={15} aria-label="Có mật khẩu" />
           ) : null}
           <span className="room-capacity">
-            {room.playerCount}/{room.maxPlayers}
+            {spectate ? 'Xem trận' : `${room.playerCount}/${room.maxPlayers}`}
           </span>
           <span className="room-join-arrow">
-            <ArrowRight size={17} />
+            {spectate ? <Eye size={17} /> : <ArrowRight size={17} />}
           </span>
           <span className="sr-only">{GAME_META[room.game].name}</span>
         </button>
-      ))}
+      )})}
     </>
   )
 }

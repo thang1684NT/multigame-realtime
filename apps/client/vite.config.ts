@@ -6,6 +6,9 @@ const clientPort = Number(process.env.VITE_PORT ?? 5173)
 
 export default defineConfig({
   plugins: [react()],
+  cacheDir: `../../.cache/vite-${clientPort}`,
+  resolve: { dedupe: ['react', 'react-dom'] },
+  optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'motion/react'] },
   server: {
     host: '127.0.0.1',
     port: clientPort,

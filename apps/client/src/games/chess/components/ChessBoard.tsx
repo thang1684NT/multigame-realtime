@@ -13,6 +13,7 @@ import { useBoardCosmetics } from '../../../features/cosmetics/hooks/useCosmetic
 import { BoardTexture } from '../../../features/cosmetics/components/BoardTexture'
 import { useChessEffects } from '../../../features/cosmetics/runtime/useChessEffects'
 import { CaptureEffect, ChessAnnouncements, FinishEffect } from '../../../features/cosmetics/runtime/ChessEffects'
+import { useBoardView } from '../../../features/room/context/BoardViewContext'
 
 export default function ChessBoard({
   socket,
@@ -36,6 +37,7 @@ export default function ChessBoard({
     legal
   } = useChessPosition(state, selected)
   const countdown = useCountdown(state.startsAt)
+  const view = useBoardView()
   const cosmetics = useBoardCosmetics()
   const effects = useChessEffects(state, lastMove, cells, cosmetics.effects.duration)
   const pending = useRef<{ signature: string; id: string } | null>(null),
@@ -46,7 +48,8 @@ export default function ChessBoard({
       : state.players.b.socketId === currentSocketId
         ? 'b'
         : null
-  const indices = Array.from({ length: 64 }, (_, i) => (side === 'b' ? 63 - i : i))
+  const flipped = side === 'b' || (!side && state.players.b.socketId === view)
+  const indices = Array.from({ length: 64 }, (_, i) => (flipped ? 63 - i : i))
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -146,7 +149,7 @@ export default function ChessBoard({
             )
           })}
         </div>
-        <FinishEffect event={effects.finish} effects={cosmetics.effects} flipped={side === 'b'} />
+        <FinishEffect event={effects.finish} effects={cosmetics.effects} flipped={flipped} />
       </div>
       <Modal
         open={Boolean(promotionMove) && !state.winner}

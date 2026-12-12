@@ -10,7 +10,7 @@ type Dialog =
       visibility?: 'PUBLIC' | 'PRIVATE'
       mode?: 'CASUAL' | 'RANKED'
     }
-  | { kind: 'join'; code?: string; password?: boolean }
+  | { kind: 'join'; code?: string; password?: boolean; spectator?: boolean }
   | null
 export const useLobbyStore = create<{
   dialog: Dialog

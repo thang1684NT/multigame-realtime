@@ -12,10 +12,13 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { RankBadge } from '../../chess-ranks/RankBadge'
+import { useBoardView } from '../context/BoardViewContext'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
 export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?: boolean }) {
+  const viewedPlayer = useBoardView()
+  const myGameName = useAppStore(state => state.account?.username)
   const [now, setNow] = useState(Date.now()),
     socketId = useAppStore((state) => state.socket?.id),
     action = useRoomActions(),
@@ -52,7 +55,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
   const { players: appearances, frame: localFrame } = usePlayerCosmetics(room.players)
   const players = arena
     ? [...room.players].sort(
-        (a, b) => Number(b.socketId === socketId) - Number(a.socketId === socketId)
+        (a, b) => Number(b.socketId === (viewedPlayer ?? socketId)) - Number(a.socketId === (viewedPlayer ?? socketId))
       )
     : room.players
   function clock(player: PlayerInfo) {
@@ -98,6 +101,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
             mine = player.socketId === socketId
           const urgent = active && playing && ((seconds !== null && seconds <= 5) || (remaining !== null && remaining <= 10000))
           const appearance = player.accountId ? appearances[player.accountId] : undefined
+          const gameName = (mine ? myGameName : appearance?.username) || player.nickname
           const frame = arena ? localFrame : undefined
           return (
             <li
@@ -115,17 +119,15 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                     {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}
                     <i className={player.connected === false ? 'is-offline' : ''} />
                   </div>
-                ) : <Avatar name={player.nickname} online={player.connected !== false} />}
+                ) : <Avatar name={gameName} online={player.connected !== false} />}
                 <div className="person-name">
-                  <strong title={player.nickname}>
-                    {player.nickname}
+                  <strong title={gameName}>
+                    {gameName}
                     {!arena && player.socketId === room.hostSocketId && <Crown size={12} />}
                   </strong>
                   <small>
                     {arena && <i className={player.connected === false ? 'is-offline' : ''} aria-hidden="true" />}
-                    {player.isBot
-                      ? `BOT${player.botElo !== undefined ? ` · ${player.botElo} Elo` : ''}`
-                      : mine
+                    {mine
                         ? 'Bạn'
                         : player.connected === false
                           ? 'Mất kết nối'
@@ -136,9 +138,17 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   </small>
                   {room.game === 'CHESS' && player.rating !== undefined && <RankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 10} compact />}
                 </div>
-                {host && !mine && (
-                  <details className="row-menu">
-                    <summary aria-label={'Quản lý ' + player.nickname}>•••</summary>
+              </div>
+              {host && !mine && !room.matchmakingManaged && (
+                  <details className="row-menu" onKeyDown={event => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      event.currentTarget.open = false
+                      event.currentTarget.querySelector('summary')?.focus()
+                    }
+                  }}>
+                    <summary aria-label={'Quản lý ' + gameName}>•••</summary>
                     <div>
                       {!player.isBot && (
                         <button
@@ -185,7 +195,6 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                     </div>
                   </details>
                 )}
-              </div>
               {state && (
                 <div className="player-clock-row">
                   <span
@@ -242,12 +251,14 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   />
                 </div>
               )}
-              {arena && <span className="player-turn-label">{finished ? 'Ván đã kết thúc' : countdown ? 'Sắp bắt đầu' : active ? mine ? 'Lượt của bạn' : 'Đang đi cờ' : 'Đang chờ lượt'}</span>}
+              {arena && <div className="player-turn-status">
+              <span className="player-turn-label">{finished ? 'Ván đã kết thúc' : countdown ? 'Sắp bắt đầu' : active ? mine ? 'Lượt của bạn' : 'Đang đi cờ' : 'Đang chờ lượt'}</span>
               {urgent && (
                 <p className="time-warning" role="status"><TriangleAlert size={13} />
                   {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · Hết giờ sẽ chuyển lượt` : 'Sắp hết tổng thời gian!' }
                 </p>
               )}
+              </div>}
               {arena && captured && (mark === 'w' || mark === 'b') && (
                 <CapturedRail pieces={captured[mark]} name={player.nickname} mine={mine} />
               )}

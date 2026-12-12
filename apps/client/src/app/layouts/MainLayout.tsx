@@ -1,4 +1,5 @@
-import { ArrowLeft, Bell, History, Moon, Sun } from 'lucide-react'
+import { Bell, History, Moon, Sun } from 'lucide-react'
+import { GameBackButton, useGameNavigationTrail } from '../../components/common/GameBackButton'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountMenu } from '../../components/common/AccountMenu'
 import { Logo } from '../../components/common/Logo'
@@ -12,6 +13,7 @@ import { RoomDialogs } from '../../features/room/components/RoomDialogs'
 import { useTheme } from '../providers/ThemeProvider'
 type Notice = { id: string; readAt: string | null }
 export default function MainLayout() {
+  useGameNavigationTrail()
   const location = useLocation(),
     inRoom = location.pathname.startsWith('/rooms/'),
     hubSlug = /^\/games\/([^/]+)/.exec(location.pathname)?.[1],
@@ -29,19 +31,12 @@ export default function MainLayout() {
       </a>
       <header className={`main-header ${hubGame ? 'game-hub-header' : ''}`}>
         {hubGame ? (
-          <Link className="game-hub-back" to="/" aria-label="Về sảnh chơi">
-            <ArrowLeft size={17} />
-            <span>Sảnh chơi</span>
-          </Link>
-        ) : (
+          <GameBackButton />
+        ) : inRoom ? <GameBackButton roomCode={room?.code ?? location.pathname.split('/')[2]?.toUpperCase()} /> : (
           <Logo />
         )}
         {inRoom && (
           <div className="game-header-navigation">
-            <Link to="/">
-              <ArrowLeft size={13} />
-              Sảnh chơi
-            </Link>
             <span>Phòng #{room?.code ?? '······'}</span>
           </div>
         )}

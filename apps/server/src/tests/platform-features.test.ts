@@ -76,26 +76,11 @@ afterAll(async () => {
 describe('P0–P2 persisted game flows', () => {
   it('applies ranked results once, deduplicates action IDs and protects an active ranked match', async () => {
     const [a, b] = users
-    const created = await ack(a.socket, 'room:create', {
-      name: 'Ranked Chess',
-      game: 'CHESS',
-      visibility: 'PRIVATE',
-      nickname: 'ignored'
-    })
-    const code = created.room.code
-    expect((await ack(b.socket, 'room:join', { code, nickname: 'ignored' })).ok).toBe(true)
-    expect(
-      (
-        await ack(a.socket, 'room:configure', {
-          code,
-          game: 'CHESS',
-          settings: { mode: 'RANKED', timeSeconds: 300 }
-        })
-      ).ok
-    ).toBe(true)
-    for (const user of [a, b])
-      expect((await ack(user.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
-    expect((await ack(a.socket, 'game:start', { code })).ok).toBe(true)
+    expect((await ack(a.socket, 'matchmaking:join', { game: 'CHESS', mode: 'RANKED', pool: 'BLITZ' })).ok).toBe(true)
+    const matched = await ack(b.socket, 'matchmaking:join', { game: 'CHESS', mode: 'RANKED', pool: 'BLITZ' })
+    expect(matched.ok).toBe(true)
+    const code = matched.result.code
+    expect(server.store.getRoom(code)!.matchmakingManaged).toBe(true)
     const action = { code, from: 'e2', to: 'e4', clientActionId: randomUUID() }
     await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(a.socket, 'chess:move', action)).ok).toBe(true)
@@ -108,11 +93,11 @@ describe('P0–P2 persisted game flows', () => {
     const room = server.store.getRoom(code)!
     await persistMatch(prisma, room)
     await persistMatch(prisma, room)
-    expect(await prisma.ratingChange.count({ where: { matchId: room.matchId } })).toBe(2)
-    const rating = await prisma.rating.findUniqueOrThrow({
-      where: { accountId_game: { accountId: a.id, game: 'CHESS' } }
+    expect(await prisma.chessRatingChange.count({ where: { matchId: room.matchId } })).toBe(2)
+    const rating = await prisma.chessRating.findUniqueOrThrow({
+      where: { ownerKey_pool: { ownerKey: 'user:' + a.id, pool: 'BLITZ' } }
     })
-    expect(rating).toMatchObject({ rating: 1016, played: 1, rankedPlayed: 1, wins: 1 })
+    expect(rating).toMatchObject({ rating: 832, played: 1, placementPlayed: 1, wins: 1 })
     expect(
       (
         await request(server.app)

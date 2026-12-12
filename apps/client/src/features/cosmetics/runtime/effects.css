@@ -6,8 +6,6 @@
 .skin-capture-banner { display: grid; gap: 2px; padding: 5px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
 .skin-capture-banner small { font-size: .45rem; letter-spacing: .12em; opacity: .7; }
 .skin-capture-banner strong { font-size: .67rem; letter-spacing: .03em; }
-.game-shell .board-workspace .chess-arena > .panel.chess-modern { padding-block: 136px 30px; }
-@media (min-width: 1101px) { .game-shell .board-workspace.chess-workspace { --room-board-size: min(calc(100vw - 840px), calc(100dvh - 300px)); } }
 .skin-preview .skin-preview-board-surround { position: relative; }
 .skin-preview .skin-announcements { bottom: calc(100% + 24px); }
 .skin-preview { padding-top: 140px; }

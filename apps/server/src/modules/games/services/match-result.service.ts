@@ -77,7 +77,13 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       }
     })
     if (!changed.count) {
-      if (room.game !== 'CHESS' || !room.settings?.chessPool) return
+      if (room.game !== 'CHESS' || !room.settings?.chessPool) {
+        const changes = await tx.ratingChange.findMany({ where: { matchId } })
+        return room.players.flatMap(player => {
+          const change = changes.find(change => change.accountId === player.accountId)
+          return change ? [{ socketId: player.socketId, before: change.before, after: change.after, placementPlayed: 10 }] : []
+        })
+      }
       // Snapshot persistence may have committed the result on a cloned room first.
       const changes = await tx.chessRatingChange.findMany({ where: { matchId } })
       const rows = await tx.chessRating.findMany({ where: {
@@ -110,6 +116,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
     const season = await tx.season.findFirst({
       where: { startsAt: { lte: new Date() }, endsAt: { gt: new Date() } }
     })
+    const genericResults: Array<{ socketId: string; before: number; after: number; placementPlayed: number }> = []
     for (let i = 0; i < humans.length; i++) {
       const player = humans[i],
         old = before[i]
@@ -140,6 +147,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
             (before.length - 1)
           : score
       const delta = ranked ? Math.round(32 * (score - expected)) : 0
+      if (ranked) genericResults.push({ socketId: player.socketId, before: old.rating, after: old.rating + delta, placementPlayed: 10 })
       await tx.rating.update({
         where: { id: old.id },
         data: {
@@ -229,7 +237,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         }
       }
     }
-    return chessResults
+    return chessResults?.length ? chessResults : genericResults
   })
   if (ratingResults?.length && liveRoom.matchId === matchId) {
     liveRoom.ratingResults = ratingResults.map(result => {
@@ -241,7 +249,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
     })
     for (const result of liveRoom.ratingResults) {
       const player = liveRoom.players.find(player => player.socketId === result.socketId)
-      if (player) { player.rating = result.after; player.placementPlayed = result.placementPlayed }
+      if (player && room.game === 'CHESS') { player.rating = result.after; player.placementPlayed = result.placementPlayed }
     }
   }
 }

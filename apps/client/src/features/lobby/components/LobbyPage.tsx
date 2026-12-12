@@ -70,7 +70,7 @@ export default function LobbyPage() {
               rooms={casualRooms}
               connected={connected}
               connectionError={connectionError}
-              onJoinRoom={(code, password) => setDialog({ kind: 'join', code, password })}
+              onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
               onCreate={() => setDialog({ kind: 'create', game: 'CHESS' })}
             />
           </div>

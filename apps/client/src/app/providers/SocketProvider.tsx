@@ -7,6 +7,7 @@ import type { Player } from '../../services/api'
 import { useAppStore } from '../../stores/app.store'
 import { toast } from '../../stores/feedback.store'
 import { useLobbyStore } from '../../features/lobby/stores/lobby.store'
+import { enterRoom, gameHubPath, returnToOrigin, roomOrigin } from '../../lib/game-navigation'
 
 export function SocketProvider({ children }: PropsWithChildren) {
   const navigate = useNavigate(),
@@ -19,6 +20,8 @@ export function SocketProvider({ children }: PropsWithChildren) {
     const controller = new AbortController(),
       socket = createLobbySocket(controller.signal),
       set = useAppStore.getState().set
+    let restoringSession = true
+    let restoredRoomCode: string | null = null
     set({ socket })
     const setRoom = (room: ActiveRoom | null) => {
       const current = useAppStore.getState().room
@@ -42,12 +45,15 @@ export function SocketProvider({ children }: PropsWithChildren) {
         .catch(() => {})
     }
     socket.on('connect', () => {
+      restoringSession = true
       set({ connected: true, connectionError: '' })
       sync()
     })
     socket.on('disconnect', () => set({ connected: false }))
     socket.on('connect_error', (error) => set({ connectionError: error.message, connected: false }))
-    socket.on('session:ready', ({ account }: { account: Player }) => {
+    socket.on('session:ready', ({ account, restoredRoomCode: restoredCode }: { account: Player; restoredRoomCode?: string | null }) => {
+      restoredRoomCode = restoredCode ?? null
+      restoringSession = false
       const previous = useAppStore.getState().account
       if (previous && previous.id !== account.id) {
         queryClient.clear()
@@ -82,19 +88,23 @@ export function SocketProvider({ children }: PropsWithChildren) {
         previous.version !== undefined &&
         room.version > previous.version + 1
       setRoom(room)
+      // Reconnecting restores membership while preserving the page the user opened.
       if (
+        !restoringSession &&
+        room.code !== restoredRoomCode &&
         previous?.code !== room.code &&
         (['/', '/lobby'].includes(currentPath.current) ||
           currentPath.current.startsWith('/games/') ||
           currentPath.current === '/rooms')
       )
-        navigateRef.current('/rooms/' + room.code)
+        enterRoom(navigateRef.current, room)
       if (gap) sync()
     })
     socket.on('room:kicked', () => {
+      const room = useAppStore.getState().room
       setRoom(null)
       toast('Bạn đã rời phòng.', 'info')
-      if (currentPath.current.startsWith('/rooms/')) navigateRef.current('/')
+      if (currentPath.current.startsWith('/rooms/')) returnToOrigin(navigateRef.current, room ? roomOrigin(room.code, gameHubPath(room)) : { path: '/' })
     })
     socket.on('game:state', ({ code, caroState }) => {
       const room = useAppStore.getState().room

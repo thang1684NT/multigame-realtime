@@ -12,10 +12,10 @@ import { useAppStore } from '../../../stores/app.store'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 
-function QueueStatus() {
+export function QueueStatus() {
   const queue = useLobbyStore((state) => state.queue),
     setQueue = useLobbyStore((state) => state.setQueue),
-    { command, run, busy } = useRoomActions(),
+    { command, run, busy, error } = useRoomActions(),
     [seconds, setSeconds] = useState(0),
     connected = useAppStore((state) => state.connected)
   useEffect(() => {
@@ -32,7 +32,7 @@ function QueueStatus() {
   return (
     <Modal
       open
-      title="Đang tìm bạn cùng chơi…"
+      title="Đang tìm đối thủ"
       onClose={() =>
         void run(async () => {
           await command('matchmaking:cancel', {})
@@ -40,16 +40,16 @@ function QueueStatus() {
         })
       }
     >
-      <div className="queue-animation">
+      <div className="queue-search-visual" aria-hidden="true">
+        <i /><i />
         <Search size={30} />
       </div>
-      <p className="queue-caption">
-        {GAME_META[queue.game].name} · {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Giải trí'} ·{' '}
-        {seconds}s
+      <div className="queue-time" role="timer" aria-label="Thời gian chờ">{Math.floor(seconds / 60).toString().padStart(2, '0')}<span>:</span>{(seconds % 60).toString().padStart(2, '0')}</div>
+      <p className="queue-mode">
+        {GAME_META[queue.game].name} <span>·</span> {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
         {queue.pool && ` · ${CHESS_POOLS[queue.pool].label} ${CHESS_POOLS[queue.pool].clock}`}
       </p>
-      <p className="muted text-center">Bạn sẽ vào phòng ngay khi tìm thấy trận.</p>
-      {queue.game === 'CHESS' && queue.mode === 'RANKED' && <p className="hint">Ưu tiên người thật. Sau 30 giây, hệ thống có thể ghép bot gần Elo và hiển thị rõ nhãn BOT. Trận có tính điểm xếp hạng.</p>}
+      {error && <p className="field-error" role="alert">{error}</p>}
       <Button
         className="full-width"
         variant="secondary"
@@ -75,11 +75,13 @@ export function RoomDialogs() {
     setNickname = useAppStore((state) => state.setNickname),
     { busy, error, setError, run, create, join, command } = useRoomActions()
   const [mode, setMode] = useState<'CASUAL' | 'RANKED'>('CASUAL'),
+    [createGame, setCreateGame] = useState<GameKey>('CHESS'),
     [pool, setPool] = useState<ChessPool>('BLITZ'),
     [protect, setProtect] = useState(false)
   useEffect(() => {
     setError('')
     setProtect(dialog?.kind === 'join' && Boolean(dialog.password))
+    if (dialog?.kind === 'create') setCreateGame(dialog.game)
   }, [dialog, setError])
   const close = () => {
     if (!busy) setDialog(null)
@@ -142,7 +144,7 @@ export function RoomDialogs() {
                     ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}),
                     partyCode
                   })
-                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' ? { pool } : {}) })
+                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}) })
                   setDialog(null)
                 })
               }
@@ -188,8 +190,7 @@ export function RoomDialogs() {
                       game: data.get('game') as GameKey,
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
-                      settings: { mode: data.get('mode') as 'CASUAL' | 'RANKED',
-                        ...(data.get('game') === 'CHESS' && data.get('mode') === 'RANKED' ? { chessPool: pool } : {}) }
+                      settings: { mode: createGame === 'PICTIONARY' ? data.get('mode') as 'CASUAL' | 'RANKED' : 'CASUAL' }
                     })
                     setDialog(null)
                   })
@@ -221,7 +222,7 @@ export function RoomDialogs() {
               {dialog.kind === 'create' ? (
                 <>
                   <Field id="room-game" label="Trò chơi">
-                    <Select id="room-game" name="game" defaultValue={dialog.game}>
+                    <Select id="room-game" name="game" value={createGame} onChange={event => setCreateGame(event.target.value as GameKey)}>
                       {Object.entries(GAME_META).map(([key, value]) => (
                         <option key={key} value={key}>
                           {value.name}
@@ -251,13 +252,12 @@ export function RoomDialogs() {
                         <option value="PRIVATE">Riêng tư · vào bằng mã</option>
                       </Select>
                     </Field>
-                    {dialog.game === 'CHESS' && <ChessPoolPicker value={pool} onChange={setPool} id="create-chess-pool" />}
                     <Field id="room-mode" label="Chế độ">
-                      <Select id="room-mode" name="mode" defaultValue={dialog.mode ?? 'CASUAL'}>
+                      <Select key={createGame} id="room-mode" name="mode" defaultValue="CASUAL">
                         <option value="CASUAL">Chơi vui</option>
-                        <option value="RANKED" disabled={account?.isGuest}>
+                        {createGame === 'PICTIONARY' && <option value="RANKED" disabled={account?.isGuest}>
                           Ranked
-                        </option>
+                        </option>}
                       </Select>
                     </Field>
                     <label className="check-label">
@@ -310,7 +310,7 @@ export function RoomDialogs() {
               )}
               {dialog.kind === 'join' && (
                 <label className="check-label">
-                  <input type="checkbox" name="spectator" />
+                  <input type="checkbox" name="spectator" defaultChecked={dialog.spectator} />
                   Vào xem với vai trò khán giả
                 </label>
               )}

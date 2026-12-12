@@ -60,6 +60,9 @@ export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState'> & {
 }
 
 export type PublicRoomSummary = {
+  status: RoomStatus
+  allowSpectators: boolean
+  spectatorCount: number
   hasPassword: boolean
   locked: boolean
   mode: 'CASUAL' | 'RANKED'
@@ -81,6 +84,14 @@ export const ROOM_CODE_LENGTH = 6
 export const MAX_CHAT_HISTORY = 100
 export const MAX_ACTIVE_ROOMS = 200
 export const MAX_EXPIRED_CODES = 1000
+function randomPlayerName(players: PlayerInfo[]) {
+  const first = ['Minh', 'Hoàng', 'Khánh', 'Hải', 'Anh', 'Ngọc', 'Thanh', 'Quang', 'Gia', 'Bảo', 'Tuấn', 'Mai']
+  const last = ['Anh', 'Nam', 'Linh', 'An', 'Huy', 'Khang', 'Vy', 'Phúc', 'Long', 'Hà', 'Trâm', 'Sơn']
+  let name: string
+  do { name = `${first[randomInt(first.length)]} ${last[randomInt(last.length)]}${randomInt(10, 100)}` }
+  while (players.some(player => player.nickname === name))
+  return name
+}
 export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
   CARO: 2,
   PICTIONARY: 8,
@@ -127,9 +138,13 @@ export class LobbyStore {
   listPublicRooms(): PublicRoomSummary[] {
     const summaries: PublicRoomSummary[] = []
     for (const room of this.rooms.values()) {
-      if (room.visibility !== 'PUBLIC' || room.status !== 'WAITING') continue
+      if (room.visibility !== 'PUBLIC') continue
+      if (room.status === 'PLAYING' && !room.settings?.allowSpectators) continue
       const host = room.players.find((player) => player.socketId === room.hostSocketId)
       summaries.push({
+        status: room.status,
+        allowSpectators: Boolean(room.settings?.allowSpectators),
+        spectatorCount: room.spectators?.length ?? 0,
         hasPassword: Boolean(room.passwordHash),
         locked: Boolean(room.settings?.locked),
         mode: room.settings?.mode ?? 'CASUAL',
@@ -230,7 +245,8 @@ export class LobbyStore {
 
     if (this.socketToRoom.get(input.socketId) === normalizedCode)
       return { ok: true, room, leftPrevious: null }
-    if (room.settings?.locked) return { ok: false, error: 'Phòng đang bị khóa.' }
+    if (room.settings?.locked && !(input.spectator && room.matchmakingManaged && room.settings.allowSpectators))
+      return { ok: false, error: 'Phòng đang bị khóa.' }
     if (room.passwordHash && !verifyRoomPassword(input.password ?? '', room.passwordHash))
       return { ok: false, error: 'Mật khẩu phòng không đúng.' }
     if (input.spectator) {
@@ -335,7 +351,7 @@ export class LobbyStore {
     if (!room) {
       return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
     }
-    if (this.socketToRoom.get(input.socketId) !== normalizedCode) {
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode || !room.players.some(player => player.socketId === input.socketId)) {
       return { ok: false, error: 'Bạn không thuộc phòng này.' }
     }
     if (room.hostSocketId !== input.socketId) {
@@ -474,6 +490,8 @@ export class LobbyStore {
     if (room.status !== 'PLAYING' || !room.caroState) {
       return { ok: false, error: 'Ván Caro chưa được bắt đầu.' }
     }
+    if (!room.players.some(player => player.socketId === input.socketId))
+      return { ok: false, error: 'Khán giả không được đi cờ.' }
 
     if (room.caroState.winner) return { ok: false, error: 'Ván Caro đã kết thúc.' }
     if (Date.now() < (room.caroState.startsAt ?? 0))
@@ -719,7 +737,7 @@ export class LobbyStore {
       throw new Error('Phòng đã đầy hoặc đang chơi.')
     const bot = {
       socketId: 'bot-' + randomUUID(),
-      nickname: 'Bot ' + difficulty,
+      nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(),
       isBot: true,
       difficulty,
@@ -738,7 +756,7 @@ export class LobbyStore {
     if (room.settings?.mode === 'RANKED' && !(room.matchmakingManaged && profile))
       throw new Error('Bot xếp hạng chỉ được hệ thống ghép trận.')
     const bot: PlayerInfo = {
-      socketId: 'bot-' + randomUUID(), nickname: profile?.name ?? `Stockfish ${elo}`,
+      socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo,
       botProfileId: profile?.id, rating: profile?.rating ?? elo,
       placementPlayed: 10, ready: true, connected: true
@@ -831,6 +849,8 @@ export class LobbyStore {
     if (!room || room.hostSocketId !== socketId)
       throw new Error('Chỉ chủ phòng được thay đổi cấu hình.')
     if (room.matchmakingManaged) throw new Error('Không thay đổi cấu hình phòng ghép trận.')
+    if (game !== 'PICTIONARY' && (settings.mode ?? room.settings?.mode) === 'RANKED')
+      throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
     if (
       (room.caroState && !room.caroState.winner) ||
       room.pictionaryState?.status === 'DRAWING' ||
@@ -861,7 +881,7 @@ export class LobbyStore {
   }
   playChess(socketId: string, code: string, from: string, to: string, promotion?: string) {
     const room = this.getRoom(code)
-    if (!room?.chessState || this.socketToRoom.get(socketId) !== room.code)
+    if (!room?.chessState || this.socketToRoom.get(socketId) !== room.code || !room.players.some(player => player.socketId === socketId))
       throw new Error('Bạn không ở trong ván cờ vua.')
     const skippedAt = room.chessState.lastSkippedTurn?.at
     try {

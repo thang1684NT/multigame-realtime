@@ -1,18 +1,19 @@
 import type { ActiveRoom } from '@multigame/contracts'
-import { Check, Flag, Handshake, Trophy, X } from 'lucide-react'
+import { ArrowLeft, Check, Flag, Handshake, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Button } from '../../../components/ui/Button'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../room/hooks/useRoomActions'
-import { useInventory } from '../../cosmetics/hooks/useCosmetics'
+import { useViewLoadout } from '../../cosmetics/hooks/useCosmetics'
 import { resolveSkinEffects } from '../../cosmetics/runtime/registry'
 import { RankBadge } from '../../chess-ranks/RankBadge'
-import { useNavigate } from 'react-router-dom'
+import { gameHubPath } from '../../../lib/game-navigation'
 import { queryClient } from '../../../lib/query-client'
+import { useBoardView } from '../../room/context/BoardViewContext'
+import { useLobbyStore } from '../../lobby/stores/lobby.store'
 
 export function MatchResult({ room }: { room: ActiveRoom }) {
-  const navigate = useNavigate()
   const [expanded, setExpanded] = useState(true),
     socketId = useAppStore((state) => state.socket?.id),
     action = useRoomActions()
@@ -20,7 +21,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     chess = room.chessState,
     pict = room.pictionaryState
   const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
-  const inventory = useInventory(), sakura = Boolean(chess && resolveSkinEffects(inventory.data?.equipped).finisher === 'sakura-moonfall')
+  const loadout = useViewLoadout(), view = useBoardView(), sakura = Boolean(chess && resolveSkinEffects(loadout).finisher === 'sakura-moonfall')
   const [finisherPlaying, setFinisherPlaying] = useState(false)
   const previousWinner = useRef(chess?.winner)
   useEffect(() => {
@@ -73,35 +74,24 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
   const reason = room.finishReason ?? chess?.reason
   const subtitle =
-    reason === 'TURN_TIMEOUT'
-      ? won
-        ? 'Đối thủ hết thời gian lượt đi.'
-        : 'Bạn đã hết thời gian lượt đi.'
-      : reason === 'TIMEOUT'
-        ? 'Ván kết thúc do hết giờ.'
+    reason === 'TURN_TIMEOUT' || reason === 'TIMEOUT'
+        ? 'Hết thời gian'
         : reason === 'RESIGN'
-          ? 'Ván kết thúc do đầu hàng.'
-          : draw
-            ? 'Cùng thử sức thêm một ván nhé.'
-            : won
-              ? 'Một ván đấu thật đẹp. Chơi tiếp chứ?'
-              : 'Ván mới, cơ hội mới. Bạn sẵn sàng chưa?'
+          ? 'Đầu hàng'
+          : reason === 'CHECKMATE' ? 'Chiếu hết' : room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'
   const allReady = room.players.every((player) => player.ready || player.isBot)
-  const ratingResult = room.ratingResults?.find(result => result.socketId === socketId)
+  const ratingResult = room.ratingResults?.find(result => result.socketId === (self ? socketId : view))
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
   return (
     <div
-      className={`match-result ${sakura ? 'sakura-result' : ''} ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
+      className={`match-result result-modern ${sakura ? 'sakura-result' : ''} ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
+      role="region"
+      aria-label="Kết quả ván đấu"
       aria-live="polite"
     >
       {expanded && (
         <>
-          <div className="result-confetti" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, index) => (
-              <i key={index} style={{ '--particle': index } as React.CSSProperties} />
-            ))}
-          </div>
           <button
             type="button"
             className="icon-button result-close"
@@ -113,30 +103,30 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
           <div className="result-medal">
             {draw ? <Handshake size={32} /> : outcome === 'lost' ? <Flag size={36} /> : <Trophy size={36} />}
           </div>
-          {outcome === 'lost' && <div className="defeat-rings" aria-hidden="true"><i /><i /><i /></div>}
         </>
       )}
       <div className="result-copy">
-        <span className="eyebrow">{sakura ? 'SAKURA · DẠ NGUYỆT' : 'VÁN ĐẤU KẾT THÚC'}</span>
         <h2>{sakura ? draw ? 'Nguyệt hòa · Ngang tài' : won ? 'Hoa khai · Chiến thắng' : self ? 'Hoa lạc · Hạ cờ' : title : title}</h2>
         {expanded && <p>{subtitle}</p>}
       </div>
-      {ratingResult && <div className="ranked-rating-result">
-        <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />
-        <strong>{ratingResult.before} → {ratingResult.after} Elo ({ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before})</strong>
+      {expanded && ratingResult && <div className="result-rating">
+        {room.game === 'CHESS' && <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />}
+        <div><span>Elo</span><strong>{ratingResult.after}</strong><small>{ratingResult.before} → {ratingResult.after}</small></div>
+        <b className={ratingResult.after >= ratingResult.before ? 'positive' : 'negative'}>{ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before}</b>
       </div>}
-      <div className="rematch-readiness">
+      {expanded && self && !room.matchmakingManaged && <div className="rematch-readiness">
         {room.players.map((player) => (
           <span key={player.socketId} className={player.ready || player.isBot ? 'ready' : ''}>
             <Check size={13} />
             {player.nickname}
           </span>
         ))}
-      </div>
+      </div>}
       <div className="result-actions">
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
-          await action.leave()
-          navigate('/games/chess?mode=RANKED')
+          await action.leave(gameHubPath(room))
+          const result = await action.command<{ waiting: boolean }>('matchmaking:join', { game: room.game, mode: 'RANKED', pool: room.settings?.chessPool })
+          if (result.waiting) useLobbyStore.getState().setQueue({ game: room.game, mode: 'RANKED', pool: room.settings?.chessPool, since: Date.now() })
         })}>Tìm trận xếp hạng mới</Button> : self && (
           <Button
             variant={self.ready ? 'secondary' : 'primary'}
@@ -147,6 +137,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
             {self.ready ? 'Đã sẵn sàng · Hủy' : 'Sẵn sàng chơi lại'}
           </Button>
         )}
+        {expanded && <Button variant="secondary" busy={action.busy} onClick={() => void action.run(() => action.leave())}><ArrowLeft size={16} />Về sảnh</Button>}
         {!expanded && (
           <button className="text-link" onClick={() => setExpanded(true)}>
             Xem kết quả
@@ -155,7 +146,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       </div>
       {self && !room.matchmakingManaged && (
         <small className="muted">
-          {allReady ? 'Đang vào ván mới…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}
+          {allReady ? 'Đang vào ván mới…' : 'Chờ đối thủ sẵn sàng'}
         </small>
       )}
       {action.error && (

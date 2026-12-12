@@ -110,7 +110,7 @@ export async function installPlatform(
     void prisma.session
       .update({ where: { id: session.id }, data: { lastSocketId: socket.id } })
       .catch(() => socket.disconnect(true))
-    socket.emit('session:ready', { account: publicAccount(session.account) })
+    socket.emit('session:ready', { account: publicAccount(session.account), restoredRoomCode: store.getSocketRoomCode(socket.id) ?? null })
     installPacketMiddleware({
       socket,
       session,

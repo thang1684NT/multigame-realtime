@@ -205,6 +205,8 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
 
       let created: { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
       try {
+        if (parsed.data.game !== 'PICTIONARY' && parsed.data.settings?.mode === 'RANKED')
+          throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
         created = store.createRoom({
           socketId: socket.id,
           ...parsed.data

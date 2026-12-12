@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { useBoardView } from '../../room/context/BoardViewContext'
 import type { PlayerInfo } from '@multigame/contracts'
 import type { SkinInventory, SkinLoadout, SkinItem } from '@multigame/contracts/cosmetics'
 import { useApiQuery } from '../../../hooks/useApiQuery'
@@ -35,25 +36,40 @@ export function appearanceClasses(equipped: SkinLoadout = {}) {
     equipped.CAPTURE_EFFECT && `skin-capture-${equipped.CAPTURE_EFFECT.theme.preset ?? 'classic'}`].filter(Boolean).join(' ')
 }
 
+export function useViewLoadout() {
+  const inventory = useInventory()
+  const view = useBoardView(), room = useAppStore(state => state.room)
+  const player = room?.players.find(player => player.socketId === view)
+  const appearance = useQuery({ queryKey: ['cosmetics-appearance', player?.accountId], enabled: Boolean(view && player?.accountId),
+    queryFn: ({ signal }) => platformApi<Appearance>('/cosmetics/appearance/' + player!.accountId, undefined, 'GET', signal), staleTime: 60000 })
+  const equipped = view ? appearance.data?.equipped ?? {} : inventory.data?.equipped ?? {}
+  return equipped
+}
+
 export function useBoardCosmetics() {
-  const inventory = useInventory(), setPreset = useCosmeticSound(state => state.setPreset)
-  const sound = inventory.data?.equipped.SOUND?.theme.sound ?? 'classic'
+  const equipped = useViewLoadout(), setPreset = useCosmeticSound(state => state.setPreset)
+  const sound = equipped.SOUND?.theme.sound ?? 'classic'
   useEffect(() => { setPreset(sound); return () => setPreset('classic') }, [sound, setPreset])
-  const equipped = inventory.data?.equipped ?? {}
   return { className: appearanceClasses(equipped), style: appearanceStyle(equipped), effects: resolveSkinEffects(equipped) }
 }
 
 type Appearance = { equipped: SkinLoadout; avatarPath: string | null }
 export function usePlayerCosmetics(players: PlayerInfo[]) {
   const inventory = useInventory()
+  const view = useBoardView()
   const ids = [...new Set(players.flatMap(player => player.accountId ? [player.accountId] : []))]
   const queries = useQueries({ queries: ids.map(id => ({
     queryKey: ['cosmetics-appearance', id], queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Appearance>('/cosmetics/appearance/' + id, undefined, 'GET', signal), staleTime: 60000
   })) })
+  const profiles = useQueries({ queries: ids.map(id => ({
+    queryKey: ['player-game-name', id],
+    enabled: players.some(player => player.accountId === id && player.registered),
+    queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<{ username: string | null }>('/players/' + id, undefined, 'GET', signal),
+    staleTime: 60000
+  })) })
   return {
-    // The viewer's frame decorates both cards, including bots. Other players' skins never affect this view.
-    frame: inventory.data?.equipped.PLAYER_FRAME,
-    players: Object.fromEntries(ids.map((id, index) => [id, { avatarPath: queries[index].data?.avatarPath ?? null }])) as Record<string, { avatarPath: string | null } | undefined>
+    frame: view ? queries[ids.indexOf(players.find(player => player.socketId === view)?.accountId ?? '')]?.data?.equipped.PLAYER_FRAME : inventory.data?.equipped.PLAYER_FRAME,
+    players: Object.fromEntries(ids.map((id, index) => [id, { avatarPath: queries[index].data?.avatarPath ?? null, username: profiles[index].data?.username ?? null }])) as Record<string, { avatarPath: string | null; username: string | null } | undefined>
   }
 }
 
