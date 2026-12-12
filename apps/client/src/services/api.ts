@@ -9,6 +9,7 @@ export async function platformApi<T>(
 }
 
 export type Player = {
+  chessRatings?: import('@multigame/contracts/chess').ChessRating[]
   id: string
   username: string | null
   displayName: string

@@ -1,6 +1,12 @@
 import { type Prisma, type PrismaClient } from '@prisma/client'
 export class LeaderboardHttpRepository {
   constructor(private readonly db: PrismaClient) {}
+  chessRating_findMany<T extends Prisma.ChessRatingFindManyArgs>(args: Prisma.SelectSubset<T, Prisma.ChessRatingFindManyArgs>) {
+    return this.db.chessRating.findMany(args)
+  }
+  chessSeasonRating_findMany<T extends Prisma.ChessSeasonRatingFindManyArgs>(args: Prisma.SelectSubset<T, Prisma.ChessSeasonRatingFindManyArgs>) {
+    return this.db.chessSeasonRating.findMany(args)
+  }
   seasonRating_findMany<T extends Prisma.SeasonRatingFindManyArgs>(
     args: Prisma.SelectSubset<T, Prisma.SeasonRatingFindManyArgs>
   ) {

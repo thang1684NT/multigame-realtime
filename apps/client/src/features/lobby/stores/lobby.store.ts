@@ -1,5 +1,7 @@
 import type { GameKey } from '@multigame/contracts'
 import { create } from 'zustand'
+import type { ChessPool } from '@multigame/contracts/chess'
+type Queue = { game: GameKey; mode: 'CASUAL' | 'RANKED'; since: number; pool?: ChessPool }
 type Dialog =
   | { kind: 'play'; game: GameKey }
   | {
@@ -13,8 +15,8 @@ type Dialog =
 export const useLobbyStore = create<{
   dialog: Dialog
   setDialog: (dialog: Dialog) => void
-  queue: { game: GameKey; mode: 'CASUAL' | 'RANKED'; since: number } | null
-  setQueue: (queue: { game: GameKey; mode: 'CASUAL' | 'RANKED'; since: number } | null) => void
+  queue: Queue | null
+  setQueue: (queue: Queue | null) => void
 }>((set) => ({
   dialog: null,
   setDialog: (dialog) => set({ dialog }),

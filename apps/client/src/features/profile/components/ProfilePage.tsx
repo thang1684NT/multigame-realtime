@@ -16,6 +16,8 @@ import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
 import { authService } from '../../auth/services/auth.service'
 import { readImageFile } from '../../../utils/media'
+import { CHESS_POOLS } from '@multigame/contracts/chess'
+import { ChessRankGuide, ChessRankProgress } from '../../chess-ranks/ChessRankPanel'
 type Me = Player & { achievements?: Array<{ key: string }> }
 const achievementLabels: Record<string, string> = {
   FIRST_MATCH: 'Trận đầu tiên',
@@ -79,6 +81,7 @@ export default function ProfilePage() {
           <p className="muted">@{account.username}</p>
           <div className="profile-game-stats">
             {Object.entries(GAME_META).map(([game, meta]) => {
+              if (game === 'CHESS') return null
               const stats = account.ratings?.find((row) => row.game === game)
               return (
                 <div className="stat-line" key={game}>
@@ -91,6 +94,14 @@ export default function ProfilePage() {
               )
             })}
           </div>
+          <div className="chess-profile-ratings">
+            <h3>Xếp hạng cờ vua</h3>
+            {Object.entries(CHESS_POOLS).map(([pool, preset]) => <div key={pool}>
+              <h4>{preset.label} {preset.clock}</h4>
+              <ChessRankProgress rating={account.chessRatings?.find(row => row.pool === pool)} />
+            </div>)}
+          </div>
+          <ChessRankGuide />
           <h3>
             <Trophy size={16} />
             Thành tích

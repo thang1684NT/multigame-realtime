@@ -8,14 +8,19 @@ import { Field, Select } from '../../../components/ui/Field'
 import { GAME_META } from '../../../constants/games'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import type { Player } from '../../../services/api'
-type Rank = { id: string; rating: number; played: number; rankedPlayed?: number; player: Player }
+import { type ChessPool } from '@multigame/contracts/chess'
+import { ChessPoolPicker, ChessRankGuide } from '../../chess-ranks/ChessRankPanel'
+import { RankBadge } from '../../chess-ranks/RankBadge'
+type Rank = { id: string; rating: number; played: number; rankedPlayed?: number; isBot?: boolean; player: Player }
 export default function LeaderboardPage() {
   const [game, setGame] = useState<GameKey>('CHESS'),
-    [season, setSeason] = useState('')
+    [season, setSeason] = useState(''),
+    [pool, setPool] = useState<ChessPool>('BLITZ'),
+    [kind, setKind] = useState('HUMAN')
   const seasons = useApiQuery<Array<{ id: string; name: string }>>('seasons', '/seasons'),
     ranks = useApiQuery<Rank[]>(
       'leaderboard',
-      `/leaderboards?game=${game}${season ? '&seasonId=' + season : ''}`
+      `/leaderboards?game=${game}${game === 'CHESS' ? `&pool=${pool}&kind=${kind}` : ''}${season ? '&seasonId=' + season : ''}`
     )
   return (
     <>
@@ -52,6 +57,12 @@ export default function LeaderboardPage() {
             </Select>
           </Field>
         </div>
+        {game === 'CHESS' && <>
+          <ChessPoolPicker value={pool} onChange={setPool} id="leaderboard-pool" />
+          <Field id="rank-kind" label="Đối tượng xếp hạng"><Select id="rank-kind" value={kind} onChange={event => setKind(event.target.value)}>
+            <option value="HUMAN">Người chơi</option><option value="BOT">Bot</option><option value="ALL">Tất cả</option>
+          </Select></Field>
+        </>}
         {ranks.isLoading ? (
           <Loading />
         ) : ranks.error ? (
@@ -59,7 +70,7 @@ export default function LeaderboardPage() {
         ) : !ranks.data?.length ? (
           <EmptyState
             title="Vị trí đầu bảng đang chờ bạn"
-            description="Hoàn thành ít nhất 3 trận Ranked để xuất hiện tại đây."
+            description={game === 'CHESS' ? 'Hoàn thành 10 trận phân hạng trong thể thức này để xuất hiện tại đây.' : 'Hoàn thành ít nhất 3 trận Ranked để xuất hiện tại đây.'}
           />
         ) : (
           <ol className="ranking-list">
@@ -70,8 +81,9 @@ export default function LeaderboardPage() {
                 </span>
                 <Avatar name={rank.player.displayName} src={rank.player.avatarUrl} />
                 <div className="person-name">
-                  <strong>{rank.player.displayName}</strong>
+                  <strong>{rank.player.displayName}{rank.isBot && ' · BOT'}</strong>
                   <small>{rank.rankedPlayed ?? rank.played} trận Ranked</small>
+                  {game === 'CHESS' && <RankBadge rating={rank.rating} compact />}
                 </div>
                 <strong className="elo">
                   {rank.rating}
@@ -83,9 +95,10 @@ export default function LeaderboardPage() {
         )}
         <p className="rank-note">
           <Trophy size={16} />
-          Rating riêng từng game · Tối thiểu 3 trận Ranked · Không tính bot và khách
+          {game === 'CHESS' ? 'Elo riêng từng thể thức · 10 trận phân hạng · Bot có nhãn và bộ lọc riêng' : 'Rating riêng từng game · Tối thiểu 3 trận Ranked · Không tính bot và khách'}
         </p>
       </section>
+      {game === 'CHESS' && <ChessRankGuide />}
     </>
   )
 }

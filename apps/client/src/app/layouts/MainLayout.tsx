@@ -23,7 +23,7 @@ export default function MainLayout() {
   const notices = useApiQuery<Notice[]>('notifications', '/notifications', Boolean(account), 20000),
     unread = notices.data?.filter((item) => !item.readAt).length ?? 0
   return (
-    <div className={`site-shell ${inRoom ? 'game-shell' : ''}`}>
+    <div className={`site-shell ${inRoom ? 'game-shell' : ''} ${hubSlug === 'chess' ? 'chess-hub-shell' : ''}`}>
       <a className="skip-link" href="#main-content">
         Bỏ qua tới nội dung chính
       </a>

@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import type { GatewayContext } from '../events/gateway-context.js'
+import { SocketRateLimiter } from '../socket-rate-limiter.js'
 export function registerMatchmakingGateway(context: GatewayContext) {
   const { io, store, prisma, socket, session, publish, handle, queued, enabledGames } = context
+  const rateLimiter = new SocketRateLimiter()
   handle('matchmaking:cancel', z.strictObject({}), () => {
     for (const [key, group] of queued) if (group.members.includes(socket.id)) queued.delete(key)
   })
@@ -10,12 +12,15 @@ export function registerMatchmakingGateway(context: GatewayContext) {
     z.strictObject({
       game: z.enum(['CARO', 'CHESS', 'PICTIONARY']),
       mode: z.enum(['CASUAL', 'RANKED']),
+      pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
       partyCode: z
         .string()
         .regex(/^[0-9A-F]{8}$/)
         .optional()
     }),
     async (input) => {
+      if (!rateLimiter.consume(socket.id, 'matchmaking:join', 10, 10000))
+        throw new Error('Tìm trận quá nhanh, vui lòng chờ.')
       if (!enabledGames().includes(input.game)) throw new Error('Game đang tạm khóa.')
       let members = [socket.id]
       if (input.partyCode) {
@@ -40,6 +45,15 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       if (members.length > max) throw new Error('Party có quá nhiều người cho game này.')
       if (members.some((id) => store.getSocketRoomCode(id)))
         throw new Error('Hãy rời phòng hiện tại trước khi tìm trận.')
+      if (input.pool && (input.game !== 'CHESS' || input.mode !== 'RANKED'))
+        throw new Error('Thể thức chỉ dành cho cờ vua xếp hạng.')
+      if (input.game === 'CHESS' && input.mode === 'RANKED') {
+        if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
+        if (members.length !== 1) throw new Error('Cờ vua xếp hạng chỉ tìm trận đơn.')
+        for (const [key, group] of queued)
+          if (group.members.some(id => members.includes(id))) queued.delete(key)
+        return context.chessMatchmaking.join(session.accountId, socket.id, input.pool ?? 'BLITZ')
+      }
       if (
         input.mode === 'RANKED' &&
         members.some((id) => io.sockets.sockets.get(id)?.data.session.account.isGuest)

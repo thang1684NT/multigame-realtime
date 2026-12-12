@@ -11,6 +11,7 @@ import { Avatar } from '../../../components/common/Avatar'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../hooks/useRoomActions'
+import { RankBadge } from '../../chess-ranks/RankBadge'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
@@ -123,7 +124,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   <small>
                     {arena && <i className={player.connected === false ? 'is-offline' : ''} aria-hidden="true" />}
                     {player.isBot
-                      ? 'Bot'
+                      ? `BOT${player.botElo !== undefined ? ` · ${player.botElo} Elo` : ''}`
                       : mine
                         ? 'Bạn'
                         : player.connected === false
@@ -133,6 +134,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                             : 'Người chơi'}
                     {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark}`}
                   </small>
+                  {room.game === 'CHESS' && player.rating !== undefined && <RankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 10} compact />}
                 </div>
                 {host && !mine && (
                   <details className="row-menu">
@@ -215,7 +217,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   ) : (
                     <span className="muted">{finished ? 'Chờ ván mới' : 'Đang chuẩn bị'}</span>
                   )}
-                  {mine && (
+                  {mine && !room.matchmakingManaged && (
                     <button
                       className={player.ready ? 'text-link' : 'ready-small'}
                       disabled={action.busy}
@@ -230,12 +232,12 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   )}
                 </div>
               )}
-              {active && playing && state?.turnSeconds && (
+              {active && playing && (state?.turnSeconds ?? 0) > 0 && (
                 <div className="turn-progress" aria-hidden="true">
                   <i
                     style={{
                       width:
-                        Math.max(0, Math.min(100, ((seconds ?? 0) / state.turnSeconds) * 100)) + '%'
+                        Math.max(0, Math.min(100, ((seconds ?? 0) / (state?.turnSeconds || 1)) * 100)) + '%'
                     }}
                   />
                 </div>
