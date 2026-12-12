@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import request from 'supertest'
+import { io as connect, type Socket } from 'socket.io-client'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { prisma } from '../config/database.config.js'
+import { createRealtimeServer } from '../realtime/socket.server.js'
+import { installPlatform } from '../realtime/socket.registry.js'
+
+const server = createRealtimeServer(prisma), snapshotKey = 'xiangqi-race-' + randomUUID()
+const users: Socket[] = []
+let platform: Awaited<ReturnType<typeof installPlatform>>
+const ack = (socket: Socket, event: string, payload: unknown = {}) => socket.timeout(10000).emitWithAck(event, payload)
+beforeAll(async () => {
+  platform = await installPlatform(server.io, server.store, prisma, null, snapshotKey)
+  server.httpServer.listen(0, '127.0.0.1')
+  await once(server.httpServer, 'listening')
+  const address = server.httpServer.address()
+  if (!address || typeof address === 'string') throw new Error('Missing server address')
+  for (let index = 0; index < 2; index++) {
+    const username = 'xqr' + randomUUID().replaceAll('-', '').slice(0, 12)
+    const response = await request(server.app).post('/api/auth/register').send({ username, email: username + '@example.test', displayName: 'Cùng tên', password: 'Test-password-long-42' })
+    expect(response.status).toBe(200)
+    const socket = connect(`http://127.0.0.1:${address.port}`, { transports: ['websocket'], reconnection: false, extraHeaders: { Cookie: response.headers['set-cookie'][0].split(';')[0] } })
+    await once(socket, 'connect')
+    users.push(socket)
+  }
+}, 20000)
+afterAll(async () => {
+  vi.restoreAllMocks()
+  for (const socket of users) socket.disconnect()
+  await platform.stop()
+  await new Promise<void>(resolve => server.io.close(() => resolve()))
+  await prisma.runtimeSnapshot.deleteMany({ where: { id: snapshotKey } })
+  await prisma.$disconnect()
+})
+
+describe('Xiangqi queue reservations', () => {
+  it('pairs different accounts with the same display name in Casual and Ranked', async () => {
+    const [a, b] = users
+    for (const mode of ['CASUAL', 'RANKED'] as const) {
+      expect((await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode, variant: 'HIDDEN' })).result.waiting).toBe(true)
+      expect((await ack(b, 'matchmaking:join', { game: 'XIANGQI', mode, variant: 'HIDDEN' })).ok).toBe(true)
+      const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
+      expect(room.players).toHaveLength(2)
+      expect(new Set(room.players.map(player => player.nickname)).size).toBe(2)
+      expect(new Set(room.players.map(player => player.accountId)).size).toBe(2)
+      if (mode === 'RANKED') expect(room.xiangqiState?.variant).toBe('HIDDEN')
+      await ack(a, 'room:leave')
+      await ack(b, 'room:leave')
+    }
+  })
+
+  it('does not create a Casual room after cancellation while the block check is pending', async () => {
+    const [a, b] = users
+    let release!: (value: []) => void, entered!: () => void
+    const checking = new Promise<void>(resolve => { entered = resolve })
+    const blocked = new Promise<[]>(resolve => { release = resolve })
+    const lookup = vi.spyOn(prisma.friendship, 'findMany').mockImplementationOnce(() => { entered(); return blocked as never })
+    try {
+      await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'OPEN' })
+      const joining = ack(b, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'OPEN' })
+      await checking
+      expect((await ack(a, 'matchmaking:cancel')).ok).toBe(true)
+      release([])
+      expect(await joining).toMatchObject({ ok: true, result: { waiting: false, cancelled: true } })
+      expect(server.store.getSocketRoomCode(a.id!)).toBeUndefined()
+      expect(server.store.getSocketRoomCode(b.id!)).toBeUndefined()
+      await ack(b, 'matchmaking:cancel')
+    } finally { release([]); lookup.mockRestore() }
+  })
+})

@@ -1,5 +1,7 @@
 import type { DrawStroke, GameKey } from '@multigame/contracts'
+import type { XiangqiPiece, XiangqiMove, XiangqiVariant } from '@multigame/contracts/xiangqi'
 export type Match = {
+  xiangqiVariant?: XiangqiVariant
   id: string
   game: GameKey
   mode: string
@@ -12,14 +14,15 @@ export type Match = {
   actions?: Array<{
     actor: string
     type: string
-    payload: { row?: number; col?: number; from?: string; to?: string }
+    payload: { row?: number; col?: number; from?: string; to?: string; piece?: XiangqiPiece }
     at: number
   }>
   finalState?: {
     pgn?: string
-    moves?: string[]
+    moves?: string[] | XiangqiMove[]
+    variant?: XiangqiVariant
     strokes?: DrawStroke[]
-    board?: Array<Array<string | null>>
+    board?: Array<Array<string | null>> | Array<XiangqiPiece | null>
     scores?: Record<string, { nickname: string; score: number }>
   }
 }

@@ -1,0 +1,104 @@
+{
+  "result": "PASS",
+  "results": [
+    {
+      "variant": "OPEN",
+      "hostSide": "r",
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "capture": [
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 0,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        }
+      ],
+      "reply": [
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 0,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        }
+      ],
+      "titleExpires": "PASS",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0,
+      "hiddenPrivacy": "PASS"
+    },
+    {
+      "variant": "HIDDEN",
+      "hostSide": "r",
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "capture": [
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 0,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        }
+      ],
+      "reply": [
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 0,
+          "opacity": "1"
+        },
+        {
+          "text": "ĂN QUÂN",
+          "pointerEvents": "none",
+          "animations": 16,
+          "opacity": "1"
+        }
+      ],
+      "titleExpires": "PASS",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0,
+      "hiddenPrivacy": "PASS"
+    }
+  ],
+  "errors": []
+}

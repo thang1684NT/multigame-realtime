@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "results": [
+    {
+      "variant": "Cờ ngửa",
+      "missedCaptureDuringDisconnect": "PASS",
+      "reconnectNoReplay": "PASS",
+      "nextLiveCaptureAnimates": "PASS"
+    },
+    {
+      "variant": "Cờ úp",
+      "missedCaptureDuringDisconnect": "PASS",
+      "reconnectNoReplay": "PASS",
+      "nextLiveCaptureAnimates": "PASS"
+    }
+  ],
+  "popupTabAndShiftTab": "PASS",
+  "errors": []
+}

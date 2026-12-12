@@ -20,12 +20,12 @@ export default function AdminContent() {
     [selected, setSelected] = useState(''),
     [words, setWords] = useState(''),
     [blocked, setBlocked] = useState(''),
-    [games, setGames] = useState<string[]>(['CHESS', 'CARO', 'PICTIONARY']),
+    [games, setGames] = useState<string[]>(['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI']),
     [dirty, setDirty] = useState(false)
   useEffect(() => {
     if (query.data) {
       const enabled = query.data.find((c) => c.key === 'enabledGames')?.value
-      setGames(Array.isArray(enabled) ? (enabled as string[]) : ['CHESS', 'CARO', 'PICTIONARY'])
+      setGames(Array.isArray(enabled) ? (enabled as string[]) : ['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI'])
       const b = query.data.find((c) => c.key === 'chatBlockedWords')?.value
       setBlocked(Array.isArray(b) ? b.join('\n') : '')
     }
@@ -191,7 +191,8 @@ export default function AdminContent() {
                 {[
                   ['CHESS', 'Cờ vua', 'Đấu trí theo lượt'],
                   ['CARO', 'Caro', 'Xếp hàng thắng cuộc'],
-                  ['PICTIONARY', 'Vẽ đoán chữ', 'Vẽ và đoán theo vòng']
+                  ['PICTIONARY', 'Vẽ đoán chữ', 'Vẽ và đoán theo vòng'],
+                  ['XIANGQI', 'Cờ tướng', 'Cờ ngửa và cờ úp']
                 ].map(([id, name, desc]) => (
                   <label key={id}>
                     <div>

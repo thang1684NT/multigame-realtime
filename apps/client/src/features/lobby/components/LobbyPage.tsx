@@ -30,7 +30,7 @@ export default function LobbyPage() {
           <h1>
             Chọn một ván. <em>Bật cuộc vui.</em>
           </h1>
-          <p>Ba trò chơi. Những cuộc vui bất tận.</p>
+          <p>Bốn trò chơi. Những cuộc vui bất tận.</p>
         </div>
         <div className="lobby-actions">
           <button className="primary" onClick={() => setDialog({ kind: 'create', game: 'CHESS' })}>
@@ -52,8 +52,9 @@ export default function LobbyPage() {
           </span>
         </Link>
       )}
-      <div className="game-bento">
-        <GameCard game="CHESS" featured />
+      <div className="game-showcase" aria-label="Khám phá bốn trò chơi">
+        <GameCard game="CHESS" />
+        <GameCard game="XIANGQI" />
         <GameCard game="CARO" />
         <GameCard game="PICTIONARY" />
       </div>

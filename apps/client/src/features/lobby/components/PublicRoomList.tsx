@@ -55,7 +55,7 @@ export default function PublicRoomList({
           onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
         >
           <span className={'room-game-icon ' + room.game.toLowerCase()}>
-            {room.game === 'CHESS' ? '♞' : room.game === 'CARO' ? '×' : '✎'}
+            {room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : '✎'}
           </span>
           <strong>{room.name}</strong>
           {room.locked ? (

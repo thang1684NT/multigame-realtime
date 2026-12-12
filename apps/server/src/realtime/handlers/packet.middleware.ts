@@ -36,7 +36,7 @@ export function installPacketMiddleware(
         return
       }
       if (
-        ['caro:move', 'chess:move'].includes(event) &&
+        ['caro:move', 'chess:move', 'xiangqi:move'].includes(event) &&
         typeof packet[1]?.clientActionId === 'string' &&
         /^[0-9a-f-]{36}$/i.test(packet[1].clientActionId)
       ) {
@@ -103,6 +103,10 @@ export function installPacketMiddleware(
           } else if (room.chessState) {
             room.chessState.winner = room.chessState.players.w.socketId === socket.id ? 'b' : 'w'
             room.chessState.reason = 'LEFT_ROOM'
+            await persistMatch(prisma, room)
+          } else if (room.xiangqiState) {
+            room.xiangqiState.winner = room.xiangqiState.players.r.socketId === socket.id ? 'b' : 'r'
+            room.xiangqiState.reason = 'LEFT_ROOM'
             await persistMatch(prisma, room)
           } else {
             await persistMatch(prisma, room)

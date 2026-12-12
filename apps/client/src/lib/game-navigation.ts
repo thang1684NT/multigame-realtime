@@ -6,7 +6,10 @@ const origins = new Map<string, Origin>()
 const safePath = (path: unknown): path is string => typeof path === 'string' && /^\/(?!\/)/.test(path) && !path.includes('\\') && !path.startsWith('/rooms/')
 
 export function gameHubPath(room: Pick<ActiveRoom, 'game' | 'settings'>) {
-  return `/games/${room.game.toLowerCase()}${room.settings?.mode === 'RANKED' ? '?mode=ranked' : ''}`
+  const params = new URLSearchParams()
+  if (room.settings?.mode === 'RANKED') params.set('mode', 'ranked')
+  if (room.game === 'XIANGQI') params.set('variant', room.settings?.xiangqiVariant ?? 'OPEN')
+  return `/games/${room.game.toLowerCase()}${params.size ? '?' + params : ''}`
 }
 
 export function rememberRoomOrigin(code: string) {

@@ -23,13 +23,15 @@ export function Modal({
   title,
   description,
   children,
-  wide = false
+  wide = false,
+  className = ''
 }: PropsWithChildren<{
   open: boolean
   onClose: () => void
   title: string
   description?: string
   wide?: boolean
+  className?: string
 }>) {
   const dialog = useRef<HTMLDialogElement>(null),
     titleId = useId(),
@@ -52,9 +54,25 @@ export function Modal({
   return (
     <dialog
       ref={dialog}
-      className={`modal ${wide ? 'wide' : ''}`}
+      className={`modal ${wide ? 'wide' : ''} ${className}`}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return
+        const elements = [...event.currentTarget.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea, [tabindex]'
+        )].filter(element => element.tabIndex >= 0 && !element.matches(':disabled, [aria-disabled="true"]') && element.getClientRects().length > 0)
+        const first = elements[0], last = elements.at(-1)
+        if (!first || !last) { event.preventDefault(); return }
+        const active = document.activeElement
+        if (event.shiftKey && (active === first || active === event.currentTarget)) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && (active === last || active === event.currentTarget)) {
+          event.preventDefault()
+          first.focus()
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

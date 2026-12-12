@@ -9,6 +9,7 @@ import { useViewLoadout } from '../../cosmetics/hooks/useCosmetics'
 import { resolveSkinEffects } from '../../cosmetics/runtime/registry'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { gameHubPath } from '../../../lib/game-navigation'
+import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
 import { queryClient } from '../../../lib/query-client'
 import { useBoardView } from '../../room/context/BoardViewContext'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
@@ -19,8 +20,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     action = useRoomActions()
   const caro = room.caroState,
     chess = room.chessState,
+    xiangqi = room.xiangqiState,
     pict = room.pictionaryState
-  const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
+  const completed = Boolean(caro?.winner || chess?.winner || xiangqi?.winner || pict?.status === 'FINISHED')
   const loadout = useViewLoadout(), view = useBoardView(), sakura = Boolean(chess && resolveSkinEffects(loadout).finisher === 'sakura-moonfall')
   const [finisherPlaying, setFinisherPlaying] = useState(false)
   const previousWinner = useRef(chess?.winner)
@@ -41,16 +43,16 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   }, [completed, room.ratingResults])
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
-    const state = caro ?? chess
+    const state = caro ?? chess ?? xiangqi
     if (completed && !previousCompleted.current && state?.winner && state.winner !== 'DRAW' &&
         room.players.some(player => player.socketId === socketId) &&
         (state.players as Record<string, { socketId: string }>)[state.winner].socketId !== socketId)
       playGameSound('lost')
     previousCompleted.current = completed
-  }, [completed, caro, chess, room.players, socketId])
+  }, [completed, caro, chess, xiangqi, room.players, socketId])
   if (!completed || finisherPlaying) return null
   const self = room.players.find((player) => player.socketId === socketId)
-  const state = caro ?? chess,
+  const state = caro ?? chess ?? xiangqi,
     winner =
       state?.winner && state.winner !== 'DRAW'
         ? (state.players as Record<string, { socketId: string; nickname: string }>)[state.winner]
@@ -72,7 +74,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       : self
         ? 'Bạn đã thua ván này'
         : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
-  const reason = room.finishReason ?? chess?.reason
+  const reason = room.finishReason ?? chess?.reason ?? xiangqi?.reason
   const subtitle =
     reason === 'TURN_TIMEOUT' || reason === 'TIMEOUT'
         ? 'Hết thời gian'
@@ -111,6 +113,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       </div>
       {expanded && ratingResult && <div className="result-rating">
         {room.game === 'CHESS' && <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />}
+        {room.game === 'XIANGQI' && <XiangqiRankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} />}
         <div><span>Elo</span><strong>{ratingResult.after}</strong><small>{ratingResult.before} → {ratingResult.after}</small></div>
         <b className={ratingResult.after >= ratingResult.before ? 'positive' : 'negative'}>{ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before}</b>
       </div>}
@@ -125,8 +128,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       <div className="result-actions">
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
           await action.leave(gameHubPath(room))
-          const result = await action.command<{ waiting: boolean }>('matchmaking:join', { game: room.game, mode: 'RANKED', pool: room.settings?.chessPool })
-          if (result.waiting) useLobbyStore.getState().setQueue({ game: room.game, mode: 'RANKED', pool: room.settings?.chessPool, since: Date.now() })
+          const options = { game: room.game, mode: 'RANKED' as const, pool: room.settings?.chessPool, ...(room.game === 'XIANGQI' ? { variant: room.settings?.xiangqiVariant ?? 'OPEN' } : {}) }
+          const result = await action.command<{ waiting: boolean }>('matchmaking:join', options)
+          if (result.waiting) useLobbyStore.getState().setQueue({ ...options, since: Date.now() })
         })}>Tìm trận xếp hạng mới</Button> : self && (
           <Button
             variant={self.ready ? 'secondary' : 'primary'}

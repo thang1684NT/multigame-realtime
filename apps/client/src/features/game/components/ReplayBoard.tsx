@@ -1,6 +1,9 @@
 import type { DrawStroke } from '@multigame/contracts'
 import { replayChessPosition } from '../../../games/chess/hooks/useChessPosition'
 import { useEffect, useMemo, useRef } from 'react'
+import { XiangqiBoard } from '../../../games/xiangqi/XiangqiBoard'
+import { codeType, parseFen, squareIndex, XIANGQI_START_FEN } from '@multigame/xiangqi-rules'
+import type { XiangqiPiece, XiangqiMove, XiangqiVariant } from '@multigame/contracts/xiangqi'
 
 const glyphs: Record<string, string> = {
   wk: '♔',
@@ -16,8 +19,8 @@ const glyphs: Record<string, string> = {
   bn: '♞',
   bp: '♟'
 }
-type Action = { actor: string; type: string; payload: { row?: number; col?: number } }
-type State = { pgn?: string; moves?: string[]; board?: Array<Array<string | null>>; strokes?: DrawStroke[] }
+type Action = { actor: string; type: string; payload: { row?: number; col?: number; from?: string; to?: string; piece?: XiangqiPiece } }
+type State = { pgn?: string; moves?: string[] | XiangqiMove[]; board?: Array<Array<string | null>> | Array<XiangqiPiece | null>; strokes?: DrawStroke[]; variant?: XiangqiVariant }
 export default function ReplayBoard({
   game,
   state,
@@ -34,7 +37,7 @@ export default function ReplayBoard({
   const canvas = useRef<HTMLCanvasElement>(null)
   const position = useMemo(() => {
     if (game === 'CHESS') {
-      const replay = replayChessPosition(state, step)
+      const replay = replayChessPosition({ pgn: state.pgn, moves: state.moves?.filter((move): move is string => typeof move === 'string') }, step)
       return replay
         .board()
         .flat()
@@ -51,6 +54,20 @@ export default function ReplayBoard({
           participants[0]?.socketId === action.actor ? 'X' : 'O'
     return board
   }, [game, state.pgn, state.moves, actions, step, participants])
+  const xiangqiBoard = useMemo(() => {
+    if (game !== 'XIANGQI') return []
+    const board: Array<XiangqiPiece | null> = [...parseFen(XIANGQI_START_FEN).board].map(value => {
+      if (!value) return null
+      const role = codeType(Math.abs(value)), revealed = state.variant !== 'HIDDEN' || role === 'K'
+      return { color: value > 0 ? 'r' : 'b', role, revealed, identity: revealed ? role : null }
+    })
+    for (const action of actions.slice(0, step)) {
+      if (action.type !== 'xiangqi:move' || !action.payload.from || !action.payload.to || !action.payload.piece) continue
+      board[squareIndex(action.payload.to)] = { ...action.payload.piece }
+      board[squareIndex(action.payload.from)] = null
+    }
+    return board
+  }, [game, state.variant, actions, step])
   useEffect(() => {
     if (game !== 'PICTIONARY') return
     const context = canvas.current?.getContext('2d')
@@ -70,7 +87,7 @@ export default function ReplayBoard({
       context.stroke()
     }
   }, [game, state.strokes])
-  return game === 'PICTIONARY' ? (
+  return game === 'XIANGQI' ? <div className="xq-replay xq-skin-wood"><XiangqiBoard board={xiangqiBoard} /></div> : game === 'PICTIONARY' ? (
     <div>
       <p>Bảng vẽ của vòng cuối</p>
       <canvas

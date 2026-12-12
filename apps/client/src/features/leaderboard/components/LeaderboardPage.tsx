@@ -11,16 +11,19 @@ import type { Player } from '../../../services/api'
 import { type ChessPool } from '@multigame/contracts/chess'
 import { ChessPoolPicker, ChessRankGuide } from '../../chess-ranks/ChessRankPanel'
 import { RankBadge } from '../../chess-ranks/RankBadge'
+import { XiangqiRankBadge, XiangqiRankGuide, XiangqiVariantPicker } from '../../xiangqi/XiangqiRank'
+import type { XiangqiVariant } from '@multigame/contracts/xiangqi'
 type Rank = { id: string; rating: number; played: number; rankedPlayed?: number; isBot?: boolean; player: Player }
 export default function LeaderboardPage() {
   const [game, setGame] = useState<GameKey>('CHESS'),
     [season, setSeason] = useState(''),
     [pool, setPool] = useState<ChessPool>('BLITZ'),
-    [kind, setKind] = useState('HUMAN')
+     [kind, setKind] = useState('HUMAN')
+  const [variant, setVariant] = useState<XiangqiVariant>('OPEN')
   const seasons = useApiQuery<Array<{ id: string; name: string }>>('seasons', '/seasons'),
     ranks = useApiQuery<Rank[]>(
       'leaderboard',
-      `/leaderboards?game=${game}${game === 'CHESS' ? `&pool=${pool}&kind=${kind}` : ''}${season ? '&seasonId=' + season : ''}`
+      `/leaderboards?game=${game}${game === 'CHESS' ? `&pool=${pool}&kind=${kind}` : game === 'XIANGQI' ? `&variant=${variant}` : ''}${season && game !== 'XIANGQI' ? '&seasonId=' + season : ''}`
     )
   return (
     <>
@@ -42,7 +45,7 @@ export default function LeaderboardPage() {
               </button>
             ))}
           </div>
-          <Field id="rank-season" label="Mùa giải">
+          {game !== 'XIANGQI' && <Field id="rank-season" label="Mùa giải">
             <Select
               id="rank-season"
               value={season}
@@ -55,7 +58,7 @@ export default function LeaderboardPage() {
                 </option>
               ))}
             </Select>
-          </Field>
+          </Field>}
         </div>
         {game === 'CHESS' && <>
           <ChessPoolPicker value={pool} onChange={setPool} id="leaderboard-pool" />
@@ -63,6 +66,7 @@ export default function LeaderboardPage() {
             <option value="HUMAN">Người chơi</option><option value="BOT">Bot</option><option value="ALL">Tất cả</option>
           </Select></Field>
         </>}
+        {game === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="leaderboard-xq-variant" />}
         {ranks.isLoading ? (
           <Loading />
         ) : ranks.error ? (
@@ -70,7 +74,7 @@ export default function LeaderboardPage() {
         ) : !ranks.data?.length ? (
           <EmptyState
             title="Vị trí đầu bảng đang chờ bạn"
-            description={game === 'CHESS' ? 'Hoàn thành 10 trận phân hạng trong thể thức này để xuất hiện tại đây.' : 'Hoàn thành ít nhất 3 trận Ranked để xuất hiện tại đây.'}
+            description={['CHESS', 'XIANGQI'].includes(game) ? 'Hoàn thành 10 trận phân hạng trong thể thức này để xuất hiện tại đây.' : 'Hoàn thành ít nhất 3 trận Ranked để xuất hiện tại đây.'}
           />
         ) : (
           <ol className="ranking-list">
@@ -83,7 +87,8 @@ export default function LeaderboardPage() {
                 <div className="person-name">
                   <strong>{rank.player.displayName}{rank.isBot && ' · BOT'}</strong>
                   <small>{rank.rankedPlayed ?? rank.played} trận Ranked</small>
-                  {game === 'CHESS' && <RankBadge rating={rank.rating} compact />}
+                   {game === 'CHESS' && <RankBadge rating={rank.rating} compact />}
+                   {game === 'XIANGQI' && <XiangqiRankBadge rating={rank.rating} />}
                 </div>
                 <strong className="elo">
                   {rank.rating}
@@ -95,10 +100,11 @@ export default function LeaderboardPage() {
         )}
         <p className="rank-note">
           <Trophy size={16} />
-          {game === 'CHESS' ? 'Elo riêng từng thể thức · 10 trận phân hạng · Bot có nhãn và bộ lọc riêng' : 'Rating riêng từng game · Tối thiểu 3 trận Ranked · Không tính bot và khách'}
+          {game === 'CHESS' ? 'Elo riêng từng thể thức · 10 trận phân hạng · Bot có nhãn và bộ lọc riêng' : game === 'XIANGQI' ? 'Elo riêng từng biến thể · 10 trận phân hạng · Bảng kỳ thủ người thật' : 'Rating riêng từng game · Tối thiểu 3 trận Ranked · Không tính bot và khách'}
         </p>
       </section>
       {game === 'CHESS' && <ChessRankGuide />}
+      {game === 'XIANGQI' && <XiangqiRankGuide />}
     </>
   )
 }

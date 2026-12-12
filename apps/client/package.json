@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@multigame/xiangqi-rules": "0.1.0",
     "@multigame/contracts": "0.1.0",
     "@tanstack/react-query": "^5",
     "axios": "^1",

@@ -12,6 +12,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "bot:setup:xiangqi": "npm run bot:setup:xiangqi -w server",
     "bot:setup": "npm run bot:setup -w server",
     "dev": "concurrently --kill-others-on-fail --names api,web \"npm run dev -w server\" \"npm run dev -w client\"",
     "db:setup": "npm run db:setup -w server",

@@ -1,0 +1,33 @@
+{
+  "result": "PASS",
+  "evidence": "Real game engine and socket on an isolated local QA server; curated one-move mate position",
+  "results": [
+    {
+      "blackHost": false,
+      "legalMate": "e7e8",
+      "checkmateEffect": {
+        "animations": 24,
+        "pointerEvents": "none",
+        "text": "一招定局CHIẾU HẾT將將"
+      },
+      "delayedPopup": "PASS",
+      "reducedMotion": "PASS",
+      "focusTrap": "PASS",
+      "reconnectNoReplay": "PASS"
+    },
+    {
+      "blackHost": true,
+      "legalMate": "e7e8",
+      "checkmateEffect": {
+        "animations": 24,
+        "pointerEvents": "none",
+        "text": "一招定局CHIẾU HẾT將將"
+      },
+      "delayedPopup": "PASS",
+      "reducedMotion": "PASS",
+      "focusTrap": "PASS",
+      "reconnectNoReplay": "PASS"
+    }
+  ],
+  "errors": []
+}

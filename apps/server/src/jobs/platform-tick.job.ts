@@ -7,9 +7,13 @@ import { outcome, persistMatch } from '../modules/games/services/match-result.se
 import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
+import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
+import type { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
 export function startPlatformTick(context: {
   stockfish: StockfishService
   chessMatchmaking: ChessMatchmaking
+  xiangqiBots: XiangqiBots
+  xiangqiMatchmaking: XiangqiMatchmaking
   io: Server
   store: LobbyStore
   prisma: PrismaClient
@@ -61,6 +65,10 @@ export function startPlatformTick(context: {
               room.chessState.winner = room.chessState.players.w.socketId === id ? 'b' : 'w'
               room.chessState.reason = 'DISCONNECT'
               await persistMatch(prisma, room)
+            } else if (opponent && room.xiangqiState) {
+              room.xiangqiState.winner = room.xiangqiState.players.r.socketId === id ? 'b' : 'r'
+              room.xiangqiState.reason = 'DISCONNECT'
+              await persistMatch(prisma, room)
             } else
               await prisma.matchRecord.updateMany({
                 where: { id: room.matchId, status: 'IN_GAME' },
@@ -83,7 +91,28 @@ export function startPlatformTick(context: {
         if (room.chessState?.winner) store.systemMessage(room, 'Ván cờ vua đã kết thúc.')
         publish(room)
       }
+      for (const room of store.tickXiangqiGames()) {
+        store.systemMessage(room, 'Ván cờ tướng kết thúc vì hết giờ.')
+        publish(room)
+      }
       for (const room of store.allRooms()) {
+        if (room.xiangqiState && !room.xiangqiState.winner && Date.now() >= room.xiangqiState.startsAt) {
+          const state = room.xiangqiState, bot = room.players.find(player => player.isBot && player.socketId === state.players[state.turn].socketId)
+          const key = room.code
+          if (bot && !pending.has(key) && (retryAt.get(key) ?? 0) <= Date.now()) {
+            const matchId = room.matchId, ply = state.moves.length
+            const valid = () => !isStopped() && store.getRoom(key) === room && room.xiangqiState === state && room.matchId === matchId && !state.winner && state.moves.length === ply && room.players.includes(bot)
+            pending.add(key)
+            void context.xiangqiBots.choose(state, store.xiangqiBotPosition(room), bot.botElo ?? 1000, valid).then(async move => {
+              if (!move || !valid()) return
+              store.playXiangqi(bot.socketId, key, move.slice(0, 2), move.slice(2, 4))
+              retryAt.delete(key); publish(room); await capture()
+            }).catch(() => {
+              retryAt.set(key, Date.now() + 5000)
+              if (retryAt.size > 200) retryAt.delete(retryAt.keys().next().value!)
+            }).finally(() => pending.delete(key))
+          }
+        }
         if (room.chessState && !room.chessState.winner && Date.now() >= (room.chessState.startsAt ?? 0)) {
           const bot = room.players.find(
             (player) =>
@@ -131,7 +160,7 @@ export function startPlatformTick(context: {
           }
         }
         if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
-          if (!recorded.has(room.matchId) || (room.settings?.chessPool && !room.ratingResults)) {
+          if (!recorded.has(room.matchId) || ((room.settings?.chessPool || room.game === 'XIANGQI') && room.settings?.mode === 'RANKED' && !room.ratingResults)) {
             await persistMatch(prisma, room)
             recorded.add(room.matchId)
           }
@@ -143,6 +172,7 @@ export function startPlatformTick(context: {
         }
       }
       void context.chessMatchmaking.tick().catch(() => console.error('Chess matchmaking tick failed.'))
+      void context.xiangqiMatchmaking.tick().catch(() => console.error('Xiangqi matchmaking tick failed.'))
       if (Date.now() - lastSnapshot >= 5000) {
         lastSnapshot = Date.now()
         const config = await prisma.platformConfig.findMany()

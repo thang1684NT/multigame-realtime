@@ -23,6 +23,8 @@ import { installPacketMiddleware } from './handlers/packet.middleware.js'
 import { installSocketAuthentication } from './socket.middleware.js'
 import { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
+import { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
+import { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
 import type { QueueEntry } from './events/gateway-context.js'
 
 type Ack = (result: { ok: boolean; error?: string; [key: string]: unknown }) => void
@@ -39,9 +41,10 @@ export async function installPlatform(
   const invites = new RoomInvites(prisma, store)
   const disconnected = new Map<string, number>()
   let stopped = false
-  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY']
+  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']
   const queued = new Map<string, QueueEntry>()
   const stockfish = new StockfishService()
+  const xiangqiBots = new XiangqiBots()
   const actionCache = new Map<string, { result: unknown; expires: number }>()
   const recorded = new Set<string>(),
     announced = new Set<string>()
@@ -86,6 +89,7 @@ export async function installPlatform(
   })
   const { capture, publish } = snapshots
   const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture })
+  const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture })
   accountEvents.on('chat-hidden', hideChat)
   installSocketAuthentication(io, accounts)
   io.on('connection', (socket) => {
@@ -179,7 +183,7 @@ export async function installPlatform(
         } catch (error) {
           // A late move may have advanced the authoritative clock and skipped
           // a turn before being rejected; both players still need that state.
-          if (event === 'chess:move') {
+          if (event === 'chess:move' || event === 'xiangqi:move') {
             const code = store.getSocketRoomCode(socket.id)
             const room = code ? store.getRoom(code) : undefined
             if (room) publish(room)
@@ -209,6 +213,8 @@ export async function installPlatform(
     }
 
     const gatewayContext = {
+      xiangqiBots,
+      xiangqiMatchmaking,
       stockfish,
       chessMatchmaking,
       io,
@@ -250,6 +256,8 @@ export async function installPlatform(
   })
 
   const stopTick = startPlatformTick({
+    xiangqiBots,
+    xiangqiMatchmaking,
     stockfish,
     chessMatchmaking,
     io,
@@ -271,6 +279,8 @@ export async function installPlatform(
       stopTick()
       chessMatchmaking.stop()
       stockfish.close()
+      xiangqiBots.close()
+      xiangqiMatchmaking.stop()
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)

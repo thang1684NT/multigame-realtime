@@ -18,8 +18,14 @@ import { useTabsInHeader } from './context'
 import { HubTabs, hubModeFrom } from './components/HubTabs'
 import { PartyCard } from './components/PartyCard'
 import { enterRoom } from '../../lib/game-navigation'
+import XiangqiHub from '../xiangqi/XiangqiHub'
 
 export default function GameHubPage() {
+  const { game } = useParams()
+  return game?.toLowerCase() === 'xiangqi' ? <XiangqiHub /> : <ClassicGameHubPage />
+}
+
+function ClassicGameHubPage() {
   const [pool, setPool] = useState<ChessPool>('BLITZ')
   const me = useApiQuery<Player>('me', '/me')
   const { game: gameParam = '' } = useParams(),
@@ -34,7 +40,7 @@ export default function GameHubPage() {
     sessionReady = useAppStore((state) => state.sessionReady),
     setDialog = useLobbyStore((state) => state.setDialog),
     setQueue = useLobbyStore((state) => state.setQueue),
-    { busy, error, setError, run, command } = useRoomActions(),
+     { busy, error, setError, run, command } = useRoomActions(),
     {
       party,
       loading: partyLoading,
@@ -64,7 +70,7 @@ export default function GameHubPage() {
     canStart = connected && sessionReady && !inRoom,
     rankedAllowed = canStart && Boolean(account && !isGuest),
     isPartyHost = Boolean(party && account && party.hostId === account.id),
-    gameRooms = rooms.filter((item) => item.mode !== 'RANKED' && item.game === game)
+     gameRooms = rooms.filter((item) => item.mode !== 'RANKED' && item.game === game)
 
   const startQueue = (matchMode: 'CASUAL' | 'RANKED', withParty = false) => {
     void run(async () => {

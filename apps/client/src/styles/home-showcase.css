@@ -1,0 +1,25 @@
+/* Four games retain the application's original card treatment. */
+.lobby-page .game-showcase { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.game-showcase .game-card { min-height: clamp(250px, 24vw, 350px); grid-row: auto; }
+.game-showcase .game-card .game-card-content { top: auto; bottom: var(--space-6); left: var(--space-6); right: var(--space-6); }
+.game-showcase .game-card h2 { font-size: clamp(28px, 3.2vw, 44px); max-width: none; margin: 0 0 var(--space-3); }
+.game-showcase .game-card::before { background: var(--game-shade); }
+.game-showcase .game-card .game-people { margin-bottom: var(--space-4); }
+.game-showcase .game-card.xiangqi::before { background: var(--showcase-shade); }
+.game-showcase .game-card.xiangqi { color: var(--showcase-ink); }
+.game-showcase .game-card.xiangqi .game-art { opacity: 1; }
+.game-showcase .game-card.xiangqi .game-art img { object-position: right center; }
+.game-showcase .game-card.xiangqi .play-button { background: var(--xq-cinnabar); color: var(--xq-button-text); }
+@media (max-width: 700px) {
+  .lobby-page .game-showcase { gap: var(--space-3); }
+  .game-showcase .game-card { min-height: 250px; }
+  .game-showcase .game-card .game-card-content { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); }
+  .game-showcase .game-card h2 { font-size: 1.75rem; }
+  .game-showcase .game-card .game-people { font-size: var(--font-size-xs); }
+  .game-showcase .game-card .play-button { padding: var(--space-2) var(--space-3); min-height: 40px; font-size: var(--font-size-sm); gap: var(--space-2); }
+}
+@media (max-width: 420px) {
+  .lobby-page .game-showcase { grid-template-columns: minmax(0, 1fr); }
+  .game-showcase .game-card { min-height: 250px; }
+  .game-showcase .game-card .game-card-content { left: var(--space-5); right: var(--space-5); bottom: var(--space-5); }
+}

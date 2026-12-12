@@ -13,6 +13,8 @@ export function createUsersService(context: ApplicationContext, repository: User
     getMe: (async (_req, _res, ctx) => ({
       ...publicAccount(ctx.account),
       ratings: await repository.rating_findMany({ where: { accountId: ctx.account.id } }),
+      xiangqiRatings: await repository.xiangqiRating_findMany({ where: { accountId: ctx.account.id },
+        select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true, wins: true, losses: true, draws: true } }),
       chessRatings: await repository.chessRating_findMany({
         where: { accountId: ctx.account.id },
         select: { id: true, pool: true, rating: true, peakRating: true, placementPlayed: true,
@@ -96,6 +98,7 @@ export function createUsersService(context: ApplicationContext, repository: User
           displayName: true,
           avatarUrl: true,
           ratings: true,
+          xiangqiRatings: { select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true, wins: true, losses: true, draws: true } },
           chessRatings: { select: { id: true, pool: true, rating: true, peakRating: true,
             placementPlayed: true, played: true, wins: true, losses: true, draws: true } },
           achievements: true

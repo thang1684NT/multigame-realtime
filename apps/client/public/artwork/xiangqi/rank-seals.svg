@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <linearGradient id="bronze" x1="24" y1="12" x2="102" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#fae0b3"/><stop offset=".36" stop-color="#bc8253"/><stop offset=".68" stop-color="#815030"/><stop offset="1" stop-color="#e5bc85"/></linearGradient>
+    <linearGradient id="silver" x1="24" y1="12" x2="102" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#fffaf0"/><stop offset=".35" stop-color="#c6d0ce"/><stop offset=".7" stop-color="#6c807f"/><stop offset="1" stop-color="#e5ece2"/></linearGradient>
+    <linearGradient id="gold" x1="24" y1="12" x2="102" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0bc"/><stop offset=".35" stop-color="#d6ad57"/><stop offset=".7" stop-color="#946025"/><stop offset="1" stop-color="#f5d98b"/></linearGradient>
+    <linearGradient id="jade" x1="32" y1="20" x2="93" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#d4efcb"/><stop offset=".4" stop-color="#78b494"/><stop offset="1" stop-color="#26554b"/></linearGradient>
+    <linearGradient id="ruby" x1="32" y1="20" x2="93" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe0b7"/><stop offset=".4" stop-color="#d78763"/><stop offset="1" stop-color="#8c342e"/></linearGradient>
+    <linearGradient id="azure" x1="32" y1="20" x2="93" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#eef3d6"/><stop offset=".4" stop-color="#a8d0d1"/><stop offset="1" stop-color="#3c6c7a"/></linearGradient>
+    <linearGradient id="amethyst" x1="32" y1="20" x2="93" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe7dd"/><stop offset=".4" stop-color="#c7a4ce"/><stop offset="1" stop-color="#795180"/></linearGradient>
+    <radialGradient id="ink"><stop stop-color="#414138"/><stop offset="1" stop-color="#1c2522"/></radialGradient>
+    <radialGradient id="crimson"><stop stop-color="#783c32"/><stop offset="1" stop-color="#321d1d"/></radialGradient>
+    <g id="medal">
+      <path d="M42 83L34 116L57 107L64 121L71 107L94 116L86 83" fill="currentColor" stroke="currentColor" stroke-width="2"/>
+      <path d="M45 94L41 106L55 101M83 94L87 106L73 101" stroke="#1b2523" stroke-opacity=".6" stroke-width="2"/>
+      <path d="M64 7L79 14L96 17L104 33L113 47L109 65L107 83L91 93L78 105L60 103L43 104L30 91L16 80L17 61L15 44L26 30L34 15L52 13Z" fill="inherit" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="64" cy="57" r="42" fill="url(#ink)" stroke="currentColor" stroke-width="2"/>
+      <circle cx="64" cy="57" r="36" fill="none" stroke="currentColor" stroke-width=".8"/>
+      <path d="M37 25L34 32M91 25L94 32M28 53L26 61M100 53L102 61M41 86L47 90M87 86L81 90" stroke="#fff4cc" stroke-opacity=".55" stroke-width="1.5"/>
+      <path d="M64 14L68 19L64 24L60 19Z" fill="currentColor"/>
+      <path d="M57 96H71M60 100H68" stroke="currentColor" stroke-width="1.5"/>
+    </g>
+    <g id="clouds" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 41C12 33 6 45 13 49C4 53 10 65 19 61L11 77L26 69M102 41C116 33 122 45 115 49C124 53 118 65 109 61L117 77L102 69" fill="inherit"/>
+      <path d="M22 49C13 42 13 53 20 53M106 49C115 42 115 53 108 53" stroke="#fff0ba" stroke-opacity=".5"/>
+    </g>
+    <g id="wings" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M30 36L11 23L17 43L5 37L13 59L6 61L21 82L34 86M98 36L117 23L111 43L123 37L115 59L122 61L107 82L94 86" fill="inherit"/>
+      <path d="M17 36L31 51M14 48L27 61M16 63L29 74M111 36L97 51M114 48L101 61M112 63L99 74" stroke="#fff3cc" stroke-opacity=".6"/>
+    </g>
+    <g id="crown" stroke-linejoin="round">
+      <path d="M39 44L47 72H81L89 44L75 54L64 33L53 54Z" stroke-width="2.5"/>
+      <path d="M46 78H82M49 84H79" stroke-width="2"/>
+      <path d="M64 53L70 62L64 70L58 62Z" fill="#69372a" stroke="none"/>
+      <circle cx="39" cy="42" r="3"/><circle cx="64" cy="31" r="3"/><circle cx="89" cy="42" r="3"/>
+    </g>
+    <g id="dragon" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M43 79C31 68 36 52 49 50C60 48 68 59 62 65C57 72 50 64 55 61C61 57 76 67 82 57C90 43 78 31 65 33L53 44L65 45L69 40L78 43M49 50L43 42L55 37L59 28M61 33L63 26M73 33L80 29M82 51L91 52L84 58M43 79L55 83L68 78M51 80L48 88M65 79L73 86" stroke-width="3.5"/>
+      <circle cx="72" cy="40" r="1.6" fill="#fff0bd" stroke="none"/>
+    </g>
+  </defs>
+  <symbol id="placement" viewBox="0 0 128 128">
+    <g color="#a0aaa2" fill="url(#silver)"><use href="#medal"/></g>
+    <path d="M47 48C47 27 79 28 79 47C79 58 65 60 64 69M64 78V81" stroke="#d6ddd0" stroke-width="5" stroke-linecap="round"/>
+    <path d="M36 86L42 90M92 86L86 90" stroke="#c8d1c6" stroke-width="2"/>
+  </symbol>
+  <symbol id="rank-0" viewBox="0 0 128 128">
+    <g color="#c49a6b" fill="url(#bronze)"><use href="#medal"/></g>
+    <path d="M62 81V35M62 57C42 57 39 47 42 40C56 41 62 47 62 57ZM62 49C79 48 85 40 83 33C70 34 64 40 62 49ZM62 72C77 71 84 64 82 57C70 59 65 64 62 72Z" fill="url(#bronze)" stroke="#e2c296" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M49 86H76" stroke="#e2c296" stroke-width="2"/>
+  </symbol>
+  <symbol id="rank-1" viewBox="0 0 128 128">
+    <g color="#b9ccc8" fill="url(#silver)"><use href="#medal"/></g>
+    <path d="M40 45C40 36 47 34 51 39C54 26 69 23 73 37C85 29 94 41 86 48L79 57H49Z" fill="url(#silver)" stroke="#e2ece2" stroke-width="1.5"/>
+    <path d="M45 64H83M49 72H79M53 80H75M64 57V83" stroke="#d8e8df" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rank-2" viewBox="0 0 128 128">
+    <g color="#dab56a" fill="url(#gold)"><use href="#medal"/></g>
+    <path d="M40 78L77 34L84 33L82 43L48 85M80 78L46 34L39 33L41 43L74 85" fill="url(#gold)" stroke="#f5dba0" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M37 69L53 82M75 81L90 69M40 88L48 79M80 80L88 88" stroke="#ebca7b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="64" cy="58" r="4" fill="#f6dda2"/>
+  </symbol>
+  <symbol id="rank-3" viewBox="0 0 128 128">
+    <g color="#8cbea0" fill="url(#jade)"><use href="#clouds"/><use href="#medal"/></g>
+    <path d="M64 33C67 42 76 46 76 57C87 52 91 57 86 66C80 80 48 80 42 66C37 57 41 52 52 57C52 46 61 42 64 33Z" fill="url(#jade)" stroke="#c4e2b9" stroke-width="2"/>
+    <path d="M64 44V73M52 58L62 71M76 58L66 71M51 83H77" stroke="#d0e8c7" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rank-4" viewBox="0 0 128 128">
+    <g color="#d9b079" fill="url(#gold)"><use href="#clouds"/><use href="#medal"/></g>
+    <path d="M42 80V55H86V80M50 55V76M78 55V76M59 80V66H69V80M39 84H89" stroke="#e7bf7e" stroke-width="2.5"/>
+    <path d="M35 55C47 49 59 44 64 32C69 44 81 49 93 55Z" fill="url(#ruby)" stroke="#f1cf94" stroke-width="2"/>
+    <path d="M43 43L48 34M85 43L80 34M53 88H75" stroke="#d89570" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rank-5" viewBox="0 0 128 128">
+    <g color="#dfb667" fill="url(#gold)"><use href="#wings"/><use href="#medal"/><use href="#dragon" stroke="#efcf8c"/></g>
+    <path d="M54 18L58 9L64 15L70 9L74 18" fill="url(#ruby)" stroke="#edc57b" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="rank-6" viewBox="0 0 128 128">
+    <g color="#b9d6d2" fill="url(#azure)"><use href="#wings"/><use href="#medal"/></g>
+    <path d="M41 75L46 47L55 39L53 30L65 37L76 37L87 46L81 60L69 55L67 65L81 79H44Z" fill="url(#silver)" stroke="#d5eae0" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M50 48L44 68M52 54L48 73M58 56L54 76M77 45L79 46" stroke="#456d71" stroke-width="2" stroke-linecap="round"/>
+    <path d="M49 86H82M64 9V3M55 10L52 6M73 10L76 6" stroke="#c6e2d3" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rank-7" viewBox="0 0 128 128">
+    <g color="#c8a9cc" fill="url(#amethyst)"><use href="#wings"/><use href="#medal"/></g>
+    <path d="M64 73C42 72 35 57 37 40L55 51L50 31L64 46L78 31L73 51L91 40C93 57 86 72 64 73Z" fill="url(#amethyst)" stroke="#ead2d7" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M64 49V84M55 62L48 53M73 62L80 53M58 73L52 84M70 73L76 84" stroke="#efd8de" stroke-width="2" stroke-linecap="round"/>
+    <path d="M52 19L58 5L64 12L70 5L76 19M34 90L28 100L42 97M94 90L100 100L86 97" fill="url(#gold)" stroke="#e7c487" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="rank-8" viewBox="0 0 128 128">
+    <g color="#f0cd7d" fill="url(#gold)"><use href="#wings"/><use href="#clouds"/><use href="#medal"/></g>
+    <circle cx="64" cy="57" r="32" fill="url(#crimson)" stroke="#e8bd69" stroke-width="1.5"/>
+    <g fill="url(#gold)" stroke="#f3d792"><use href="#crown"/></g>
+    <path d="M47 17L52 3L64 10L76 3L81 17M44 111L51 118L64 114L77 118L84 111" fill="url(#gold)" stroke="#ffdf91" stroke-width="2"/>
+    <path d="M22 88L15 101L34 96M106 88L113 101L94 96M59 6L64 1L69 6" fill="url(#gold)" stroke="#f0c875" stroke-width="1.5"/>
+    <path d="M20 49L15 53L20 57L25 53ZM108 49L103 53L108 57L113 53Z" fill="#cf7452" stroke="#ffe7aa" stroke-width="1.5"/>
+  </symbol>
+</svg>

@@ -2,8 +2,34 @@ import { z } from 'zod'
 import { caroEngine } from '../../game-engines/caro/caro.engine.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { codeSchema } from '../events/room.schemas.js'
+import { xiangqiSide, tickXiangqi } from '../../game-engines/xiangqi/xiangqi.engine.js'
+import { SocketRateLimiter } from '../socket-rate-limiter.js'
 export function registerGamesGateway(context: GatewayContext) {
   const { store, socket, handle, roomFor } = context
+  const rateLimiter = new SocketRateLimiter()
+  const limitXiangqi = (event: string, max: number, windowMs: number) => {
+    if (!rateLimiter.consume(socket.id, event, max, windowMs))
+      throw new Error('Thao tác cờ tướng quá nhanh, vui lòng chờ.')
+  }
+  socket.once('disconnect', () => rateLimiter.clearSocket(socket.id))
+  handle('xiangqi:move', z.strictObject({ ...codeSchema.shape,
+    from: z.string().regex(/^[a-i][0-9]$/), to: z.string().regex(/^[a-i][0-9]$/),
+    clientActionId: z.string().uuid().optional()
+  }), input => {
+    limitXiangqi('xiangqi:move', 20, 1000)
+    roomFor(input.code)
+    store.playXiangqi(socket.id, input.code, input.from, input.to)
+  })
+  handle('xiangqi:draw', codeSchema, input => {
+    limitXiangqi('xiangqi:draw', 6, 10000)
+    const state = roomFor(input.code).xiangqiState
+    if (!state || state.winner) throw new Error('Không có ván cờ tướng đang chơi.')
+    xiangqiSide(state, socket.id)
+    tickXiangqi(state)
+    if (state.winner) return
+    if (state.drawOffer && state.drawOffer !== socket.id) { state.winner = 'DRAW'; state.reason = 'AGREEMENT' }
+    else state.drawOffer = state.drawOffer === socket.id ? null : socket.id
+  })
   handle(
     'chess:move',
     z.strictObject({
@@ -22,7 +48,15 @@ export function registerGamesGateway(context: GatewayContext) {
     const room = roomFor(input.code)
     if (!room.players.some((player) => player.socketId === socket.id))
       throw new Error('Khán giả không được đầu hàng.')
-    if (room.chessState && !room.chessState.winner) {
+    if (room.xiangqiState && !room.xiangqiState.winner) {
+      limitXiangqi('match:resign', 6, 10000)
+      const side = xiangqiSide(room.xiangqiState, socket.id)
+      tickXiangqi(room.xiangqiState)
+      if (!room.xiangqiState.winner) {
+        room.xiangqiState.winner = side === 'r' ? 'b' : 'r'
+        room.xiangqiState.reason = 'RESIGN'
+      }
+    } else if (room.chessState && !room.chessState.winner) {
       room.chessState.winner = room.chessState.players.w.socketId === socket.id ? 'b' : 'w'
       room.chessState.reason = 'RESIGN'
     } else if (room.caroState && !room.caroState.winner) {

@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "keyboardTabs": "PASS",
+  "variantRadio": "PASS",
+  "botFallback": "PASS",
+  "botRank": "PASS",
+  "mobileSidebarWidth": "PASS",
+  "themedConfirmation": "PASS",
+  "ratingResult": "PASS",
+  "reload": "PASS",
+  "requeue": "PASS",
+  "separateVariantRating": "PASS",
+  "pageErrors": []
+}

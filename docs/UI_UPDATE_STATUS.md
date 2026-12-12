@@ -1,5 +1,11 @@
 # Trạng thái UI ngày 11/12/2026
 
+> Phần bên dưới ghi lại lần kiểm chứng ngày 11/12. Kết quả hiện hành ngày 12/12, gồm giới hạn E2E và giao diện Xiangqi, ở [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Xiangqi hiện chỉ dùng bàn Hoàng Mộc chính diện, background tối/sáng và chín huy hiệu người dùng cung cấp. Hai thẻ kỳ thủ desktop rộng 176–200px, cách bàn 16px sau điều chỉnh khoảng cách; có nút mở rộng/thu gọn bàn. Mobile chuyển đối thủ lên trên, mình xuống dưới. Kết quả và chơi lại nằm trong popup; máy chủ bốc màu mỗi ván. Hiệu ứng ăn quân chém tách đôi và hiệu ứng chiếu hết giữ privacy quân úp, hỗ trợ reduced motion. Font Noto Sans tiếng Việt và font chữ quân được đóng gói local kèm OFL; Homepage/game khác giữ theme riêng. Evidence mới tại `artifacts/xiangqi-match-upgrade/`, các bộ QA trước đó lưu theo từng thư mục trong `artifacts/`.
+
+Card Cờ Tướng ngoài trang chủ hiện dùng hai ảnh người dùng cung cấp, tự đổi theo sáng/tối. Bản WebP 1280×800 được căn phải để ưu tiên phần bàn cờ khi card hẹp; evidence 12 tổ hợp ở `artifacts/xiangqi-home-card/`.
+
+Khung Hoàng Mộc đã bỏ thanh bóng đen bên dưới. Banner ăn quân hiện tên Tốt/Sĩ/Tượng/Mã/Xe/Pháo hoặc “ĂN QUÂN ÚP”; có thông báo Chiếu tướng, vừa ăn vừa chiếu và Chiếu hết. Reduced motion giữ chữ tĩnh. Lượt QA 11 tình huống cùng ảnh desktop/mobile ở `artifacts/xiangqi-move-notices/`.
+
 ## Đã triển khai
 
 - Trang chủ bento phủ toàn màn hình, artwork riêng cho Chess/Caro/Pictionary, Dark/Light lưu lựa chọn.

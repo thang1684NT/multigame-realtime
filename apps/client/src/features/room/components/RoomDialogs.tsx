@@ -11,6 +11,8 @@ import { GAME_META } from '../../../constants/games'
 import { useAppStore } from '../../../stores/app.store'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
+import { XiangqiVariantPicker } from '../../xiangqi/XiangqiRank'
+import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 
 export function QueueStatus() {
   const queue = useLobbyStore((state) => state.queue),
@@ -48,6 +50,7 @@ export function QueueStatus() {
       <p className="queue-mode">
         {GAME_META[queue.game].name} <span>·</span> {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
         {queue.pool && ` · ${CHESS_POOLS[queue.pool].label} ${CHESS_POOLS[queue.pool].clock}`}
+        {queue.variant && ` · ${XIANGQI_VARIANTS[queue.variant].label} · 20+0`}
       </p>
       {error && <p className="field-error" role="alert">{error}</p>}
       <Button
@@ -77,11 +80,12 @@ export function RoomDialogs() {
   const [mode, setMode] = useState<'CASUAL' | 'RANKED'>('CASUAL'),
     [createGame, setCreateGame] = useState<GameKey>('CHESS'),
     [pool, setPool] = useState<ChessPool>('BLITZ'),
+    [variant, setVariant] = useState<XiangqiVariant>('OPEN'),
     [protect, setProtect] = useState(false)
   useEffect(() => {
     setError('')
     setProtect(dialog?.kind === 'join' && Boolean(dialog.password))
-    if (dialog?.kind === 'create') setCreateGame(dialog.game)
+    if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game) }
   }, [dialog, setError])
   const close = () => {
     if (!busy) setDialog(null)
@@ -120,6 +124,7 @@ export function RoomDialogs() {
               </Select>
             </Field>
             {dialog.game === 'CHESS' && mode === 'RANKED' && <ChessPoolPicker value={pool} onChange={setPool} id="queue-chess-pool" />}
+            {dialog.game === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="queue-xiangqi-variant" />}
             {account?.isGuest && (
               <p className="hint">
                 <Link to="/login" onClick={close}>
@@ -142,9 +147,10 @@ export function RoomDialogs() {
                     game: dialog.game,
                     mode,
                     ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}),
+                    ...(dialog.game === 'XIANGQI' ? { variant } : {}),
                     partyCode
                   })
-                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}) })
+                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}), ...(dialog.game === 'XIANGQI' ? { variant } : {}) })
                   setDialog(null)
                 })
               }
@@ -190,7 +196,8 @@ export function RoomDialogs() {
                       game: data.get('game') as GameKey,
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
-                      settings: { mode: createGame === 'PICTIONARY' ? data.get('mode') as 'CASUAL' | 'RANKED' : 'CASUAL' }
+                      settings: { mode: ['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED',
+                        ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}) }
                     })
                     setDialog(null)
                   })
@@ -230,6 +237,7 @@ export function RoomDialogs() {
                       ))}
                     </Select>
                   </Field>
+                  {createGame === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="create-xiangqi-variant" />}
                   <Field id="room-name" label="Tên phòng">
                     <Input
                       id="room-name"
@@ -255,7 +263,7 @@ export function RoomDialogs() {
                     <Field id="room-mode" label="Chế độ">
                       <Select key={createGame} id="room-mode" name="mode" defaultValue="CASUAL">
                         <option value="CASUAL">Chơi vui</option>
-                        {createGame === 'PICTIONARY' && <option value="RANKED" disabled={account?.isGuest}>
+                        {['PICTIONARY', 'XIANGQI'].includes(createGame) && <option value="RANKED" disabled={account?.isGuest}>
                           Ranked
                         </option>}
                       </Select>

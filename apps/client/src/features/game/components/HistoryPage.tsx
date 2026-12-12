@@ -12,6 +12,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { downloadFile } from '../../../utils/download'
 import type { Match, MatchPage } from '../types'
 import ReplayBoard from './ReplayBoard'
+import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 export default function HistoryPage() {
   const { account, sessionReady } = useAppStore(),
     [replay, setReplay] = useState<Match | null>(null),
@@ -53,11 +54,12 @@ export default function HistoryPage() {
             .map((match) => (
               <article className="history-row" key={match.id}>
                 <span className={`room-game-icon ${match.game.toLowerCase()}`}>
-                  {match.game === 'CHESS' ? '♞' : match.game === 'CARO' ? '×' : '✎'}
+                  {match.game === 'CHESS' ? '♞' : match.game === 'XIANGQI' ? '帥' : match.game === 'CARO' ? '×' : '✎'}
                 </span>
                 <div>
                   <h2>
                     {GAME_META[match.game].name}
+                    {match.game === 'XIANGQI' && ` · ${XIANGQI_VARIANTS[match.xiangqiVariant ?? 'OPEN'].label}`}
                     <span className="tag">{match.mode}</span>
                   </h2>
                   <p>{match.participants.map((player) => player.nickname).join(' / ')}</p>

@@ -2,6 +2,7 @@ import type { Server, Socket } from 'socket.io'
 import { z } from 'zod'
 import { CARO_BOARD_SIZE, type CaroGameState } from '../../game-engines/caro/caro.engine.js'
 import type { ChessState } from '../../game-engines/chess/chess.engine.js'
+import type { XiangqiState } from '@multigame/contracts/xiangqi'
 import {
   pictionaryEngine,
   type DrawStroke,
@@ -54,7 +55,7 @@ const createRoomSchema = z.strictObject({
     .trim()
     .min(1, 'Nhập tên phòng.')
     .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
-  game: z.enum(['CARO', 'PICTIONARY', 'CHESS'], { error: 'Chọn Caro hoặc vẽ đoán chữ.' }),
+  game: z.enum(['CARO', 'PICTIONARY', 'CHESS', 'XIANGQI'], { error: 'Chọn trò chơi hợp lệ.' }),
   password: z.string().min(1).max(64).optional(),
   settings: settingsSchema.optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
@@ -205,7 +206,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
 
       let created: { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
       try {
-        if (parsed.data.game !== 'PICTIONARY' && parsed.data.settings?.mode === 'RANKED')
+        if (['CHESS', 'CARO'].includes(parsed.data.game) && parsed.data.settings?.mode === 'RANKED')
           throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
         created = store.createRoom({
           socketId: socket.id,
@@ -275,6 +276,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
           caroState?: CaroGameState
           pictionaryState?: PictionaryPublicState
           chessState?: ChessState
+          xiangqiState?: XiangqiState
         }>
       ) => {
         const parsed = roomCodePayloadSchema.safeParse(payload)
@@ -300,6 +302,10 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
 
         if (result.game === 'CHESS') {
           sendAck(ack, { ok: true, chessState: result.chessState })
+          return
+        }
+        if (result.game === 'XIANGQI') {
+          sendAck(ack, { ok: true, xiangqiState: serializeRoomForSocket(result.room, socket.id).xiangqiState! })
           return
         }
         if (result.game === 'CARO') {

@@ -155,6 +155,7 @@ export default function AdminDashboard() {
           <option value="CHESS">Cờ vua</option>
           <option value="CARO">Caro</option>
           <option value="PICTIONARY">Vẽ đoán chữ</option>
+          <option value="XIANGQI">Cờ tướng</option>
         </select>
         <select
           aria-label="Lọc chế độ"
@@ -253,14 +254,14 @@ export default function AdminDashboard() {
               <section className="surface admin-section">
                 <h2>Trận đấu theo trò chơi</h2>
                 <p className="hint">Chỉ tính trận hoàn tất trong kỳ</p>
-                {['CHESS', 'CARO', 'PICTIONARY'].map((game) => {
+                {['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI'].map((game) => {
                   const n = d.games.find((g) => g.game === game)?.count ?? 0,
                     total = d.period.finishedMatches
                   return (
                     <div className="admin-game-bar" key={game}>
                       <div>
                         <span>
-                          {{ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ' }[game]}
+                          {{ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', XIANGQI: 'Cờ tướng' }[game]}
                         </span>
                         <strong>{number(n)}</strong>
                       </div>

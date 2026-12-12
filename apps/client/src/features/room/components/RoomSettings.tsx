@@ -6,6 +6,7 @@ import { Field, Input, Select } from '../../../components/ui/Field'
 import { GAME_META } from '../../../constants/games'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { toast } from '../../../stores/feedback.store'
+import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { useRoomActions } from '../hooks/useRoomActions'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
@@ -19,6 +20,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
   const active = Boolean(
     (room.caroState && !room.caroState.winner) ||
     (room.chessState && !room.chessState.winner) ||
+    (room.xiangqiState && !room.xiangqiState.winner) ||
     room.pictionaryState?.status === 'DRAWING'
   )
   if (room.matchmakingManaged) return <p className="hint">Phòng xếp hạng dùng cấu hình cố định của hệ thống. Kết thúc ván để tìm đối thủ mới.</p>
@@ -99,7 +101,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             event.preventDefault()
             const data = new FormData(event.currentTarget)
             const settings: Partial<Settings> = {
-              mode: selectedGame === 'PICTIONARY' ? data.get('mode') as Settings['mode'] : 'CASUAL',
+              mode: ['CHESS', 'CARO'].includes(selectedGame) ? 'CASUAL' : data.get('mode') as Settings['mode'],
               turnSeconds: Number(data.get('turnSeconds')),
               timeSeconds: Number(data.get('seconds')),
               increment: Number(data.get('increment')),
@@ -109,6 +111,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               wordSetKey: String(data.get('words') ?? '') || undefined,
               roundSeconds: Number(data.get('roundSeconds') ?? 80)
             }
+            if (data.get('game') === 'XIANGQI') settings.xiangqiVariant = String(data.get('xiangqiVariant') ?? 'OPEN') as XiangqiVariant
             void action.run(async () => {
               await action.command('room:configure', {
                 code: room.code,
@@ -121,7 +124,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
         >
           <fieldset disabled={active || action.busy || room.matchmakingManaged}>
             <Field id="settings-game" label="Trò chơi">
-              <Select id="settings-game" name="game" value={selectedGame} onChange={event => setSelectedGame(event.target.value as typeof room.game)}>
+              <Select id="settings-game" name="game" value={selectedGame} onChange={event => setSelectedGame(event.target.value as ActiveRoom['game'])}>
                 {Object.entries(GAME_META).map(([key, meta]) => (
                   <option value={key} key={key}>
                     {meta.name}
@@ -129,16 +132,19 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 ))}
               </Select>
             </Field>
+            {selectedGame === 'XIANGQI' && <Field id="settings-xiangqi-variant" label="Biến thể cờ tướng"><Select id="settings-xiangqi-variant" name="xiangqiVariant" defaultValue={room.settings?.xiangqiVariant ?? 'OPEN'}>
+              {Object.entries(XIANGQI_VARIANTS).map(([key, variant]) => <option value={key} key={key}>{variant.label}</option>)}
+            </Select></Field>}
             <div className="form-grid">
               <Field id="settings-mode" label="Chế độ">
                 <Select
                   id="settings-mode"
                   key={selectedGame}
                   name="mode"
-                  defaultValue={selectedGame === 'PICTIONARY' ? room.settings?.mode ?? 'CASUAL' : 'CASUAL'}
+                  defaultValue={['CHESS', 'CARO'].includes(selectedGame) ? 'CASUAL' : room.settings?.mode ?? 'CASUAL'}
                 >
                   <option value="CASUAL">Chơi vui</option>
-                  {selectedGame === 'PICTIONARY' && <option value="RANKED">Xếp hạng</option>}
+                  {['PICTIONARY', 'XIANGQI'].includes(selectedGame) && <option value="RANKED">Xếp hạng</option>}
                 </Select>
               </Field>
               <Field id="settings-time" label="Đồng hồ">
@@ -179,7 +185,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 </Select>
               </Field>
             </div>
-            <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>
+            {selectedGame === 'CHESS' && <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>}
+            {selectedGame === 'XIANGQI' && <p className="hint">Cờ tướng xếp hạng cố định 20 phút/người, không cộng giờ, tối đa 60 giây/lượt. Hết một trong hai đồng hồ là thua.</p>}
             <label className="check-label">
               <input type="checkbox" name="ready" defaultChecked={room.settings?.readyRequired} />
               Yêu cầu sẵn sàng

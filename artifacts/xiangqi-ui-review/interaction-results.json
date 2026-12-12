@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "variant": "Cờ ngửa",
+      "practice": "PASS",
+      "botRank": "Kỳ Vương",
+      "engineReply": "PASS",
+      "skins": "PASS",
+      "flip": "front-facing",
+      "reconnect": "PASS",
+      "resign": "PASS"
+    },
+    {
+      "variant": "Cờ úp",
+      "practice": "PASS",
+      "botRank": "Kỳ Vương",
+      "engineReply": "PASS",
+      "skins": "PASS",
+      "flip": "front-facing",
+      "reconnect": "PASS",
+      "resign": "PASS"
+    },
+    {
+      "variant": "Cờ úp",
+      "waiting": "PASS",
+      "multiplayerCapture": "PASS",
+      "privateCapture": "PASS",
+      "reconnect": "PASS",
+      "spectator": "PASS",
+      "chat": "PASS",
+      "draw": "PASS",
+      "reducedMotion": "PASS"
+    }
+  ],
+  "errors": []
+}

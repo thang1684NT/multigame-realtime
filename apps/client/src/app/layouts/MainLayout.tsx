@@ -8,6 +8,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { useAppStore } from '../../stores/app.store'
 import { GameHubTabsContext } from '../../features/game-hub/context'
 import { HubTabs } from '../../features/game-hub/components/HubTabs'
+import { XiangqiHubTabs } from '../../features/xiangqi/XiangqiHubTabs'
 import { RoomsMenu } from '../../features/rooms/components/RoomsMenu'
 import { RoomDialogs } from '../../features/room/components/RoomDialogs'
 import { useTheme } from '../providers/ThemeProvider'
@@ -25,7 +26,7 @@ export default function MainLayout() {
   const notices = useApiQuery<Notice[]>('notifications', '/notifications', Boolean(account), 20000),
     unread = notices.data?.filter((item) => !item.readAt).length ?? 0
   return (
-    <div className={`site-shell ${inRoom ? 'game-shell' : ''} ${hubSlug === 'chess' ? 'chess-hub-shell' : ''}`}>
+    <div className={`site-shell ${inRoom ? 'game-shell' : ''} ${hubSlug === 'chess' ? 'chess-hub-shell' : ''} ${hubSlug === 'xiangqi' ? 'xq-hub-shell' : ''} ${hubSlug === 'xiangqi' || (inRoom && room?.game === 'XIANGQI') ? 'xq-shell' : ''}`}>
       <a className="skip-link" href="#main-content">
         Bỏ qua tới nội dung chính
       </a>
@@ -41,7 +42,7 @@ export default function MainLayout() {
           </div>
         )}
         {hubGame ? (
-          <HubTabs />
+          hubSlug === 'xiangqi' ? <XiangqiHubTabs /> : <HubTabs />
         ) : (
           <nav className="main-nav" aria-label="Điều hướng chính">
             <NavLink to="/" end>
