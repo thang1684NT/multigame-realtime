@@ -1,5 +1,5 @@
 import type { ActiveRoom, PlayerInfo } from '@multigame/contracts'
-import type { XiangqiColor } from '@multigame/contracts/xiangqi'
+import { XIANGQI_PIECE_NAMES, type XiangqiColor } from '@multigame/contracts/xiangqi'
 import { Bot, Circle, Crown, Hourglass, Timer } from 'lucide-react'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import type { Player } from '../../../services/api'
@@ -7,6 +7,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { XiangqiRankBadge } from '../../../features/xiangqi/XiangqiRank'
 import { mediaUrl } from '../../../utils/media'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
+import { XiangqiPiece } from '../XiangqiPiece'
 
 export const xiangqiTime = (ms: number) => `${Math.floor(Math.max(0, ms) / 60000)}:${String(Math.floor(Math.max(0, ms) / 1000) % 60).padStart(2, '0')}`
 
@@ -27,7 +28,8 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const username = profile.data?.username ?? (mine ? account?.username : null)
   const avatar = profile.data?.avatarUrl ?? (mine ? account?.avatarUrl : undefined)
   const result = state?.winner ? state.winner === 'DRAW' ? 'Hòa cờ' : state.winner === color ? 'Chiến thắng' : 'Thất bại' : null
-  const name = player ? xiangqiPlayerName(player) : 'Chờ người chơi'
+  const name = player ? username || xiangqiPlayerName(player) : 'Chờ người chơi'
+  const captures = state?.captures.filter(capture => capture.by === color) ?? []
   return <article className={`xq-player ${arena ? 'xq-player-arena' : ''} ${mine ? 'xq-player-self' : ''} ${active ? 'xq-player-active' : ''} ${urgent ? 'xq-player-urgent' : ''}`} data-side={color} aria-label={player ? `${mine ? 'Bạn' : 'Đối thủ'} · ${name}` : 'Vị trí còn trống'}>
     <div className="xq-avatar" aria-hidden="true">
       {avatar ? <img className="xq-avatar-image" src={mediaUrl(avatar)} alt="" referrerPolicy="no-referrer" /> : <span>{player?.isBot ? <Bot size={25} /> : player?.nickname.slice(0, 1).toLocaleUpperCase('vi') ?? '弈'}</span>}
@@ -36,7 +38,7 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
     </div>
     <div className="xq-player-identity">
       <div className="xq-player-name"><strong title={name}>{name}</strong>{player?.socketId === room.hostSocketId && <Crown size={12} aria-label="Chủ phòng" />}{state && <span className={`xq-side xq-side-${color}`}>{color === 'r' ? 'ĐỎ' : 'ĐEN'}</span>}</div>
-      <span className="xq-player-account">{player?.isBot ? 'Kỳ thủ máy' : username ? `@${username}${mine ? ' · Bạn' : ''}` : mine ? 'Bạn' : ''}{player && <><i /><span>{player.connected === false ? 'Mất kết nối' : 'Trực tuyến'}</span></>}</span>
+      <span className="xq-player-account">{mine ? 'Bạn' : player ? 'Người chơi' : ''}{player && <><i /><span>{player.connected === false ? 'Mất kết nối' : color === 'r' ? 'Đỏ' : 'Đen'}</span></>}</span>
       <div className="xq-player-rank">{rating !== undefined ? <><XiangqiRankBadge rating={rating} placementPlayed={placement} />{!player?.isBot && <span>{rating} Elo</span>}</> : <span>{player?.registered ? 'Chưa xếp hạng' : player ? 'Giải trí' : 'Mời bạn hoặc thêm bot'}</span>}</div>
     </div>
     <div className="xq-player-clock">
@@ -45,5 +47,13 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
     </div>
     <div className="xq-player-state" aria-live="polite">{active ? <><Hourglass size={12} /><span>{mine ? 'Lượt của bạn' : 'Đang suy nghĩ'}</span><span className="xq-thinking" aria-hidden="true"><i /><i /><i /></span></> : <><Circle size={9} /><span>{result ?? (player ? mine ? 'Kỳ thủ của bạn' : 'Đối thủ' : 'Đang chờ')}</span></>}</div>
     {active && state && <div className="xq-player-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, (seconds ?? 0) / state.turnSeconds * 100))}%` }} /></div>}
+    {arena && state && <div className="xq-capture-rail xq-card-captures">
+      <small>Quân đã ăn <strong>{captures.length}</strong></small>
+      <span>{captures.map((capture, index) => <span key={index} className={`xq-captured xq-${capture.color}`} role="img"
+        aria-label={capture.identity ? `${XIANGQI_PIECE_NAMES[capture.identity]} ${capture.color === 'r' ? 'đỏ' : 'đen'}` : `Quân úp ${capture.color === 'r' ? 'đỏ' : 'đen'}`}
+        title={capture.identity ? XIANGQI_PIECE_NAMES[capture.identity] : 'Quân úp · chỉ người ăn được xem'}>
+        <XiangqiPiece color={capture.color} role={capture.identity} />
+      </span>)}</span>
+    </div>}
   </article>
 }

@@ -1,5 +1,5 @@
 import type { ActiveRoom } from '@multigame/contracts'
-import { BookOpen, Eye, ShieldAlert, Volume2, VolumeX } from 'lucide-react'
+import { BookOpen, Eye, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../../features/room/hooks/useRoomActions'
@@ -7,24 +7,22 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import RoomChat from '../../../features/chat/components/RoomChat'
 import { platformApi } from '../../../services/api'
 import { XIANGQI_PIECE_NAMES, XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
-import { useXiangqiUi } from '../xiangqi-ui.store'
 import { XiangqiButton, XiangqiIcon, XiangqiPanel } from './XiangqiUi'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
 import { XiangqiPiece } from '../XiangqiPiece'
+import { XiangqiMatchActions } from './XiangqiMatchActions'
 
 const tabs = [{ key: 'moves', label: 'Nước đi' }, { key: 'chat', label: 'Trò chuyện' }, { key: 'people', label: 'Người xem' }] as const
 type Tab = typeof tabs[number]['key']
 
 export function XiangqiSidebar({ room }: { room: ActiveRoom }) {
   const { socket, connected } = useAppStore(), action = useRoomActions(), dialog = useDialog()
-  const { sound, toggleSound, flip } = useXiangqiUi()
   const [tab, setTab] = useState<Tab>('moves'), [notice, setNotice] = useState('')
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const movesPanel = useRef<HTMLElement>(null)
   const chatCount = room.messages.filter(message => message.senderSocketId !== 'system').length
   const [seenChat, setSeenChat] = useState(chatCount)
-  const state = room.xiangqiState, mine = room.players.some(player => player.socketId === socket?.id)
-  const playing = Boolean(mine && state && !state.winner), variant = state?.variant ?? room.settings?.xiangqiVariant ?? 'OPEN'
+  const state = room.xiangqiState, variant = state?.variant ?? room.settings?.xiangqiVariant ?? 'OPEN'
   const moves = state?.moves ?? []
   const score = room.matchScore?.game === room.game ? room.matchScore : null
   const scorePlayers = score?.players ?? room.players.map(player => ({ ...player, wins: 0 }))
@@ -50,8 +48,7 @@ export function XiangqiSidebar({ room }: { room: ActiveRoom }) {
     </XiangqiPanel>
     <XiangqiPanel className="xq-side-actions">
       <h2 className="sr-only">Thao tác ván đấu</h2>
-      {playing ? <div className="xq-action-pair"><XiangqiButton variant="secondary" busy={action.busy} disabled={!connected} onClick={() => void action.run(() => action.command('xiangqi:draw', { code: room.code }))}><XiangqiIcon name="draw" size={16} />{state?.drawOffer ? state.drawOffer === socket?.id ? 'Hủy đề nghị hòa' : 'Đồng ý hòa' : 'Đề nghị hòa'}</XiangqiButton><XiangqiButton variant="danger" busy={action.busy} disabled={!connected} onClick={() => void action.run(async () => { if (await dialog.confirm('Đầu hàng ván cờ tướng này?')) await action.command('match:resign', { code: room.code }) })}><XiangqiIcon name="resign" size={15} />Đầu hàng</XiangqiButton></div> : <p className="xq-muted">{state?.winner ? 'Ván đấu đã khép lại.' : mine ? 'Sẵn sàng để khai cuộc.' : 'Bạn đang xem kỳ cuộc.'}</p>}
-      {state?.drawOffer && !state.winner && <p className="xq-callout" role="status">{state.drawOffer === socket?.id ? 'Đã gửi đề nghị hòa.' : 'Đối thủ đề nghị hòa.'}</p>}
+      <XiangqiMatchActions room={room} />
       <XiangqiButton variant="quiet" className="xq-report" onClick={() => void action.run(async () => { const reason = await dialog.prompt('Lý do báo cáo phòng:'); if (reason) { await platformApi('/reports', { roomCode: room.code, reason }); setNotice('Đã gửi báo cáo.') } })}><ShieldAlert size={14} />Báo cáo</XiangqiButton>
       {notice && <p role="status" className="xq-muted">{notice}</p>}{action.error && <p role="alert" className="field-error">{action.error}</p>}
     </XiangqiPanel>
@@ -71,9 +68,5 @@ export function XiangqiSidebar({ room }: { room: ActiveRoom }) {
         {room.spectators?.length ? <ul className="xq-people">{room.spectators.map(person => <li key={person.socketId}><Eye size={15} /><span>{person.nickname}</span></li>)}</ul> : <p className="xq-muted">Chưa có khán giả.</p>}
       </section>
     </XiangqiPanel>
-    <details className="xq-panel xq-settings"><summary><XiangqiIcon name="settings" size={16} /><span>Tùy chỉnh kỳ đài</span></summary><div className="xq-settings-body">
-      <p className="xq-muted">Bàn Hoàng Mộc · Màu quân bốc ngẫu nhiên mỗi ván.</p>
-      <div className="xq-action-pair"><XiangqiButton variant="secondary" onClick={flip}><XiangqiIcon name="flip" size={15} />Xoay bàn cờ</XiangqiButton><XiangqiButton variant="secondary" aria-pressed={sound} onClick={toggleSound}>{sound ? <Volume2 size={15} /> : <VolumeX size={15} />}{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</XiangqiButton></div><p className="xq-muted">Bàn cờ luôn hiển thị chính diện.</p>
-    </div></details>
   </aside>
 }

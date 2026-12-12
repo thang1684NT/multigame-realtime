@@ -51,8 +51,8 @@
 .spectator-toolbar button > span { margin-right: var(--space-2); font-weight: 700; }
 .spectator-toolbar button[aria-pressed='true'] { color: var(--text); background: var(--panel-raised); border-color: var(--focus); }
 .room-screen:has(.spectator-toolbar) .room-workspace { height: calc(100dvh - 166px); }
-.room-screen:fullscreen .room-sidebar { display: none; }
-.room-screen:fullscreen .mobile-chat-button { display: none; }
+.room-screen:is(:fullscreen, .is-fullscreen) .room-sidebar { display: none; }
+.room-screen:is(:fullscreen, .is-fullscreen) .mobile-chat-button { display: none; }
 .game-shell .caro-section.has-board-skin .caro-cell { background: var(--chess-square-light); color: var(--obsidian-fill, var(--text)); }
 .game-shell .caro-section.has-board-skin .caro-cell.mark-x { color: var(--skin-accent, var(--accent)); }
 .game-shell .caro-section.has-board-skin .caro-cell.mark-o { color: var(--obsidian-fill, var(--focus)); }

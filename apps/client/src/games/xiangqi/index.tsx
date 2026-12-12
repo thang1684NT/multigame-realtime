@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
 import { legalMoves, typeCode, squareName } from '@multigame/xiangqi-rules'
 import { jieqiLegalMoves } from '@multigame/xiangqi-rules/jieqi'
-import { XIANGQI_PIECE_NAMES, XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { useAppStore } from '../../stores/app.store'
 import { useRoomActions } from '../../features/room/hooks/useRoomActions'
 import { useCountdown } from '../../features/game/hooks/useCountdown'
@@ -12,14 +10,13 @@ import { useXiangqiUi } from './xiangqi-ui.store'
 import { XiangqiPlayerCard } from './components/XiangqiPlayerCard'
 import { XiangqiResult } from './components/XiangqiResult'
 import { XiangqiIcon } from './components/XiangqiUi'
-import { XiangqiPiece } from './XiangqiPiece'
 import { xiangqiImpact, type XiangqiEffectSnapshot, type XiangqiImpact } from './xiangqi-effects'
 
 export default function XiangqiGame() {
   const { room, socket, connected } = useAppStore(), state = room?.xiangqiState
   const action = useRoomActions()
   const [selected, setSelected] = useState(-1), [now, setNow] = useState(Date.now())
-  const { flipped, sound, flip, toggleSound, expanded, setExpanded } = useXiangqiUi()
+  const { flipped, sound, flip, toggleSound } = useXiangqiUi()
   const [impact, setImpact] = useState<XiangqiImpact | null>(null)
   const previousPosition = useRef<XiangqiEffectSnapshot | null>(null)
   const impactTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -98,23 +95,18 @@ export default function XiangqiGame() {
   const ownColor = side ?? 'r', top = ownColor === 'r' ? 'b' : 'r'
   return <section className="xq-stage xq-skin-wood" aria-label="Ván cờ tướng">
     <header className="xq-stage-heading">
-      <span className="xq-eyebrow">{XIANGQI_VARIANTS[state.variant].label}</span>
-      <div className="xq-stage-tools"><span className="xq-turn" role="status">{state.winner ? state.winner === 'DRAW' ? 'Ván hòa' : 'Ván đã kết thúc' : countdown ? `Khai cuộc sau ${countdown}s` : `${state.turn === 'r' ? 'Đỏ' : 'Đen'} đi${state.check ? ' · Chiếu tướng!' : ''}`}</span><button type="button" className="xq-expand" aria-label={expanded ? 'Thu gọn bàn cờ' : 'Mở rộng bàn cờ'} aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}<span>{expanded ? 'Thu gọn' : 'Mở rộng bàn'}</span></button></div>
+      <span className="xq-turn" role="status">{state.winner ? state.winner === 'DRAW' ? 'Ván hòa' : 'Ván đã kết thúc' : countdown ? `Khai cuộc sau ${countdown}s` : `${state.turn === 'r' ? 'Đỏ' : 'Đen'} đi${state.check ? ' · Chiếu tướng!' : ''}`}</span>
     </header>
+    <div className="xq-captures" role="group" aria-label="Quân bị ăn">
     <div className="xq-player-seat xq-seat-opponent"><XiangqiPlayerCard room={room} player={player(top)} color={top} now={now} arena /></div>
+    <div className="xq-player-seat xq-seat-self"><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
+    </div>
     <div className="xq-board-surround">
       <XiangqiBoard board={state.board} side={viewSide} selected={selected} legal={legal}
         last={state.moves.at(-1)} check={state.check} turn={state.turn} ply={state.moves.length}
         onSquare={point} disabled={!playing || !connected || action.busy || state.turn !== side} impact={impact} />
     </div>
-    <div className="xq-player-seat xq-seat-self"><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
     <div className="xq-board-footer"><span>Hoàng Mộc · {state.moves.length} nước</span><div><button type="button" aria-label="Đổi hướng bàn cờ" title="Đổi hướng bàn cờ" onClick={flip}><XiangqiIcon name="flip" size={16} /></button><button type="button" aria-label={sound ? 'Tắt âm thanh cờ tướng' : 'Bật âm thanh cờ tướng'} aria-pressed={sound} onClick={toggleSound}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button></div></div>
-    <div className="xq-captures" role="group" aria-label="Quân bị ăn">
-      {([top, ownColor] as const).map(color => <div key={color} className={`xq-capture-rail ${color === ownColor ? 'xq-capture-self' : 'xq-capture-opponent'}`}><small>{color === 'r' ? 'Đỏ' : 'Đen'} đã ăn <strong>{state.captures.filter(capture => capture.by === color).length}</strong></small>
-        <span>{state.captures.filter(capture => capture.by === color).map((capture, index) => <span key={index}
-          className={`xq-captured xq-${capture.color}`} role="img" aria-label={capture.identity ? `${XIANGQI_PIECE_NAMES[capture.identity]} ${capture.color === 'r' ? 'đỏ' : 'đen'}` : `Quân úp ${capture.color === 'r' ? 'đỏ' : 'đen'}`} title={capture.identity ? XIANGQI_PIECE_NAMES[capture.identity] : 'Quân úp · chỉ người ăn được xem'}>
-          <XiangqiPiece color={capture.color} role={capture.identity} /></span>)}</span></div>)}
-    </div>
     <XiangqiResult key={room.matchId} room={room} />
     {action.error && <p className="field-error xq-stage-error" role="alert">{action.error}</p>}
   </section>

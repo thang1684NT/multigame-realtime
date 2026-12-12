@@ -42,7 +42,7 @@ test('cờ úp reveals moves, keeps captured identities private through reconnec
     await expect(observer.getByLabel('Quân bị ăn', { exact: true }).locator('.xq-concealed')).toHaveCount(1)
     await expect(observer.getByLabel('Quân bị ăn', { exact: true }).locator('.xq-piece-face')).toHaveCount(0)
     await expect(page.locator('.xq-stage')).toHaveClass(/xq-skin-wood/)
-    await page.getByText('Tùy chỉnh kỳ đài', { exact: true }).click()
+    await expect(page.getByText('Tùy chỉnh kỳ đài', { exact: true })).toHaveCount(0)
     await expect(page.locator('.xq-settings-body')).toContainText('Hoàng Mộc')
     await expect(page.getByRole('combobox', { name: 'Bàn cờ', exact: true })).toHaveCount(0)
     await page.getByText('Tùy chỉnh kỳ đài', { exact: true }).click()

@@ -17,6 +17,7 @@
 @import './skin-board.css';
 @import './game-experience.css';
 @import './board-layout.css';
+@import './xiangqi-layout.css';
 
 * {
   box-sizing: border-box;
