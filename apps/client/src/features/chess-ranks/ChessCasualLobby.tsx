@@ -1,11 +1,10 @@
 import { CHESS_POOLS, CHESS_RANKS, chessRank, type ChessCasualClock, type ChessPool } from '@multigame/contracts/chess'
-import { Bot, Plus, ScanLine, Search, Settings2, Swords, UsersRound } from 'lucide-react'
+import { Bot, Plus, ScanLine, Search, UsersRound } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
-import { Field, Input } from '../../components/ui/Field'
+import { Field, Input, Select } from '../../components/ui/Field'
 import { useAppStore } from '../../stores/app.store'
 import { useRoomActions } from '../room/hooks/useRoomActions'
-import { RankBadge } from './RankBadge'
 
 export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: {
   canStart: boolean; busy: boolean
@@ -44,38 +43,30 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
   return <div className="chess-casual-lobby">
     <div className="chess-casual-arena">
       <section className="chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
-        <header className="ranked-card-heading"><h2 id="casual-human-title"><UsersRound size={23} />Đấu với người</h2><span className="ranked-pool-tag">Chơi vui</span></header>
-        <fieldset className="casual-clock-cards">
-          <legend>Thể thức</legend>
-          {(Object.keys(CHESS_POOLS) as ChessPool[]).map(key => <label key={key} className={selectedClock === key ? 'selected' : ''}>
-            <input type="radio" name="casual-clock" value={key} checked={selectedClock === key} onChange={() => set('clock', key)} />
-            <strong>{CHESS_POOLS[key].clock}</strong><span>{CHESS_POOLS[key].label}</span>
-          </label>)}
-          <label className={custom ? 'selected' : ''}><input type="radio" name="casual-clock" value="CUSTOM" checked={custom} onChange={() => set('clock', 'CUSTOM')} /><Settings2 size={22} /><span>Tùy chỉnh</span></label>
-        </fieldset>
-        <div className="casual-clock-settings">
-          {custom && <>
-            <Field id="casual-minutes" label="Phút mỗi bên"><Input id="casual-minutes" type="number" min={0.5} max={60} step={0.5} value={params.get('minutes') ?? '10'} onChange={event => set('minutes', event.target.value)} /></Field>
-            <Field id="casual-increment" label="Cộng giây"><Input id="casual-increment" type="number" min={0} max={60} value={params.get('increment') ?? '0'} onChange={event => set('increment', event.target.value)} /></Field>
-          </>}
+        <header className="ranked-card-heading"><h2 id="casual-human-title"><UsersRound size={20} />Đấu với người</h2><span className="ranked-pool-tag">Chơi vui</span></header>
+        <div className="casual-human-options">
+          <Field id="casual-clock" label="Thể thức"><Select id="casual-clock" value={selectedClock} onChange={event => set('clock', event.target.value)}>
+            {(Object.keys(CHESS_POOLS) as ChessPool[]).map(key => <option key={key} value={key}>{CHESS_POOLS[key].label} · {CHESS_POOLS[key].clock}</option>)}
+            <option value="CUSTOM">Tùy chỉnh</option>
+          </Select></Field>
           <Field id="casual-turn" label="Giây mỗi lượt"><Input id="casual-turn" type="number" min={10} max={300} value={params.get('turn') ?? '60'} onChange={event => set('turn', event.target.value)} /></Field>
         </div>
+        {custom && <div className="casual-clock-settings">
+            <Field id="casual-minutes" label="Phút mỗi bên"><Input id="casual-minutes" type="number" min={0.5} max={60} step={0.5} value={params.get('minutes') ?? '10'} onChange={event => set('minutes', event.target.value)} /></Field>
+            <Field id="casual-increment" label="Cộng giây"><Input id="casual-increment" type="number" min={0} max={60} value={params.get('increment') ?? '0'} onChange={event => set('increment', event.target.value)} /></Field>
+        </div>}
         {!validClock && <p className="field-error" role="alert">Chọn 0,5–60 phút, cộng 0–60 giây và 10–300 giây mỗi lượt.</p>}
-        <Button className="casual-primary-action" disabled={!available} busy={busy} onClick={() => onQueue(clock)}><Search size={18} />Chơi ngay<Swords size={18} /></Button>
-        <div className="casual-room-actions"><Button variant="secondary" disabled={!validClock} onClick={() => onCreate(clock)}><Plus size={17} />Tạo phòng</Button><Button variant="secondary" onClick={onJoin}><ScanLine size={17} />Nhập mã</Button></div>
+        <div className="casual-room-actions"><Button className="casual-primary-action" disabled={!available} busy={busy} onClick={() => onQueue(clock)}><Search size={16} />Chơi ngay</Button><Button variant="secondary" disabled={!validClock} onClick={() => onCreate(clock)}><Plus size={16} />Tạo phòng</Button><Button variant="secondary" onClick={onJoin}><ScanLine size={16} />Nhập mã</Button></div>
       </section>
       <section className={`chess-casual-card chess-casual-bot rank-${rank.key}`} aria-labelledby="casual-bot-title">
-        <header className="ranked-card-heading"><h2 id="casual-bot-title"><Bot size={23} />Đấu với máy</h2><span className="ranked-pool-tag">Không tính Elo</span></header>
-        <div className="casual-bot-preview"><RankBadge rating={botElo} featured /><div><span>Trình độ đối thủ</span><strong>{botElo} Elo</strong><small>{clock.timeSeconds / 60}+{clock.increment} · {clock.turnSeconds}s / lượt</small></div></div>
-        <fieldset className="casual-bot-levels"><legend>Chọn hạng đối thủ</legend>
-          {CHESS_RANKS.map(level => <label key={level.key} className={botKey === level.key ? 'selected' : ''}>
-            <input type="radio" name="casual-bot-level" value={level.key} checked={botKey === level.key} onChange={() => set('bot', level.key)} />
-            <span>{level.label}</span><small>{Math.max(500, level.min)} Elo</small>
-          </label>)}
-          <label className={botKey === 'custom' ? 'selected' : ''}><input type="radio" name="casual-bot-level" value="custom" checked={botKey === 'custom'} onChange={() => set('bot', 'custom')} /><span>Tùy chỉnh</span><Settings2 size={15} /></label>
-        </fieldset>
+        <header className="ranked-card-heading"><h2 id="casual-bot-title"><Bot size={20} />Đấu với máy</h2><span className="ranked-pool-tag">Không tính Elo</span></header>
+        <Field id="casual-bot-level" label="Hạng đối thủ"><Select id="casual-bot-level" value={botKey} onChange={event => set('bot', event.target.value)}>
+          {CHESS_RANKS.map(level => <option key={level.key} value={level.key}>{level.label} · {Math.max(500, level.min)} Elo</option>)}
+          <option value="custom">Tùy chỉnh Elo</option>
+        </Select></Field>
         {botKey === 'custom' && <Field id="casual-bot-elo" label="Elo đối thủ (500–3000)"><Input id="casual-bot-elo" type="number" min={500} max={3000} step={100} value={params.get('elo') ?? '1000'} onChange={event => set('elo', event.target.value)} /></Field>}
         {!validBot && <p className="field-error" role="alert">Elo đối thủ cần nằm trong khoảng 500–3000.</p>}
+        <p className="casual-clock-summary">Đồng hồ chung: {clock.timeSeconds / 60}+{clock.increment} · {clock.turnSeconds}s / lượt</p>
         <Button className="casual-primary-action" disabled={!available || !validBot} busy={action.busy} onClick={practice}><Bot size={18} />Đấu AI</Button>
         {action.error && <p className="field-error" role="alert">{action.error}</p>}
       </section>
