@@ -33,7 +33,7 @@ Hủy, disconnect, đổi phòng và rejoin không được hồi sinh queue cũ
 
 Migration `20261212010000_chess_elo_pools` chỉ thêm bảng/cột, giữ điểm và trận cũ. Production dùng wrapper `npm run db:setup` đọc cấu hình server; không db push/reset cloud. Test dùng SQLite riêng và không kết nối Supabase/Redis cloud. CI cài engine trước test. Chạy `npm test`, `npm run lint`, `npm run build`, `LOCAL_TEST_DATABASE=1 npm run test:e2e`.
 
-Ngày 12/12/2026, theo yêu cầu người dùng, migration đã được triển khai lên Supabase schema `multigame` bằng wrapper `npm run db:setup`. Worktree dùng cấu hình từ `apps/server/.env` được Git ignore. Khi chạy ứng dụng với Supabase, bỏ biến `LOCAL_TEST_DATABASE`/`VITEST` và chạy `npm run dev`; client mặc định cổng 5173, API cổng 3000. Nếu đang chạy phiên dev bằng SQLite, dừng và khởi động lại để nạp cấu hình Supabase.
+Ngày 12/12/2026, theo yêu cầu người dùng, migration đã được triển khai lên Supabase schema `multigame` bằng wrapper `npm run db:setup`. Worktree dùng cấu hình từ `apps/server/.env` được Git ignore. Khi chạy ứng dụng với Supabase, bỏ biến `LOCAL_TEST_DATABASE`/`VITEST` và chạy `npm run dev`; client mặc định cổng 5180, API cổng 3100 (đổi từ 5173/3000 để không trùng dự án khác). Nếu đang chạy phiên dev bằng SQLite, dừng và khởi động lại để nạp cấu hình Supabase.
 
 Đã xác minh sau deploy: 7/7 migration đã áp dụng, checksum của migration mới khớp file SQL; 4 bảng mới và cột `MatchRecord.chessPool` truy vấn được bằng Prisma Client. Số lượng bản ghi Account, Room, MatchRecord, Rating và RatingChange không đổi trước/sau deploy. PostgreSQL kết nối thành công và Redis TLS trả PONG.
 

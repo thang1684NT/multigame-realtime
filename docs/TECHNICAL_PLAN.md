@@ -93,7 +93,7 @@ Mọi endpoint dưới /api:
 | Party | GET /parties/mine; POST /parties, /parties/:code/join, /parties/:code/leave |
 | Notification | GET /notifications, PATCH /notifications/:id |
 | Catalog | GET /catalog |
-| Admin/moderator | /admin/overview, /admin/reports/:id, /admin/ban, /admin/messages/:id/hide |
+| Admin/moderator | /admin/stats, /admin/users (+ /:id/ban, /revoke, /role, /profile, /password), /admin/users-bulk, /admin/reports/:id, /admin/messages/:id/hide (cần lý do), /admin/rooms/:code/kick, /admin/rooms/:code/close, /admin/export/:kind |
 | Admin | /admin/seasons, /admin/catalog, /admin/words; bộ lọc /admin/chat-filter |
 | Health | GET /health |
 

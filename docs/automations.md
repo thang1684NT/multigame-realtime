@@ -81,13 +81,13 @@ Cho phép agent mở trình duyệt thật kiểm tra trực quan luồng ngư�
 
 **Design**
 - **Type:** Project-scope MCP server khai báo tại `.mcp.json` (`npx @playwright/mcp@latest`).
-- **Input / Output:** URL local (`http://127.0.0.1:5173`), thao tác click/fill/snapshot và ảnh chụp màn hình trạng thái cuối.
+- **Input / Output:** URL local (`http://127.0.0.1:5180`), thao tác click/fill/snapshot và ảnh chụp màn hình trạng thái cuối.
 - **Cross-machine note:** Trên Windows không dùng WSL, nếu `npx` không khởi động trực tiếp được thì đổi lệnh sang `cmd /c npx @playwright/mcp@latest`.
 
 **How to run it**
 1. Khởi động `npm run dev` ở một terminal.
 2. Trong Claude Code, kiểm tra `/mcp` thấy `playwright` ở trạng thái Connected, sau đó gửi prompt:
-   > *"Use Playwright MCP to open http://127.0.0.1:5173, create a room, verify it appears in the list, and take a screenshot."*
+   > *"Use Playwright MCP to open http://127.0.0.1:5180, create a room, verify it appears in the list, and take a screenshot."*
 
 **Before vs. after**
 
@@ -97,7 +97,7 @@ Cho phép agent mở trình duyệt thật kiểm tra trực quan luồng ngư�
 
 **Safety**
 - Chỉ dùng gói chính thức `@playwright/mcp@latest`, không lưu bí mật hay token trong `.mcp.json`.
-- Chỉ điều hướng vào `http://127.0.0.1:5173` (môi trường local); không cho agent đọc trang web lạ bên ngoài trong cùng phiên có quyền ghi file để tránh prompt injection.
+- Chỉ điều hướng vào `http://127.0.0.1:5180` (môi trường local); không cho agent đọc trang web lạ bên ngoài trong cùng phiên có quyền ghi file để tránh prompt injection.
 
 ---
 

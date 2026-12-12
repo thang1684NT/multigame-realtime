@@ -201,7 +201,7 @@ describe('admin skins', () => {
     const created = await send('post', '/admin/skins', body)
     expect(created.status).toBe(200)
     const id = created.body.id ?? created.body.skin?.id
-    expect(id).toBeTruthy()
+    expect((await prisma.skinItem.findUniqueOrThrow({ where: { id } })).slug).toBe(slug)
     expect((await send('patch', '/admin/skins/' + id, { price: 200 }, modToken)).status).toBe(403)
     expect((await send('patch', '/admin/skins/' + id, { price: 200 })).status).toBe(200)
     expect((await prisma.skinItem.findUniqueOrThrow({ where: { id } })).price).toBe(200)

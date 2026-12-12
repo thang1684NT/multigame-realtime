@@ -19,7 +19,8 @@ export function roomSummary(r: ActiveRoom) {
       connected: p.connected !== false,
       isBot: Boolean(p.isBot)
     })),
-    spectators: r.spectators?.length ?? 0
+    spectators: r.spectators?.length ?? 0,
+    watchers: (r.spectators ?? []).map((p) => ({ accountId: p.accountId, nickname: p.nickname }))
   }
 }
 export type RoomSummary = ReturnType<typeof roomSummary> & { remote?: boolean }
@@ -44,7 +45,8 @@ const summarySchema = z.array(
         isBot: z.boolean()
       })
     ),
-    spectators: z.number()
+    spectators: z.number(),
+    watchers: z.array(z.object({ accountId: z.string().nullish(), nickname: z.string() })).default([])
   })
 )
 

@@ -1492,3 +1492,14 @@ body:has(.admin-shell) {
   font-size: var(--font-size-h2);
   font-weight: 700;
 }
+.admin-word-chip > label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.admin-word-index {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}

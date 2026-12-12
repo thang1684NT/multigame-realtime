@@ -59,10 +59,18 @@ export class AdminOperationsService {
     const local = this.store?.getRoom(code)
     const known = local ? roomSummary(local) : (await remoteRooms()).find((r) => r.code === code)
     if (!known) throw new PublicError(404, 'NOT_FOUND', 'Phòng không còn hoạt động.')
-    const member = i.accountId ? known.players.find((p) => p.accountId === i.accountId && !p.isBot) : undefined
+    const member = i.accountId
+      ? [...known.players.filter((p) => !p.isBot), ...(known.watchers ?? [])].find((p) => p.accountId === i.accountId)
+      : undefined
     if (type === 'kick' && !member) throw new PublicError(404, 'NOT_FOUND', 'Người chơi không còn trong phòng.')
     if (type === 'kick' && i.accountId === actor.id)
       throw new PublicError(403, 'SELF_ACTION', 'Không thể tự mời mình ra khỏi phòng.')
+    if (type === 'kick' && actor.role !== 'ADMIN') {
+      // Moderators may only remove players, never staff (same rule as banning).
+      const target = await this.db.account.findUnique({ where: { id: i.accountId! }, select: { role: true } })
+      if (target && target.role !== 'PLAYER')
+        throw new PublicError(403, 'PROTECTED_ROLE', 'Điều hành viên chỉ được mời người chơi ra khỏi phòng.')
+    }
     await this.db.auditLog.create({
       data: {
         actorId: actor.id,

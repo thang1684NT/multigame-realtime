@@ -136,13 +136,18 @@ export function WordSetEditor({
             <ul className="admin-word-list" aria-label="Danh sách từ">
               {visible.map(({ word, index }) => (
                 <li className="admin-word-chip" key={index}>
-                  <input
-                    aria-label={'Sửa từ ' + word}
-                    aria-invalid={duplicates.has(index) || word.trim().length < 2}
-                    value={word}
-                    maxLength={60}
-                    onChange={(e) => update(current.map((w, i) => (i === index ? e.target.value : w)))}
-                  />
+                  <label>
+                    <span className="admin-word-index" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <input
+                      aria-label={'Sửa từ ' + word}
+                      aria-invalid={duplicates.has(index) || word.trim().length < 2}
+                      value={word}
+                      maxLength={60}
+                      onChange={(e) => update(current.map((w, i) => (i === index ? e.target.value : w)))}
+                    />
+                  </label>
                   <button
                     type="button"
                     className="icon-button"

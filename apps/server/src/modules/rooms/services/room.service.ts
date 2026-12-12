@@ -28,6 +28,8 @@ export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
   matchmakingManaged?: boolean
+  /** Accounts an admin removed from this room; they cannot rejoin it (server-only, never serialized). */
+  kickedAccountIds?: string[]
   ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
   matchScore?: MatchScore
   id?: string
@@ -216,6 +218,7 @@ export class LobbyStore {
     code: string
     password?: string
     spectator?: boolean
+    accountId?: string
   }):
     | { ok: true; room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
     | { ok: false; error: string } {
@@ -230,6 +233,8 @@ export class LobbyStore {
 
     if (this.socketToRoom.get(input.socketId) === normalizedCode)
       return { ok: true, room, leftPrevious: null }
+    if (input.accountId && room.kickedAccountIds?.includes(input.accountId))
+      return { ok: false, error: 'Bạn đã bị quản trị viên mời ra khỏi phòng này.' }
     if (room.settings?.locked) return { ok: false, error: 'Phòng đang bị khóa.' }
     if (room.passwordHash && !verifyRoomPassword(input.password ?? '', room.passwordHash))
       return { ok: false, error: 'Mật khẩu phòng không đúng.' }

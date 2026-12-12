@@ -9,12 +9,21 @@ export const exportKind = z.enum(['users', 'audit', 'wallet'])
 export type ExportKind = z.infer<typeof exportKind>
 export const EXPORT_MAX_ROWS = 10_000
 const PAGE = 100
+const text = z.string().max(100)
+/** Filters each export accepts: the same ones its list page sends. Unknown keys are rejected (400). */
+const exportFilters = {
+  users: z.strictObject({ q: text, role: text, kind: text, status: text, sort: text, direction: text }).partial(),
+  audit: z.strictObject({ q: text, action: text, targetId: text, actorId: text, from: text, to: text }).partial(),
+  wallet: z.strictObject({ accountId: text, kind: text, q: text }).partial()
+}
 
 /**
  * One CSV cell. Values that a spreadsheet would evaluate as a formula (= + - @, tab, CR) are prefixed
  * with an apostrophe (CSV/formula injection), then the cell is always quoted with quotes doubled.
  */
 export function csvCell(value: unknown): string {
+  // Real numbers (e.g. a negative wallet amount) stay numeric so spreadsheet sums keep working.
+  if (typeof value === 'number' && Number.isFinite(value)) return '"' + String(value) + '"'
   let text =
     value == null ? '' : value instanceof Date ? value.toISOString() : typeof value === 'object' ? JSON.stringify(value) : String(value)
   if (/^[=+\-@\t\r]/.test(text)) text = "'" + text
@@ -71,7 +80,9 @@ export async function streamExport(
 ) {
   const users = new AdminManagementService(db),
     wallet = new AdminWalletService(db)
-  const filters = Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'page' && key !== 'pageSize'))
+  const filters: Record<string, string | undefined> = exportFilters[kind].parse(
+    Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'page' && key !== 'pageSize'))
+  )
   const load = (page: number): Promise<{ items: Row[]; pageCount: number }> => {
     const q = { ...filters, page, pageSize: PAGE }
     if (kind === 'users') return users.users(actor, q) as Promise<{ items: Row[]; pageCount: number }>

@@ -112,6 +112,8 @@ export async function installPlatform(
     if (command.type === 'room:kick') {
       const targets = members.filter((m) => m.accountId === command.accountId)
       if (!targets.length) return
+      // Remember the kick so the account cannot rejoin this room with the same code (bounded).
+      room.kickedAccountIds = [...(room.kickedAccountIds ?? []).filter((id) => id !== command.accountId), command.accountId].slice(-100)
       if (targets.some((t) => room.players.includes(t))) await abortMatch('ADMIN_KICK')
       for (const t of targets) evict(t.socketId, { reason: command.reason, byAdmin: true })
       const remaining = store.getRoom(command.code)
@@ -123,6 +125,8 @@ export async function installPlatform(
       await abortMatch('ADMIN_CLOSED')
       for (const m of members) evict(m.socketId, { reason: command.reason, closed: true })
     }
+    // Lobbies must stop listing a room that an admin action removed.
+    if (!store.getRoom(command.code)) io.emit('lobby:rooms', store.listPublicRooms())
     await capture()
   }
   const offAdminBus = adminBus.on(applyAdminCommand)

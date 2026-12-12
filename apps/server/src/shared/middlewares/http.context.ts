@@ -58,6 +58,8 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
           response.status(403).json({ error: 'Không có quyền quản trị.' })
           return
         }
+        // Admin responses (user data, a one-time generated password) must never be cached.
+        if (admin) response.setHeader('Cache-Control', 'no-store')
         if (admin && request.method !== 'GET' && session && !(await consumeAdminWrite(session.account.id))) {
           response.setHeader('Retry-After', '60')
           response.status(429).json({

@@ -5,6 +5,8 @@ import { z } from 'zod'
 import { PublicError } from '../../../shared/errors/public.error.js'
 import { errorSummary, logger } from '../../../infrastructure/logger/logger.js'
 import { adminBus } from '../../../infrastructure/messaging/admin.bus.js'
+import { consumeAdminWrite } from '../../../infrastructure/cache/admin-write-limiter.js'
+import { remoteRooms } from './admin-rooms.js'
 import { serialTransaction } from '../../../shared/database/transaction.js'
 import { isOnline, onlineAccountIds } from '../../../infrastructure/cache/presence.cache.js'
 import { requireAdmin, searchText } from '../../cosmetics/cosmetics.service.js'
@@ -350,15 +352,23 @@ export class AdminManagementService {
       .refine((v) => v.action !== 'ban' || v.days !== undefined, { message: 'Chọn thời hạn khóa.', path: ['days'] })
       .parse(body)
     if (i.action === 'revoke') requireAdmin(actor)
+    const ids = [...new Set(i.ids)]
+    // Each account counts against the admin write budget; the request itself already used one token.
+    for (let n = 1; n < ids.length; n++)
+      if (!(await consumeAdminWrite(actor.id)))
+        throw new PublicError(429, 'ADMIN_RATE_LIMIT', 'Vượt giới hạn thao tác quản trị mỗi phút. Hãy chọn ít người hơn hoặc chờ một phút.')
     const results: Array<{ id: string; ok: boolean; code?: string; error?: string }> = []
-    for (const id of [...new Set(i.ids)]) {
+    for (const id of ids) {
       try {
         if (i.action === 'revoke') await this.mutate(actor, id, 'revoke', { reason: i.reason })
         else await this.mutate(actor, id, 'ban', { days: i.action === 'ban' ? i.days : 0, reason: i.reason })
         results.push({ id, ok: true })
       } catch (error) {
-        if (!(error instanceof PublicError)) throw error
-        results.push({ id, ok: false, code: error.code, error: error.message })
+        if (error instanceof PublicError) results.push({ id, ok: false, code: error.code, error: error.message })
+        else {
+          logger.error('Bulk admin action failed: ' + errorSummary(error))
+          results.push({ id, ok: false, code: 'INTERNAL', error: 'Không xử lý được tài khoản này, hãy thử lại.' })
+        }
       }
     }
     return { results, succeeded: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length }
@@ -555,7 +565,8 @@ export class AdminManagementService {
         guests: counters?.guests ?? null,
         banned: counters?.banned ?? null,
         online: this.store ? onlineAccountIds().length : null,
-        rooms: this.store ? this.store.allRooms().length : null,
+        // Same scope as /admin/rooms: this process plus rooms other processes published to Redis.
+      rooms: this.store ? this.store.allRooms().length + (await remoteRooms().catch(() => [])).length : null,
         openReports: counters?.openReports ?? null,
         skins: counters?.skins ?? null
       },

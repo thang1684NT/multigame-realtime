@@ -34,8 +34,15 @@ export class AdminBus {
     this.channel = runtimeKey('admin-commands')
     const subscriber = redis.duplicate()
     subscriber.on('error', () => logger.error('Admin bus subscriber error (credentials redacted).'))
-    await subscriber.connect()
-    await subscriber.subscribe(this.channel, (raw) => void this.receive(raw))
+    try {
+      await subscriber.connect()
+      await subscriber.subscribe(this.channel, (raw) => void this.receive(raw))
+    } catch (error) {
+      // Stay in-process only: the server must still start and admin actions still apply locally.
+      logger.error('Admin bus could not subscribe, using local delivery: ' + errorSummary(error))
+      if (subscriber.isOpen) subscriber.destroy()
+      return
+    }
     this.publisher = redis
     this.subscriber = subscriber
   }
@@ -56,7 +63,11 @@ export class AdminBus {
     const valid = adminCommand.parse(command)
     if (this.publisher && this.subscriber) {
       try {
-        await this.publisher.publish(this.channel, JSON.stringify(valid))
+        const receivers = await this.publisher.publish(this.channel, JSON.stringify(valid))
+        // Our own subscriber is one of the receivers when it is connected. If it is reconnecting (or nobody
+        // received the message) apply locally too; handlers are idempotent, so a double delivery is harmless.
+        if (receivers > 0 && this.subscriber.isReady) return
+        await this.deliver(valid)
         return
       } catch (error) {
         logger.error('Admin bus publish failed, applying locally: ' + errorSummary(error))

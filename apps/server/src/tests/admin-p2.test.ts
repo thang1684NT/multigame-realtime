@@ -2,7 +2,7 @@ import request from 'supertest'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { io as connect, type Socket } from 'socket.io-client'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { compare } from 'bcryptjs'
 import { prisma } from '../config/database.config.js'
 import { createRealtimeServer } from '../realtime/socket.server.js'
@@ -84,7 +84,22 @@ describe('ADM-09 admin room moderation', () => {
     expect(room.messages.at(-1)?.text).toContain('Quản trị viên đã mời')
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'ROOM_KICK', actorId: mod.id, targetId: guest.id } })
     expect(log.details).toMatchObject({ code, reason: 'Ngôn từ không phù hợp' })
+    const rejoin = await ack(guest.socket, 'room:join', { code, nickname: 'x' })
+    expect(rejoin.ok).toBe(false)
+    expect(rejoin.error).toContain('quản trị viên')
     await ack(host.socket, 'room:leave', { code })
+  })
+
+  it('does not let a moderator kick staff, but lets an admin do it', async () => {
+    const created = await ack(host.socket, 'room:create', { name: 'P2 staff', game: 'CARO', visibility: 'PRIVATE', nickname: 'x' })
+    const code = created.room.code as string
+    expect((await ack(admin.socket, 'room:join', { code, nickname: 'x' })).ok).toBe(true)
+    const denied = await as(mod).post(`/admin/rooms/${code}/kick`, { accountId: admin.id, reason: 'QA staff kick' })
+    expect(denied.status).toBe(403)
+    expect(server.store.getRoom(code)!.players.some((p) => p.accountId === admin.id)).toBe(true)
+    expect(await prisma.auditLog.count({ where: { action: 'ROOM_KICK', targetId: admin.id } })).toBe(0)
+    expect((await as(admin).post(`/admin/rooms/${code}/kick`, { accountId: host.id, reason: 'QA admin kick' })).status).toBe(200)
+    await ack(admin.socket, 'room:leave', { code })
   })
 
   it('closes a room for everyone with a reason (ADMIN) and the room disappears from the admin list', async () => {
@@ -152,6 +167,7 @@ describe('ADM-15 password reset, bulk actions, export and activity', () => {
     expect((await as(mod).get('/admin/export/users')).status).toBe(403)
     expect((await as(admin).get('/admin/export/secrets')).status).toBe(404)
     expect((await as(admin).get('/admin/export/users?role=ROOT')).status).toBe(400)
+    expect((await as(admin).get('/admin/export/users?unknown=1')).status).toBe(400)
     const res = await as(admin).get('/admin/export/users?q=' + guest.username)
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toContain('text/csv')
@@ -176,6 +192,8 @@ describe('ADM-15 password reset, bulk actions, export and activity', () => {
     expect(csvCell('@SUM(A1)')).toBe(`"'@SUM(A1)"`)
     expect(csvCell('a "quoted" value')).toBe('"a ""quoted"" value"')
     expect(csvCell(null)).toBe('""')
+    expect(csvCell(-50)).toBe('"-50"')
+    expect(csvCell('-50')).toBe(`"'-50"`)
   })
 
   it('counts players active in the last 1/7/30 days from match participation only', async () => {
@@ -198,18 +216,47 @@ describe('ADM-15 password reset, bulk actions, export and activity', () => {
   })
 })
 
+// One extra moderator with no earlier writes, shared by the rate-limit tests (registration is rate limited per IP).
+let limiterUser: User | undefined
+async function freshModerator() {
+  if (limiterUser) return limiterUser
+  const username = 'p2rl' + randomUUID().replaceAll('-', '').slice(0, 12)
+  const reg = await request(server.app)
+    .post('/api/auth/register')
+    .send({ username, email: username + '@example.test', displayName: 'P2 limiter', password: 'Test-password-long-42' })
+  expect(reg.status).toBe(200)
+  limiterUser = { id: reg.body.id, cookie: reg.headers['set-cookie'][0].split(';')[0], username, socket: guest.socket }
+  users.push(limiterUser)
+  await prisma.account.update({ where: { id: limiterUser.id }, data: { role: 'MODERATOR' } })
+  return limiterUser
+}
+/** Pins Date.now() inside a distinct future minute window so budgets never straddle a boundary or collide. */
+const pinWindow = (minutesAhead: number) =>
+  vi.spyOn(Date, 'now').mockReturnValue((Math.floor(Date.now() / 60_000) + minutesAhead) * 60_000 + 1_000)
+
 describe('admin write rate limit', () => {
-  it('returns 429 after the per-account budget and does not limit other admins or reads', async () => {
-    // A moderator with no earlier writes, so the budget is not shared with other tests in this minute.
-    const username = 'p2rl' + randomUUID().replaceAll('-', '').slice(0, 12)
-    const reg = await request(server.app)
-      .post('/api/auth/register')
-      .send({ username, email: username + '@example.test', displayName: 'P2 limiter', password: 'Test-password-long-42' })
-    const limiter: User = { id: reg.body.id, cookie: reg.headers['set-cookie'][0].split(';')[0], username, socket: guest.socket }
-    users.push(limiter)
-    await prisma.account.update({ where: { id: limiter.id }, data: { role: 'MODERATOR' } })
+  it('charges a bulk request one write per account, so bulk cannot bypass the limit', async () => {
+    const bulkMod = await freshModerator()
     const previous = process.env.ADMIN_WRITE_LIMIT_PER_MINUTE
     process.env.ADMIN_WRITE_LIMIT_PER_MINUTE = '3'
+    const clock = pinWindow(10)
+    try {
+      const ids = [host.id, guest.id, randomUUID(), randomUUID()]
+      const res = await as(bulkMod).post('/admin/users-bulk', { action: 'unban', ids, reason: 'QA bulk limit' })
+      expect(res.status).toBe(429)
+      expect(await prisma.auditLog.count({ where: { actorId: bulkMod.id } })).toBe(0)
+    } finally {
+      clock.mockRestore()
+      if (previous === undefined) delete process.env.ADMIN_WRITE_LIMIT_PER_MINUTE
+      else process.env.ADMIN_WRITE_LIMIT_PER_MINUTE = previous
+    }
+  })
+
+  it('returns 429 after the per-account budget and does not limit other admins or reads', async () => {
+    const limiter = await freshModerator()
+    const previous = process.env.ADMIN_WRITE_LIMIT_PER_MINUTE
+    process.env.ADMIN_WRITE_LIMIT_PER_MINUTE = '3'
+    const clock = pinWindow(20)
     try {
       for (let i = 0; i < 3; i++)
         expect((await as(limiter).post(`/admin/users/${host.id}/ban`, { days: 0, reason: 'QA limit ' + i })).status).toBe(200)
@@ -218,7 +265,10 @@ describe('admin write rate limit', () => {
       expect(limited.body.code).toBe('ADMIN_RATE_LIMIT')
       expect(limited.headers['retry-after']).toBe('60')
       expect((await as(limiter).get('/admin/users')).status).toBe(200)
+      // Another admin account has its own budget.
+      expect((await as(admin).post(`/admin/users/${host.id}/ban`, { days: 0, reason: 'QA other admin' })).status).toBe(200)
     } finally {
+      clock.mockRestore()
       if (previous === undefined) delete process.env.ADMIN_WRITE_LIMIT_PER_MINUTE
       else process.env.ADMIN_WRITE_LIMIT_PER_MINUTE = previous
     }

@@ -23,7 +23,7 @@ Yêu cầu: xây dựng khu vực quản trị có sidebar, dashboard thống k�
 ## 1. Hiện trạng đã kiểm tra
 
 - `apps/client/src/features/admin/components/AdminPage.tsx` đang nằm trong layout của người chơi, dùng một trang với các tab Báo cáo, Nhật ký, Game & bộ từ, Mùa giải.
-- `/api/admin/overview` trả tổng số account, tổng số trận, tối đa 100 báo cáo, 100 dòng audit và cấu hình. Tổng account hiện bao gồm tài khoản khách. Chưa có bộ lọc thời gian, chuỗi số liệu biểu đồ hoặc danh sách người dùng có phân trang.
+- (Đã thay bằng `/api/admin/stats` chia theo từng phần; `/api/admin/overview` và `/api/admin/ban` đã bị xóa.) Trước đây `/api/admin/overview` trả tổng số account, tổng số trận, tối đa 100 báo cáo, 100 dòng audit và cấu hình. Tổng account hiện bao gồm tài khoản khách. Chưa có bộ lọc thời gian, chuỗi số liệu biểu đồ hoặc danh sách người dùng có phân trang.
 - Backend đã có xử lý báo cáo, ẩn tin, khóa/mở khóa PLAYER, tạo mùa giải, bật/tắt game, quản lý bộ từ và từ cấm. Có phân quyền ADMIN/MODERATOR và audit cho một số thao tác; cần rà soát đủ từng endpoint.
 - Chưa có API danh sách/chi tiết người dùng, quản lý vai trò trên giao diện, dashboard hoạt động hoặc danh sách phòng/trận dành cho quản trị.
 - Admin từ `.env` đã hoạt động: cấu hình được đồng bộ khi khởi động, mật khẩu băm bằng bcrypt, đổi mật khẩu thu hồi phiên cũ. Giao diện quản lý người dùng phải thể hiện rõ tài khoản được quản lý bằng cấu hình máy chủ.
