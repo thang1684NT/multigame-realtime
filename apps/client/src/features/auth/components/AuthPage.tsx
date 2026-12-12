@@ -36,7 +36,8 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
             authService.apply(account)
             toast(register ? 'Tài khoản đã sẵn sàng!' : 'Đăng nhập thành công.')
             const next = params.get('next')
-            navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/')
+            const admin = ['ADMIN', 'MODERATOR'].includes(account.role ?? '')
+            navigate(admin ? next?.startsWith('/admin/') ? next : '/admin/dashboard' : next?.startsWith('/') && !next.startsWith('//') ? next : '/')
           })
         }}
       >

@@ -15,6 +15,7 @@ import { platformApi, type Player } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
 import { authService } from '../../auth/services/auth.service'
+import { readImageFile } from '../../../utils/media'
 type Me = Player & { achievements?: Array<{ key: string }> }
 const achievementLabels: Record<string, string> = {
   FIRST_MATCH: 'Trận đầu tiên',
@@ -136,7 +137,6 @@ export default function ProfilePage() {
                     '/me',
                     {
                       displayName: data.get('displayName'),
-                      avatarUrl: data.get('avatarUrl') || ''
                     },
                     'PATCH'
                   )
@@ -162,15 +162,24 @@ export default function ProfilePage() {
               </Field>
               <Field
                 id="profile-avatar"
-                label="Ảnh đại diện HTTPS"
-                hint="Dán đường dẫn ảnh của bạn."
+                label="Ảnh đại diện"
+                hint="Chọn ảnh PNG, JPG hoặc WebP, tối đa 2 MB."
               >
                 <Input
                   id="profile-avatar"
-                  name="avatarUrl"
-                  type="url"
-                  defaultValue={account.avatarUrl ?? ''}
-                  placeholder="https://…"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy}
+                  onChange={event => {
+                    const file = event.target.files?.[0]
+                    if (file) void run(async () => {
+                      const data = await readImageFile(file, 2)
+                      await platformApi('/me/avatar', { data })
+                      await me.refetch()
+                      toast('Đã cập nhật ảnh đại diện.')
+                    })
+                    event.target.value = ''
+                  }}
                 />
               </Field>
               <Button busy={busy}>

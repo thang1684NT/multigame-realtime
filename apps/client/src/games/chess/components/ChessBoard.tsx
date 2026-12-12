@@ -6,9 +6,13 @@ import { Modal } from '../../../components/ui/Modal'
 import { lobbyClient } from '../../../lib/socket'
 import { useChessPosition } from '../hooks/useChessPosition'
 import { useChessUiStore } from '../store/chess-ui.store'
-import { playGameSound, playTurnSound } from '../../shared/hooks/turn-sound'
+import { playTurnSound } from '../../shared/hooks/turn-sound'
 import { ChessPiece, PIECE_NAMES } from './ChessPiece'
 import { useCountdown } from '../../../features/game/hooks/useCountdown'
+import { useBoardCosmetics } from '../../../features/cosmetics/hooks/useCosmetics'
+import { BoardTexture } from '../../../features/cosmetics/components/BoardTexture'
+import { useChessEffects } from '../../../features/cosmetics/runtime/useChessEffects'
+import { CaptureEffect, ChessAnnouncements, FinishEffect } from '../../../features/cosmetics/runtime/ChessEffects'
 
 export default function ChessBoard({
   socket,
@@ -24,7 +28,6 @@ export default function ChessBoard({
 }) {
   const [selected, setSelected] = useState(''),
     [promotionMove, setPromotionMove] = useState<{ from: string; to: string } | null>(null)
-  const [event, setEvent] = useState<{ text: string; capture?: string; key: string } | null>(null)
   const { busy, setBusy, setError } = useChessUiStore()
   const {
     cells,
@@ -33,8 +36,9 @@ export default function ChessBoard({
     legal
   } = useChessPosition(state, selected)
   const countdown = useCountdown(state.startsAt)
-  const previousPgn = useRef(state.pgn),
-    pending = useRef<{ signature: string; id: string } | null>(null),
+  const cosmetics = useBoardCosmetics()
+  const effects = useChessEffects(state, lastMove, cells, cosmetics.effects.duration)
+  const pending = useRef<{ signature: string; id: string } | null>(null),
     mounted = useRef(true)
   const side =
     state.players.w.socketId === currentSocketId
@@ -57,27 +61,6 @@ export default function ChessBoard({
   useEffect(() => {
     if (side === state.turn && !state.winner && !countdown) playTurnSound()
   }, [side, state.turn, state.winner, countdown])
-  useEffect(() => {
-    if (previousPgn.current === state.pgn) return
-    previousPgn.current = state.pgn
-    if (!lastMove) {
-      setEvent(null)
-      return
-    }
-    const text = state.check
-      ? 'CHIẾU TƯỚNG!'
-      : lastMove.captured
-        ? 'ĂN ' + PIECE_NAMES[lastMove.captured].toLocaleUpperCase('vi') + '!'
-        : ''
-    if (!text) {
-      setEvent(null)
-      return
-    }
-    setEvent({ text, capture: lastMove.captured, key: state.pgn })
-    if (lastMove.captured) playGameSound('capture')
-    const timer = window.setTimeout(() => setEvent(null), 1300)
-    return () => clearTimeout(timer)
-  }, [state.pgn, state.check, lastMove])
   async function move(from: string, to: string, promotion = 'q') {
     if (!socket || busy) return
     const signature = JSON.stringify({ code, from, to, promotion, ply: state.moves.length })
@@ -122,7 +105,7 @@ export default function ChessBoard({
     void move(selected, square)
   }
   return (
-    <section className="panel chess-section chess-modern" aria-label="Ván cờ vua">
+    <section className={`panel chess-section chess-modern ${cosmetics.className}`} style={cosmetics.style} aria-label="Ván cờ vua">
       <div className="sr-only" role="status">
         {state.winner
           ? state.winner === 'DRAW'
@@ -131,11 +114,12 @@ export default function ChessBoard({
           : 'Lượt ' + state.players[state.turn].nickname + (state.check ? ' · Chiếu tướng' : '')}
       </div>
       <div className="chess-board-surround">
+        <ChessAnnouncements check={state.check && !state.winner} capture={effects.capture} effects={cosmetics.effects} />
         <div className="chess-grid" role="grid" aria-label="Bàn cờ vua 8 nhân 8">
-          {indices.map((index) => {
+          {indices.map((index, displayIndex) => {
             const square = 'abcdefgh'[index % 8] + (8 - Math.floor(index / 8)),
               piece = cells[index],
-              captured = event?.capture && lastMove?.to === square
+              captured = effects.capture?.square === square ? effects.capture : null
             return (
               <button
                 key={square}
@@ -146,6 +130,7 @@ export default function ChessBoard({
                 disabled={!socket || !side || Boolean(state.winner) || busy || state.turn !== side || countdown > 0}
                 onClick={() => cell(index)}
               >
+                <BoardTexture index={displayIndex} />
                 {piece && (
                   <span
                     className={`piece-holder ${lastMove?.to === square ? 'piece-arrived' : ''}`}
@@ -155,32 +140,14 @@ export default function ChessBoard({
                   </span>
                 )}
                 {captured && (
-                  <span className="capture-burst" key={event.key}>
-                    <ChessPiece
-                      piece={
-                        lastMove!.color === 'w' ? event.capture! : event.capture!.toUpperCase()
-                      }
-                    />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
+                  <CaptureEffect event={captured} effects={cosmetics.effects} />
                 )}
               </button>
             )
           })}
         </div>
+        <FinishEffect event={effects.finish} effects={cosmetics.effects} flipped={side === 'b'} />
       </div>
-      {event && (
-        <div
-          className={`chess-event-announcement ${state.check ? 'check-event' : 'capture-event'}`}
-          role="status"
-          key={event.key}
-        >
-          {event.text}
-        </div>
-      )}
       <Modal
         open={Boolean(promotionMove) && !state.winner}
         title="Phong cấp cho tốt"

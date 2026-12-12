@@ -5,6 +5,7 @@ import { prisma as defaultPrisma } from './config/database.config.js'
 import { createRoomsRouter } from './modules/rooms/room.module.js'
 import type { LobbyStore } from './modules/rooms/services/room.service.js'
 import { createPlatformRouter } from './shared/middlewares/platform.routes.js'
+import { mediaDeliveryUrl } from './modules/media/media.service.js'
 
 const securityHeaders: RequestHandler = (_request, response, next) => {
   response.setHeader('X-Content-Type-Options', 'nosniff')
@@ -40,7 +41,14 @@ export function createApp(prismaClient: PrismaClient = defaultPrisma, store?: Lo
   const instance = express()
   instance.disable('x-powered-by')
   instance.use(securityHeaders)
+  instance.use('/api/admin/skin-assets', express.json({ limit: '6mb' }))
+  instance.use('/api/me/avatar', express.json({ limit: '3mb' }))
   instance.use(express.json({ limit: '16kb' }))
+  instance.get('/api/media/{*path}', (request, response) => {
+    const path = Array.isArray(request.params.path) ? request.params.path.join('/') : request.params.path
+    try { response.set('Cache-Control', 'public, max-age=3600').redirect(mediaDeliveryUrl(path ?? '')) }
+    catch { response.status(404).json({ error: 'Không tìm thấy ảnh.' }) }
+  })
   instance.use('/api', createPlatformRouter(prismaClient, store))
   instance.use('/api/rooms', createRoomsRouter(prismaClient))
   instance.use((_request, response) => {

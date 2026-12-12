@@ -5,6 +5,7 @@ import {
   LogIn,
   Settings2,
   ShieldCheck,
+  ShoppingBag,
   UserRound
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -86,6 +87,7 @@ export function AccountMenu() {
             </div>
           </div>
           <nav aria-label="Tài khoản">
+            <Link to="/shop"><ShoppingBag size={18} /><span>Cửa hàng skin</span></Link>
             <Link to={account?.isGuest ? '/login' : '/profile'}>
               {account?.isGuest ? <LogIn size={18} /> : <UserRound size={18} />}
               <span>{account?.isGuest ? 'Đăng nhập / Đăng ký' : 'Hồ sơ của bạn'}</span>

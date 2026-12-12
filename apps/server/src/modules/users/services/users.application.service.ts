@@ -17,6 +17,8 @@ export function createUsersService(context: ApplicationContext, repository: User
     })) satisfies ServiceOperation,
     patchMe: (async (req, _res, ctx) => {
       const input = profile.parse(req.body)
+      if (input.avatarUrl?.startsWith('https://') && input.avatarUrl !== ctx.account.avatarUrl)
+        throw new z.ZodError([{ code: 'custom', path: ['avatarUrl'], message: 'Vui lòng tải ảnh lên từ thiết bị.' }])
       const previous = (
         ctx.account.settings && typeof ctx.account.settings === 'object' ? ctx.account.settings : {}
       ) as Record<string, Prisma.JsonValue>
@@ -42,7 +44,7 @@ export function createUsersService(context: ApplicationContext, repository: User
       return publicAccount(
         await repository.account_update({
           where: { id: ctx.account.id },
-          data: { ...input, settings, avatarUrl: input.avatarUrl || null }
+          data: { ...input, settings, ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl || null } : {}) }
         })
       )
     }) satisfies ServiceOperation,

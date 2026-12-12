@@ -10,3 +10,4 @@ export function markOffline(accountId: string, socketId: string) {
   if (!sockets?.size) connections.delete(accountId)
 }
 export const isOnline = (accountId: string) => Boolean(connections.get(accountId)?.size)
+export const onlineAccountIds = () => [...connections.keys()]

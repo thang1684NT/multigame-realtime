@@ -29,7 +29,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
     }
     if (request.method === 'OPTIONS') {
       response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-      response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE')
+      response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE')
       response.sendStatus(204)
       return
     }
