@@ -6,10 +6,10 @@ import { Field, Input, Select } from '../../../components/ui/Field'
 import { GAME_META } from '../../../constants/games'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { toast } from '../../../stores/feedback.store'
-import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
 import { useRoomActions } from '../hooks/useRoomActions'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
+    [selectedGame, setSelectedGame] = useState(room.game),
     [passwordMode, setPasswordMode] = useState('KEEP'),
     action = useRoomActions()
   const catalog = useApiQuery<{ wordSets: Array<{ key: string; count: number }> }>(
@@ -99,7 +99,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             event.preventDefault()
             const data = new FormData(event.currentTarget)
             const settings: Partial<Settings> = {
-              mode: data.get('mode') as Settings['mode'],
+              mode: selectedGame === 'PICTIONARY' ? data.get('mode') as Settings['mode'] : 'CASUAL',
               turnSeconds: Number(data.get('turnSeconds')),
               timeSeconds: Number(data.get('seconds')),
               increment: Number(data.get('increment')),
@@ -109,8 +109,6 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               wordSetKey: String(data.get('words') ?? '') || undefined,
               roundSeconds: Number(data.get('roundSeconds') ?? 80)
             }
-            if (data.get('game') === 'CHESS' && settings.mode === 'RANKED')
-              settings.chessPool = String(data.get('chessPool') ?? 'BLITZ') as ChessPool
             void action.run(async () => {
               await action.command('room:configure', {
                 code: room.code,
@@ -123,7 +121,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
         >
           <fieldset disabled={active || action.busy || room.matchmakingManaged}>
             <Field id="settings-game" label="Trò chơi">
-              <Select id="settings-game" name="game" defaultValue={room.game}>
+              <Select id="settings-game" name="game" value={selectedGame} onChange={event => setSelectedGame(event.target.value as typeof room.game)}>
                 {Object.entries(GAME_META).map(([key, meta]) => (
                   <option value={key} key={key}>
                     {meta.name}
@@ -131,20 +129,16 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 ))}
               </Select>
             </Field>
-            {room.game === 'CHESS' && <Field id="settings-chess-pool" label="Thể thức xếp hạng cờ vua">
-              <Select id="settings-chess-pool" name="chessPool" defaultValue={room.settings?.chessPool ?? 'BLITZ'}>
-                {Object.entries(CHESS_POOLS).map(([key, preset]) => <option value={key} key={key}>{preset.label} {preset.clock}</option>)}
-              </Select>
-            </Field>}
             <div className="form-grid">
               <Field id="settings-mode" label="Chế độ">
                 <Select
                   id="settings-mode"
+                  key={selectedGame}
                   name="mode"
-                  defaultValue={room.settings?.mode ?? 'CASUAL'}
+                  defaultValue={selectedGame === 'PICTIONARY' ? room.settings?.mode ?? 'CASUAL' : 'CASUAL'}
                 >
                   <option value="CASUAL">Chơi vui</option>
-                  <option value="RANKED">Xếp hạng</option>
+                  {selectedGame === 'PICTIONARY' && <option value="RANKED">Xếp hạng</option>}
                 </Select>
               </Field>
               <Field id="settings-time" label="Đồng hồ">

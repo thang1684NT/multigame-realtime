@@ -17,6 +17,7 @@ import { useRoomActions } from '../room/hooks/useRoomActions'
 import { useTabsInHeader } from './context'
 import { HubTabs, hubModeFrom } from './components/HubTabs'
 import { PartyCard } from './components/PartyCard'
+import { enterRoom } from '../../lib/game-navigation'
 
 export default function GameHubPage() {
   const [pool, setPool] = useState<ChessPool>('BLITZ')
@@ -73,8 +74,11 @@ export default function GameHubPage() {
         ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}),
         ...(withParty && party ? { partyCode: party.code } : {})
       })
-      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now(), ...(game === 'CHESS' ? { pool } : {}) })
-      else if (result.code) navigate('/rooms/' + result.code)
+      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now(), ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}) })
+      else if (result.code) {
+        const matched = useAppStore.getState().room
+        if (matched?.code === result.code) enterRoom(navigate, matched)
+      }
     })
   }
 
@@ -151,7 +155,7 @@ export default function GameHubPage() {
                 connectionError={connectionError}
                 limit={6}
                 emptyMessage={'Chưa có phòng ' + meta.name + ' nào đang mở.'}
-                onJoinRoom={(code, password) => setDialog({ kind: 'join', code, password })}
+                onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
                 onCreate={openCreateRoom}
               />
             </div>

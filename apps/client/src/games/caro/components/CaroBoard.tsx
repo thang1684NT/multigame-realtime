@@ -4,6 +4,8 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import { lobbyClient, type CaroGameState, type Stone } from '../../../lib/socket'
 import { playTurnSound } from '../../shared/hooks/turn-sound'
 import { useCountdown } from '../../../features/game/hooks/useCountdown'
+import { useBoardView } from '../../../features/room/context/BoardViewContext'
+import { useBoardCosmetics } from '../../../features/cosmetics/hooks/useCosmetics'
 
 type CaroBoardProps = {
   socket: Socket | null
@@ -29,6 +31,9 @@ export default function CaroBoard({
   const [moveError, setMoveError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const countdown = useCountdown(caroState.startsAt)
+  const view = useBoardView(), cosmetics = useBoardCosmetics()
+  const flipped = caroState.players.O.socketId === (view ?? currentSocketId)
+  const indices = Array.from({ length: 15 }, (_, index) => flipped ? 14 - index : index)
 
   let myMark: Stone | null = null
   if (caroState.players.X.socketId === currentSocketId) myMark = 'X'
@@ -68,7 +73,7 @@ export default function CaroBoard({
   }
 
   return (
-    <section className="panel caro-section" aria-labelledby="caro-heading">
+    <section className={`panel caro-section ${cosmetics.className}`} style={cosmetics.style} aria-labelledby="caro-heading">
       <div className="list-heading caro-header">
         <div>
           <h2 id="caro-heading">Bàn cờ Caro 15×15</h2>
@@ -150,8 +155,9 @@ export default function CaroBoard({
 
       <div className="caro-board-scroll">
         <div className="caro-grid" role="grid" aria-label="Bàn cờ Caro 15 nhân 15">
-          {caroState.board.map((rowCells, rowIdx) =>
-            rowCells.map((cell, colIdx) => {
+          {indices.map((rowIdx) =>
+            indices.map((colIdx) => {
+              const cell = caroState.board[rowIdx][colIdx]
               const winning = isWinningCell(caroState, rowIdx, colIdx)
               const isLast =
                 caroState.lastMove?.row === rowIdx && caroState.lastMove?.col === colIdx

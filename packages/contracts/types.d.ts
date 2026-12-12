@@ -132,6 +132,9 @@ export type ActiveRoom = {
 }
 
 export type PublicRoomSummary = {
+  status?: 'WAITING' | 'PLAYING'
+  allowSpectators?: boolean
+  spectatorCount?: number
   hasPassword?: boolean
   locked?: boolean
   mode?: 'CASUAL' | 'RANKED'

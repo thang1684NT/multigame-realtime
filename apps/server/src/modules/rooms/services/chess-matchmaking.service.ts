@@ -139,7 +139,7 @@ export class ChessMatchmaking {
     const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
     if (!started.ok) throw new Error(started.error)
     await persistMatch(prisma, room)
-    store.systemMessage(room, bot ? `Đã ghép với BOT ${bot.name} · ${bot.rating} Elo. Trận có tính xếp hạng.` : 'Đã tìm thấy đối thủ cùng thể thức. Ván xếp hạng bắt đầu!')
+    store.systemMessage(room, 'Đã tìm thấy đối thủ. Ván xếp hạng bắt đầu!')
     publish(room)
     await this.context.capture()
   }

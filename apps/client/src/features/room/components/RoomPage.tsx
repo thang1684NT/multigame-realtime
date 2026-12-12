@@ -1,5 +1,7 @@
 import {
-  ArrowLeft,
+  Eye,
+  Maximize2,
+  Minimize2,
   Bot,
   Check,
   Copy,
@@ -26,7 +28,6 @@ import { MatchResult } from '../../game/components/MatchResult'
 import { GameStartEffect } from '../../game/components/GameStartEffect'
 import { MatchScoreboard } from '../../game/components/MatchScoreboard'
 import { RoomSidebar } from './RoomSidebar'
-import { ChessSidebar } from '../../../games/chess/components/ChessSidebar'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
@@ -34,6 +35,11 @@ import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
+import { GameBackButton } from '../../../components/common/GameBackButton'
+import { useFullscreen } from '../hooks/useFullscreen'
+import { BoardViewContext } from '../context/BoardViewContext'
+import { FloatingRoomChat } from './FloatingRoomChat'
+import { ChessSidebar } from '../../../games/chess/components/ChessSidebar'
 export default function RoomPage() {
   const { code = '' } = useParams(),
     { room, socket, connected, account } = useAppStore(),
@@ -42,9 +48,12 @@ export default function RoomPage() {
   const [panel, setPanel] = useState<'settings' | 'invite' | 'chat' | null>(null),
     [difficulty, setDifficulty] = useState('medium'),
     [botElo, setBotElo] = useState(1000)
+  const fullscreen = useFullscreen()
+  const [viewedPlayer, setViewedPlayer] = useState<string | null>(null)
+  useEffect(() => setViewedPlayer(null), [code])
   useEffect(() => {
     if (!room && connected) {
-      const entry = { kind: 'join' as const, code: code.toUpperCase() }
+      const entry = { kind: 'join' as const, code: code.toUpperCase(), spectator: new URLSearchParams(window.location.search).get('spectate') === '1' }
       useLobbyStore.getState().setDialog(entry)
       return () => {
         // Recovery or navigation must dismiss only this automatically opened dialog.
@@ -80,24 +89,25 @@ export default function RoomPage() {
       room.pictionaryState?.status === 'FINISHED'
     )
   const canStart = host && !started && room.players.length >= meta.minimum
+  const perspective = room.players.some(player => player.socketId === viewedPlayer) ? viewedPlayer : room.players[0]?.socketId ?? null
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
   return (
-    <section className="room-screen">
+    <section ref={fullscreen.ref} className={`room-screen ${started && room.game !== 'PICTIONARY' ? 'board-room' : ''} ${fullscreen.active ? 'is-fullscreen' : ''}`}>
       <header className="room-header">
         <div className="room-title">
-          <Link className="icon-button" to="/" aria-label="Về khám phá, giữ phòng">
-            <ArrowLeft size={20} />
-          </Link>
+          {fullscreen.active && <GameBackButton roomCode={room.code} />}
           <div>
-            <span className="eyebrow">
-              {meta.name} · {room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
-              {room.settings?.chessPool && ` · ${CHESS_POOLS[room.settings.chessPool].label} ${CHESS_POOLS[room.settings.chessPool].clock}`}
-            </span>
-            <h1>{room.name}</h1>
+            {room.matchmakingManaged ? <h1 className="match-heading">{meta.name}{room.settings?.chessPool && ` · ${CHESS_POOLS[room.settings.chessPool].label} ${CHESS_POOLS[room.settings.chessPool].clock}`}</h1> : <>
+              <span className="eyebrow">{meta.name} · {room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}</span>
+              <h1>{room.name}</h1>
+            </>}
           </div>
         </div>
         <div className="room-header-tools">
+          {started && room.game !== 'PICTIONARY' && <Button variant="ghost" className="fullscreen-button" onClick={() => void fullscreen.toggle()} aria-label={fullscreen.active ? 'Thoát toàn màn hình' : 'Toàn màn hình'}>
+            {fullscreen.active ? <Minimize2 size={18} /> : <Maximize2 size={18} />}<span>{fullscreen.active ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
+          </Button>}
           <button
             className="room-code-chip"
             onClick={() =>
@@ -121,6 +131,11 @@ export default function RoomPage() {
               <UserPlus size={20} />
             </button>
           )}
+          {self && started && room.settings?.allowSpectators && <button type="button" className="icon-button" aria-label="Sao chép liên kết xem trận" onClick={() =>
+            void navigator.clipboard.writeText(`${window.location.origin}/rooms/${room.code}?spectate=1`)
+              .then(() => toast('Đã sao chép liên kết xem trận.'))
+              .catch(() => toast('Vào xem bằng mã phòng: ' + room.code, 'info'))
+          }><Eye size={18} /></button>}
           {host && (
             <button
               className="icon-button"
@@ -136,7 +151,7 @@ export default function RoomPage() {
             onClick={() =>
               void action.run(async () => {
                 if (
-                  !started ||
+                  !self || !started ||
                   finished ||
                   (await dialog.confirm('Rời ván đang chơi? Ván của bạn có thể bị xử thua.'))
                 )
@@ -148,6 +163,18 @@ export default function RoomPage() {
           </button>
         </div>
       </header>
+      {fullscreen.error && <p className="field-error" role="alert">{fullscreen.error}</p>}
+      {!self && started && room.game !== 'PICTIONARY' && <div className="spectator-toolbar">
+        <span><Eye size={16} />Đang xem</span>
+        <div role="group" aria-label="Góc nhìn người chơi">
+          {room.players.map((player, index) => <button type="button" key={player.socketId}
+            aria-pressed={perspective === player.socketId}
+            onClick={() => setViewedPlayer(player.socketId)}>
+            <span>{room.game === 'CHESS' ? index === 0 ? 'Trắng' : 'Đen' : index === 0 ? 'X' : 'O'}</span>{player.nickname}
+          </button>)}
+        </div>
+      </div>}
+      <BoardViewContext.Provider value={!self ? perspective : null}>
       <div
         className={`room-workspace ${started ? 'playing' : ''} ${started && room.game !== 'PICTIONARY' ? 'board-workspace' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
       >
@@ -254,13 +281,7 @@ export default function RoomPage() {
         <aside className="room-sidebar">
           {(!started || room.game === 'PICTIONARY') && <RoomPlayers room={room} />}
           {started && <MatchScoreboard room={room} />}
-          {started && room.game === 'CHESS' && (
-            <ChessSidebar
-              room={room}
-              socket={connected ? socket : null}
-              currentSocketId={socket?.id ?? ''}
-            />
-          )}
+          {!fullscreen.active && room.chessState && <ChessSidebar room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} />}
           <RoomSidebar
             room={room}
             socket={connected ? socket : null}
@@ -268,13 +289,16 @@ export default function RoomPage() {
           />
         </aside>
       </div>
-      <button
+      </BoardViewContext.Provider>
+      {fullscreen.active && <FloatingRoomChat key={room.code} room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''}
+        actions={self && room.chessState && !finished ? <ChessSidebar compact room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} /> : undefined} />}
+      {!fullscreen.active && <button
         className="mobile-chat-button"
         aria-label="Mở chat phòng"
         onClick={() => setPanel('chat')}
       >
         <MessageCircle size={23} />
-      </button>
+      </button>}
       <Modal open={panel === 'settings'} onClose={() => setPanel(null)} title="Cài đặt phòng">
         {host && <RoomSettings key={room.code + room.game} room={room} />}
       </Modal>

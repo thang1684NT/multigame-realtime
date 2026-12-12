@@ -171,15 +171,12 @@ describe('Chess rated matchmaking and persistence', () => {
     expect(response.body.chessRatings.some((rating: { ownerKey?: string }) => rating.ownerKey)).toBe(false)
     expect((await request(server.app).get('/api/leaderboards?game=CHESS&pool=INVALID').set('Cookie', a.cookie)).status).toBe(400)
   })
-  it('accepts a ranked room preset and rejects mass-assigned matchmaking flags', async () => {
+  it('rejects user-created Ranked rooms and mass-assigned matchmaking flags', async () => {
     const a = users[0]
     const created = await ack(a.socket, 'room:create', { nickname: 'Chess QA', name: 'Preset validation',
       game: 'CHESS', visibility: 'PRIVATE', settings: { mode: 'RANKED', chessPool: 'LONG' } })
-    expect(created.ok).toBe(true)
-    const room = server.store.getRoom(server.store.getSocketRoomCode(a.socket.id!)!)!
-    expect(room.settings?.chessPool).toBe('LONG')
-    expect(room.matchmakingManaged).toBeUndefined()
-    await ack(a.socket, 'room:leave')
+    expect(created).toMatchObject({ ok: false, error: expect.stringContaining('chỉ hỗ trợ chơi vui') })
+    expect(server.store.getSocketRoomCode(a.socket.id!)).toBeUndefined()
     const rejected = await ack(a.socket, 'room:create', { nickname: 'Chess QA', name: 'Invalid flag',
       game: 'CHESS', visibility: 'PRIVATE', settings: { mode: 'RANKED', chessPool: 'LONG', matchmakingManaged: true } })
     expect(rejected.ok).toBe(false)

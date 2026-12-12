@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { lobbyClient, type ActiveRoom, type ChatMessage } from '../../../lib/socket'
@@ -17,6 +17,7 @@ const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
 
 export default function RoomChat({ socket, room, currentSocketId }: RoomChatProps) {
   const dialog = useDialog()
+  const inputId = useId()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -224,12 +225,12 @@ export default function RoomChat({ socket, room, currentSocketId }: RoomChatProp
       </div>
 
       <form className="chat-form" onSubmit={handleSubmit} noValidate>
-        <label htmlFor="chat-input" className="sr-only">
+        <label htmlFor={inputId} className="sr-only">
           Nội dung tin nhắn
         </label>
         <div className="inline-form">
           <input
-            id="chat-input"
+            id={inputId}
             ref={inputRef}
             value={text}
             placeholder="Nhập tin nhắn cho phòng (tối đa 300 ký tự)…"

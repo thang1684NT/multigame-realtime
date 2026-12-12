@@ -107,7 +107,7 @@ export default function RoomsPage() {
                 ? 'Không có phòng phù hợp với bộ lọc.'
                 : 'Chưa có phòng đang mở.'
             }
-            onJoinRoom={(code, password) => setDialog({ kind: 'join', code, password })}
+            onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
             onCreate={() => setDialog({ kind: 'create', game: 'CHESS' })}
           />
         </div>

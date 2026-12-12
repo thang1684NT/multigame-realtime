@@ -38,7 +38,7 @@ test('native account, chess checkmate, reload recovery and match history', async
     await expect(second.getByRole('button', { name: 'g4 P', exact: true })).toBeVisible()
     await second.getByRole('button', { name: 'd8 q', exact: true }).click()
     await second.getByRole('button', { name: 'h4', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Hẹn gỡ ván sau!', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bạn đã thua ván này', exact: true })).toBeVisible()
     await page.goto('/history')
     await page.getByRole('button', { name: 'Xem lại', exact: true }).first().click()
     await expect(page.getByRole('button', { name: 'Tải PGN', exact: true })).toBeVisible()
