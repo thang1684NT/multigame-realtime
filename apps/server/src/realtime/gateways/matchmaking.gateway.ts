@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { SocketRateLimiter } from '../socket-rate-limiter.js'
 import { CHESS_CASUAL_DEFAULT, type ChessCasualClock } from '@multigame/contracts/chess'
+import { XIANGQI_CASUAL_DEFAULT } from '@multigame/contracts/xiangqi'
 const clockKey = (clock: ChessCasualClock = CHESS_CASUAL_DEFAULT) => `${clock.timeSeconds}:${clock.increment}:${clock.turnSeconds}`
 export function registerMatchmakingGateway(context: GatewayContext) {
   const { io, store, prisma, socket, session, publish, handle, queued, enabledGames } = context
@@ -52,7 +53,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       if (input.pool && (input.game !== 'CHESS' || input.mode !== 'RANKED'))
         throw new Error('Thể thức chỉ dành cho cờ vua xếp hạng.')
       if (input.variant && input.game !== 'XIANGQI') throw new Error('Biến thể chỉ dành cho cờ tướng.')
-      if (input.clock && (input.game !== 'CHESS' || input.mode !== 'CASUAL')) throw new Error('Đồng hồ tùy chỉnh chỉ dành cho cờ vua chơi vui.')
+      if (input.clock && (!['CHESS', 'XIANGQI'].includes(input.game) || input.mode !== 'CASUAL')) throw new Error('Đồng hồ tùy chỉnh chỉ dành cho cờ vua và cờ tướng chơi vui.')
       if (input.game === 'XIANGQI' && input.mode === 'RANKED') {
         if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
         if (members.length !== 1) throw new Error('Cờ tướng xếp hạng chỉ tìm trận đơn.')
@@ -81,6 +82,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
             group.mode === input.mode &&
             (input.game !== 'XIANGQI' || (group.variant ?? 'OPEN') === (input.variant ?? 'OPEN')) &&
             (input.game !== 'CHESS' || clockKey(group.clock) === clockKey(input.clock)) &&
+            (input.game !== 'XIANGQI' || clockKey(group.clock ?? XIANGQI_CASUAL_DEFAULT) === clockKey(input.clock ?? XIANGQI_CASUAL_DEFAULT)) &&
             group.members.every((id) => io.sockets.sockets.has(id))
         )
         .sort((a, b) => b[1].members.length - a[1].members.length)
@@ -111,7 +113,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         name: 'Ghép trận ' + input.game,
         game: input.game,
         visibility: 'PRIVATE',
-        settings: { mode: input.mode, ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN' } : {}) }
+        settings: { mode: input.mode, ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
       })
       for (const id of ids.slice(1)) {
         const candidate = io.sockets.sockets.get(id)!

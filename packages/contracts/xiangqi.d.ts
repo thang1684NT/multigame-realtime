@@ -1,4 +1,8 @@
 export type XiangqiVariant = 'OPEN' | 'HIDDEN'
+export type XiangqiClockPreset = 'BLITZ' | 'RAPID' | 'LONG'
+export type XiangqiCasualClock = { timeSeconds: number; increment: number; turnSeconds: number }
+export const XIANGQI_CLOCKS: Record<XiangqiClockPreset, { label: string; clock: string; seconds: number; increment: number }>
+export const XIANGQI_CASUAL_DEFAULT: XiangqiCasualClock
 export type XiangqiColor = 'r' | 'b'
 export type XiangqiPieceType = 'K' | 'A' | 'B' | 'N' | 'R' | 'C' | 'P'
 export type XiangqiPiece = { color: XiangqiColor; role: XiangqiPieceType; identity: XiangqiPieceType | null; revealed: boolean }

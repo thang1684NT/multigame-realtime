@@ -1,4 +1,10 @@
 export const XIANGQI_VARIANTS = { OPEN: { label: 'Cờ ngửa' }, HIDDEN: { label: 'Cờ úp' } }
+export const XIANGQI_CLOCKS = {
+  BLITZ: { label: 'Blitz', clock: '3+2', seconds: 180, increment: 2 },
+  RAPID: { label: 'Rapid', clock: '10+5', seconds: 600, increment: 5 },
+  LONG: { label: 'Long', clock: '20+0', seconds: 1200, increment: 0 }
+}
+export const XIANGQI_CASUAL_DEFAULT = { timeSeconds: 1200, increment: 0, turnSeconds: 60 }
 export const XIANGQI_RANKED = { seconds: 1200, increment: 0, turnSeconds: 60 }
 export const XIANGQI_RANKS = [
   { key: 'xq-novice', label: 'Tân Thủ', min: 0, max: 799 },

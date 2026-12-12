@@ -19,6 +19,7 @@
 @import './board-layout.css';
 @import './xiangqi-layout.css';
 @import './chess-casual.css';
+@import './xiangqi-casual.css';
 
 * {
   box-sizing: border-box;

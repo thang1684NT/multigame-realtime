@@ -36,6 +36,35 @@ afterAll(async () => {
 })
 
 describe('Xiangqi queue reservations', () => {
+  it('matches casual Xiangqi by both variant and clock and starts with the selected settings', async () => {
+    const [a, b] = users
+    const rapid = { timeSeconds: 600, increment: 5, turnSeconds: 60 }, custom = { timeSeconds: 420, increment: 3, turnSeconds: 45 }
+    expect((await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'HIDDEN', clock: rapid })).result.waiting).toBe(true)
+    expect((await ack(b, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'HIDDEN', clock: custom })).result.waiting).toBe(true)
+    expect(server.store.getSocketRoomCode(a.id!)).toBeUndefined()
+    expect((await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'OPEN', clock: custom })).result.waiting).toBe(true)
+    expect(server.store.getSocketRoomCode(b.id!)).toBeUndefined()
+    expect((await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode: 'CASUAL', variant: 'HIDDEN', clock: custom })).ok).toBe(true)
+    const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
+    expect(room.settings).toMatchObject({ mode: 'CASUAL', xiangqiVariant: 'HIDDEN', ...custom })
+    const host = users.find(user => user.id === room.hostSocketId)!
+    expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
+    expect(room.xiangqiState).toMatchObject({ variant: 'HIDDEN', remaining: { r: 420000, b: 420000 }, turnSeconds: 45, incrementMs: 3000 })
+    room.xiangqiState!.winner = 'DRAW'
+    await ack(a, 'room:leave'); await ack(b, 'room:leave')
+    expect((await ack(a, 'matchmaking:join', { game: 'XIANGQI', mode: 'RANKED', variant: 'OPEN', clock: custom })).ok).toBe(false)
+  })
+  it.each(['OPEN', 'HIDDEN'] as const)('creates a %s practice game with the chosen bot and clock', async variant => {
+    const [host] = users, clock = { timeSeconds: 180, increment: 2, turnSeconds: 30 }
+    expect((await ack(host, 'room:create', { game: 'XIANGQI', name: 'Casual bot clock', nickname: 'Kỳ thủ', visibility: 'PRIVATE', settings: { mode: 'CASUAL', xiangqiVariant: variant, ...clock } })).ok).toBe(true)
+    const room = server.store.getRoom(server.store.getSocketRoomCode(host.id!)!)!
+    expect((await ack(host, 'room:bot', { code: room.code, elo: 800 })).ok).toBe(true)
+    expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
+    expect(room.players.find(player => player.isBot)).toMatchObject({ botElo: 800 })
+    expect(room.xiangqiState).toMatchObject({ variant, remaining: { r: 180000, b: 180000 }, turnSeconds: 30, incrementMs: 2000 })
+    room.xiangqiState!.winner = 'DRAW'
+    await ack(host, 'room:leave')
+  })
   it('matches casual chess only with the same chosen clocks and keeps ranked clocks server-controlled', async () => {
     const [a, b] = users
     const rapid = { timeSeconds: 600, increment: 5, turnSeconds: 60 }, custom = { timeSeconds: 420, increment: 3, turnSeconds: 45 }
