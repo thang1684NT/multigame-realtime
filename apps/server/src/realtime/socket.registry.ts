@@ -21,6 +21,9 @@ import { registerMatchmakingGateway } from './gateways/matchmaking.gateway.js'
 import { registerRoomsGateway } from './gateways/rooms.gateway.js'
 import { installPacketMiddleware } from './handlers/packet.middleware.js'
 import { installSocketAuthentication } from './socket.middleware.js'
+import { StockfishService } from '../infrastructure/bots/stockfish.service.js'
+import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
+import type { QueueEntry } from './events/gateway-context.js'
 
 type Ack = (result: { ok: boolean; error?: string; [key: string]: unknown }) => void
 
@@ -37,10 +40,8 @@ export async function installPlatform(
   const disconnected = new Map<string, number>()
   let stopped = false
   let enabledGames = ['CARO', 'CHESS', 'PICTIONARY']
-  const queued = new Map<
-    string,
-    { members: string[]; game: 'CARO' | 'CHESS' | 'PICTIONARY'; mode: 'CASUAL' | 'RANKED' }
-  >()
+  const queued = new Map<string, QueueEntry>()
+  const stockfish = new StockfishService()
   const actionCache = new Map<string, { result: unknown; expires: number }>()
   const recorded = new Set<string>(),
     announced = new Set<string>()
@@ -84,6 +85,7 @@ export async function installPlatform(
     recorded
   })
   const { capture, publish } = snapshots
+  const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture })
   accountEvents.on('chat-hidden', hideChat)
   installSocketAuthentication(io, accounts)
   io.on('connection', (socket) => {
@@ -121,6 +123,8 @@ export async function installPlatform(
       enabledGames: () => enabledGames
     })
     socket.onAny((event: string) => {
+      if (['room:create', 'room:join', 'room:leave', 'room:invite:respond'].includes(event))
+        for (const [key, entry] of queued) if (entry.members.includes(socket.id)) queued.delete(key)
       const priorCode = store.getSocketRoomCode(socket.id)
       const priorMatch = priorCode ? store.getRoom(priorCode)?.matchId : undefined
       queueMicrotask(() => {
@@ -205,6 +209,8 @@ export async function installPlatform(
     }
 
     const gatewayContext = {
+      stockfish,
+      chessMatchmaking,
       io,
       store,
       prisma,
@@ -244,6 +250,8 @@ export async function installPlatform(
   })
 
   const stopTick = startPlatformTick({
+    stockfish,
+    chessMatchmaking,
     io,
     store,
     prisma,
@@ -261,6 +269,8 @@ export async function installPlatform(
     capture,
     stop: async () => {
       stopTick()
+      chessMatchmaking.stop()
+      stockfish.close()
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)

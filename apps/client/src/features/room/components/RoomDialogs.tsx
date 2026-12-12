@@ -1,4 +1,6 @@
 import type { GameKey } from '@multigame/contracts'
+import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
+import { ChessPoolPicker } from '../../chess-ranks/ChessRankPanel'
 import { ArrowRight, Plus, Search, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -44,8 +46,10 @@ function QueueStatus() {
       <p className="queue-caption">
         {GAME_META[queue.game].name} · {queue.mode === 'RANKED' ? 'Xếp hạng' : 'Giải trí'} ·{' '}
         {seconds}s
+        {queue.pool && ` · ${CHESS_POOLS[queue.pool].label} ${CHESS_POOLS[queue.pool].clock}`}
       </p>
       <p className="muted text-center">Bạn sẽ vào phòng ngay khi tìm thấy trận.</p>
+      {queue.game === 'CHESS' && queue.mode === 'RANKED' && <p className="hint">Ưu tiên người thật. Sau 30 giây, hệ thống có thể ghép bot gần Elo và hiển thị rõ nhãn BOT. Trận có tính điểm xếp hạng.</p>}
       <Button
         className="full-width"
         variant="secondary"
@@ -71,6 +75,7 @@ export function RoomDialogs() {
     setNickname = useAppStore((state) => state.setNickname),
     { busy, error, setError, run, create, join, command } = useRoomActions()
   const [mode, setMode] = useState<'CASUAL' | 'RANKED'>('CASUAL'),
+    [pool, setPool] = useState<ChessPool>('BLITZ'),
     [protect, setProtect] = useState(false)
   useEffect(() => {
     setError('')
@@ -112,6 +117,7 @@ export function RoomDialogs() {
                 </option>
               </Select>
             </Field>
+            {dialog.game === 'CHESS' && mode === 'RANKED' && <ChessPoolPicker value={pool} onChange={setPool} id="queue-chess-pool" />}
             {account?.isGuest && (
               <p className="hint">
                 <Link to="/login" onClick={close}>
@@ -133,9 +139,10 @@ export function RoomDialogs() {
                   const result = await command<{ waiting: boolean }>('matchmaking:join', {
                     game: dialog.game,
                     mode,
+                    ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}),
                     partyCode
                   })
-                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now() })
+                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' ? { pool } : {}) })
                   setDialog(null)
                 })
               }
@@ -181,7 +188,8 @@ export function RoomDialogs() {
                       game: data.get('game') as GameKey,
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
-                      settings: { mode: data.get('mode') as 'CASUAL' | 'RANKED' }
+                      settings: { mode: data.get('mode') as 'CASUAL' | 'RANKED',
+                        ...(data.get('game') === 'CHESS' && data.get('mode') === 'RANKED' ? { chessPool: pool } : {}) }
                     })
                     setDialog(null)
                   })
@@ -243,6 +251,7 @@ export function RoomDialogs() {
                         <option value="PRIVATE">Riêng tư · vào bằng mã</option>
                       </Select>
                     </Field>
+                    {dialog.game === 'CHESS' && <ChessPoolPicker value={pool} onChange={setPool} id="create-chess-pool" />}
                     <Field id="room-mode" label="Chế độ">
                       <Select id="room-mode" name="mode" defaultValue={dialog.mode ?? 'CASUAL'}>
                         <option value="CASUAL">Chơi vui</option>

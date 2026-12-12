@@ -6,6 +6,7 @@ import { Field, Input, Select } from '../../../components/ui/Field'
 import { GAME_META } from '../../../constants/games'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { toast } from '../../../stores/feedback.store'
+import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
 import { useRoomActions } from '../hooks/useRoomActions'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
@@ -20,6 +21,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
     (room.chessState && !room.chessState.winner) ||
     room.pictionaryState?.status === 'DRAWING'
   )
+  if (room.matchmakingManaged) return <p className="hint">Phòng xếp hạng dùng cấu hình cố định của hệ thống. Kết thúc ván để tìm đối thủ mới.</p>
   return (
     <div>
       <div className="segmented-tabs">
@@ -107,6 +109,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               wordSetKey: String(data.get('words') ?? '') || undefined,
               roundSeconds: Number(data.get('roundSeconds') ?? 80)
             }
+            if (data.get('game') === 'CHESS' && settings.mode === 'RANKED')
+              settings.chessPool = String(data.get('chessPool') ?? 'BLITZ') as ChessPool
             void action.run(async () => {
               await action.command('room:configure', {
                 code: room.code,
@@ -117,7 +121,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             })
           }}
         >
-          <fieldset disabled={active || action.busy}>
+          <fieldset disabled={active || action.busy || room.matchmakingManaged}>
             <Field id="settings-game" label="Trò chơi">
               <Select id="settings-game" name="game" defaultValue={room.game}>
                 {Object.entries(GAME_META).map(([key, meta]) => (
@@ -127,6 +131,11 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 ))}
               </Select>
             </Field>
+            {room.game === 'CHESS' && <Field id="settings-chess-pool" label="Thể thức xếp hạng cờ vua">
+              <Select id="settings-chess-pool" name="chessPool" defaultValue={room.settings?.chessPool ?? 'BLITZ'}>
+                {Object.entries(CHESS_POOLS).map(([key, preset]) => <option value={key} key={key}>{preset.label} {preset.clock}</option>)}
+              </Select>
+            </Field>}
             <div className="form-grid">
               <Field id="settings-mode" label="Chế độ">
                 <Select
@@ -149,6 +158,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   <option value={180}>3 phút</option>
                   <option value={300}>5 phút</option>
                   <option value={600}>10 phút</option>
+                  <option value={1200}>20 phút</option>
                 </Select>
               </Field>
               <Field id="settings-turn" label="Thời gian mỗi lượt">
@@ -175,7 +185,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 </Select>
               </Field>
             </div>
-            <p className="muted">Hết giờ mỗi lượt sẽ chuyển lượt cho đối thủ. Hết tổng thời gian sẽ thua ván. Khi bị chiếu, hệ thống tự đi một nước giải chiếu nếu hết giờ lượt.</p>
+            <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>
             <label className="check-label">
               <input type="checkbox" name="ready" defaultChecked={room.settings?.readyRequired} />
               Yêu cầu sẵn sàng

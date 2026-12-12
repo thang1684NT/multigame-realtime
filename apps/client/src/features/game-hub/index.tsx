@@ -1,6 +1,10 @@
 import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, LogIn, Plus, ScanLine, Search, Trophy, UsersRound } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { type ChessPool } from '@multigame/contracts/chess'
+import { ChessRankedLobby } from '../chess-ranks/ChessRankedLobby'
+import { useApiQuery } from '../../hooks/useApiQuery'
+import type { Player } from '../../services/api'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Loading } from '../../components/feedback/Feedback'
 import { Button } from '../../components/ui/Button'
@@ -15,6 +19,8 @@ import { HubTabs, hubModeFrom } from './components/HubTabs'
 import { PartyCard } from './components/PartyCard'
 
 export default function GameHubPage() {
+  const [pool, setPool] = useState<ChessPool>('BLITZ')
+  const me = useApiQuery<Player>('me', '/me')
   const { game: gameParam = '' } = useParams(),
     [searchParams] = useSearchParams(),
     navigate = useNavigate(),
@@ -50,7 +56,8 @@ export default function GameHubPage() {
 
   if (!game || !meta) return <Navigate to="/" replace />
 
-  const isGuest = Boolean(account?.isGuest),
+  const chessRanked = game === 'CHESS' && mode === 'RANKED',
+    isGuest = Boolean(account?.isGuest),
     rating = account?.ratings?.find((item) => item.game === game),
     inRoom = Boolean(room),
     canStart = connected && sessionReady && !inRoom,
@@ -63,9 +70,10 @@ export default function GameHubPage() {
       const result = await command<{ waiting: boolean; code?: string }>('matchmaking:join', {
         game,
         mode: matchMode,
+        ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}),
         ...(withParty && party ? { partyCode: party.code } : {})
       })
-      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now() })
+      if (result.waiting) setQueue({ game, mode: matchMode, since: Date.now(), ...(game === 'CHESS' ? { pool } : {}) })
       else if (result.code) navigate('/rooms/' + result.code)
     })
   }
@@ -75,7 +83,7 @@ export default function GameHubPage() {
   const openJoinRoom = () => setDialog({ kind: 'join' })
 
   return (
-    <section className="game-hub-page">
+    <section className={`game-hub-page ${chessRanked ? 'chess-ranked-page' : ''}`}>
       {room && (
         <Link className="resume-banner" to={'/rooms/' + room.code}>
           <span className="pulse-dot" />
@@ -100,7 +108,7 @@ export default function GameHubPage() {
             </span>
           </div>
         </div>
-        <div className="hub-hero-actions">
+        {!(mode === 'RANKED' && game === 'CHESS') && <div className="hub-hero-actions">
           <Button
             busy={busy}
             disabled={!canStart}
@@ -114,13 +122,13 @@ export default function GameHubPage() {
             <Plus size={17} />
             Tạo phòng
           </Button>
-        </div>
+        </div>}
       </header>
 
       {!tabsInHeader && <HubTabs onSelect={() => setError('')} />}
 
       <section
-        className="surface hub-mode-panel"
+        className={`surface hub-mode-panel ${mode === 'RANKED' && game === 'CHESS' ? 'chess-ranked-panel' : ''}`}
         id="hub-panel"
         role="tabpanel"
         aria-labelledby={'hub-tab-' + mode}
@@ -150,7 +158,23 @@ export default function GameHubPage() {
           </div>
         )}
 
-        {mode === 'RANKED' && (
+        {mode === 'RANKED' && game === 'CHESS' && <ChessRankedLobby
+          pool={pool}
+          onPoolChange={setPool}
+          ratings={me.data?.chessRatings}
+          legacyRating={rating?.rating}
+          guest={isGuest}
+          loading={!sessionReady || !account || (!isGuest && me.isLoading)}
+          error={!isGuest && Boolean(me.error)}
+          onRetry={() => void me.refetch()}
+          canQueue={rankedAllowed}
+          busy={busy}
+          inRoom={inRoom}
+          connected={connected}
+          onQueue={() => startQueue('RANKED')}
+        />}
+
+        {mode === 'RANKED' && game !== 'CHESS' && (
           <div className="hub-ranked">
             {!sessionReady || !account ? (
               <Loading label="Đang tải tài khoản…" />

@@ -13,6 +13,11 @@ export function createUsersService(context: ApplicationContext, repository: User
     getMe: (async (_req, _res, ctx) => ({
       ...publicAccount(ctx.account),
       ratings: await repository.rating_findMany({ where: { accountId: ctx.account.id } }),
+      chessRatings: await repository.chessRating_findMany({
+        where: { accountId: ctx.account.id },
+        select: { id: true, pool: true, rating: true, peakRating: true, placementPlayed: true,
+          played: true, wins: true, losses: true, draws: true }
+      }),
       achievements: await repository.achievement_findMany({ where: { accountId: ctx.account.id } })
     })) satisfies ServiceOperation,
     patchMe: (async (req, _res, ctx) => {
@@ -89,6 +94,8 @@ export function createUsersService(context: ApplicationContext, repository: User
           displayName: true,
           avatarUrl: true,
           ratings: true,
+          chessRatings: { select: { id: true, pool: true, rating: true, peakRating: true,
+            placementPlayed: true, played: true, wins: true, losses: true, draws: true } },
           achievements: true
         }
       })

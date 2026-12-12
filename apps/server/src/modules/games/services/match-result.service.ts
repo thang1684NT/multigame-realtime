@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type { ActiveRoom } from '../../rooms/services/room.service.js'
+import { botKey, humanKey, recordChessRatings } from './chess-rating.service.js'
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue
 export function outcome(room: ActiveRoom) {
@@ -25,23 +26,29 @@ export function outcome(room: ActiveRoom) {
   return null
 }
 
-export async function persistMatch(prisma: PrismaClient, room: ActiveRoom) {
-  if (!room.matchId) return
+export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
+  if (!liveRoom.matchId) return
+  const matchId = liveRoom.matchId
+  const room = structuredClone(liveRoom)
   const participants = room.players.map((player) => ({
     socketId: player.socketId,
     accountId: player.accountId,
     nickname: player.nickname,
     isBot: player.isBot,
+    botProfileId: player.botProfileId,
+    botElo: player.botElo,
+    rating: player.rating,
     registered: player.registered
   }))
   await prisma.matchRecord.upsert({
-    where: { id: room.matchId },
+    where: { id: matchId },
     update: {},
     create: {
-      id: room.matchId,
+      id: matchId,
       roomCode: room.code,
       game: room.game,
       mode: room.settings?.mode ?? 'CASUAL',
+      chessPool: room.settings?.chessPool,
       participants: json(participants),
       config: json({ ...room.settings, visibility: room.visibility })
     }
@@ -50,16 +57,16 @@ export async function persistMatch(prisma: PrismaClient, room: ActiveRoom) {
     participants.map((player) => player.accountId).filter((id): id is string => Boolean(id))
   )) {
     await prisma.matchParticipant.upsert({
-      where: { matchId_accountId: { matchId: room.matchId, accountId } },
-      create: { matchId: room.matchId, accountId },
+      where: { matchId_accountId: { matchId, accountId } },
+      create: { matchId, accountId },
       update: {}
     })
   }
   const result = outcome(room)
   if (!result) return
-  await prisma.$transaction(async (tx) => {
+  const ratingResults = await prisma.$transaction(async (tx) => {
     const changed = await tx.matchRecord.updateMany({
-      where: { id: room.matchId, status: 'IN_GAME' },
+      where: { id: matchId, status: 'IN_GAME' },
       data: {
         status: 'FINISHED',
         endedAt: new Date(),
@@ -69,7 +76,23 @@ export async function persistMatch(prisma: PrismaClient, room: ActiveRoom) {
         actions: json(room.actions ?? [])
       }
     })
-    if (!changed.count) return
+    if (!changed.count) {
+      if (room.game !== 'CHESS' || !room.settings?.chessPool) return
+      // Snapshot persistence may have committed the result on a cloned room first.
+      const changes = await tx.chessRatingChange.findMany({ where: { matchId } })
+      const rows = await tx.chessRating.findMany({ where: {
+        pool: room.settings.chessPool, ownerKey: { in: changes.map(change => change.ownerKey) }
+      } })
+      return room.players.flatMap(player => {
+        const key = player.isBot && player.botProfileId ? botKey(player.botProfileId)
+          : player.accountId ? humanKey(player.accountId) : undefined
+        const change = changes.find(change => change.ownerKey === key)
+        const row = rows.find(row => row.ownerKey === key)
+        return change && row ? [{ socketId: player.socketId, before: change.before,
+          after: change.after, placementPlayed: row.placementPlayed }] : []
+      })
+    }
+    const chessResults = await recordChessRatings(tx, room, result)
     const humans = room.players.filter((player) => player.accountId && !player.isBot)
     const before = await Promise.all(
       humans.map((player) =>
@@ -81,7 +104,7 @@ export async function persistMatch(prisma: PrismaClient, room: ActiveRoom) {
       )
     )
     const ranked =
-      room.settings?.mode === 'RANKED' &&
+      !room.settings?.chessPool && room.settings?.mode === 'RANKED' &&
       room.players.every((player) => player.registered && !player.isBot) &&
       new Set(humans.map((player) => player.accountId)).size === humans.length
     const season = await tx.season.findFirst({
@@ -206,5 +229,19 @@ export async function persistMatch(prisma: PrismaClient, room: ActiveRoom) {
         }
       }
     }
+    return chessResults
   })
+  if (ratingResults?.length && liveRoom.matchId === matchId) {
+    liveRoom.ratingResults = ratingResults.map(result => {
+      const original = room.players.find(player => player.socketId === result.socketId)
+      const current = liveRoom.players.find(player => original?.isBot
+        ? player.botProfileId === original.botProfileId
+        : player.accountId === original?.accountId)
+      return { ...result, socketId: current?.socketId ?? result.socketId }
+    })
+    for (const result of liveRoom.ratingResults) {
+      const player = liveRoom.players.find(player => player.socketId === result.socketId)
+      if (player) { player.rating = result.after; player.placementPlayed = result.placementPlayed }
+    }
+  }
 }

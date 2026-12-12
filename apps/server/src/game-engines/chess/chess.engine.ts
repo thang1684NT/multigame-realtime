@@ -14,7 +14,7 @@ export function startChess(
   return {
     startsAt,
     turnSeconds,
-    turnDeadlineAt: startsAt + turnSeconds * 1000,
+    turnDeadlineAt: turnSeconds > 0 ? startsAt + turnSeconds * 1000 : undefined,
     fen: chess.fen(),
     pgn: '',
     moves: [],
@@ -119,7 +119,7 @@ export function moveChess(
   }
   state.remaining[state.turn] += state.incrementMs
   updatePosition(state, chess)
-  state.turnDeadlineAt = Date.now() + (state.turnSeconds ?? 30) * 1000
+  state.turnDeadlineAt = state.turnSeconds === 0 ? undefined : Date.now() + (state.turnSeconds ?? 30) * 1000
   state.drawOffer = null
   return state
 }

@@ -2,11 +2,16 @@ import type { GameKey } from '@multigame/contracts'
 import type { PrismaClient } from '@prisma/client'
 import type { Server, Socket } from 'socket.io'
 import type { z } from 'zod'
+import type { ChessPool } from '@multigame/contracts/chess'
+import type { StockfishService } from '../../infrastructure/bots/stockfish.service.js'
+import type { ChessMatchmaking } from '../../modules/rooms/services/chess-matchmaking.service.js'
 import type { Accounts } from '../../modules/auth/services/auth.service.js'
 import type { RoomInvites } from '../../modules/rooms/services/room-invite.service.js'
 import type { ActiveRoom, LobbyStore } from '../../modules/rooms/services/room.service.js'
-export type QueueEntry = { members: string[]; game: GameKey; mode: 'CASUAL' | 'RANKED' }
+export type QueueEntry = { members: string[]; game: GameKey; mode: 'CASUAL' | 'RANKED'; pool?: ChessPool; since?: number; rating?: number; placements?: number }
 export type GatewayContext = {
+  stockfish: StockfishService
+  chessMatchmaking: ChessMatchmaking
   io: Server
   socket: Socket
   store: LobbyStore

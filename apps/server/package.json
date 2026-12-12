@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bot:setup": "tsx scripts/setup-stockfish.ts",
     "dev": "tsx watch src/main.ts",
     "db:setup": "tsx scripts/database.ts generate && tsx scripts/database.ts deploy",
     "db:migrate": "tsx scripts/database.ts deploy",

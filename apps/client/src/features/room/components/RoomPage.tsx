@@ -32,16 +32,25 @@ import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
 import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
+import { RankBadge } from '../../chess-ranks/RankBadge'
+import { CHESS_POOLS } from '@multigame/contracts/chess'
 export default function RoomPage() {
   const { code = '' } = useParams(),
     { room, socket, connected, account } = useAppStore(),
     action = useRoomActions(),
     dialog = useDialog()
   const [panel, setPanel] = useState<'settings' | 'invite' | 'chat' | null>(null),
-    [difficulty, setDifficulty] = useState('medium')
+    [difficulty, setDifficulty] = useState('medium'),
+    [botElo, setBotElo] = useState(1000)
   useEffect(() => {
-    if (!room && connected)
-      useLobbyStore.getState().setDialog({ kind: 'join', code: code.toUpperCase() })
+    if (!room && connected) {
+      const entry = { kind: 'join' as const, code: code.toUpperCase() }
+      useLobbyStore.getState().setDialog(entry)
+      return () => {
+        // Recovery or navigation must dismiss only this automatically opened dialog.
+        if (useLobbyStore.getState().dialog === entry) useLobbyStore.getState().setDialog(null)
+      }
+    }
   }, [room, connected, code])
   if (!room || room.code !== code.toUpperCase())
     return (
@@ -83,6 +92,7 @@ export default function RoomPage() {
           <div>
             <span className="eyebrow">
               {meta.name} · {room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}
+              {room.settings?.chessPool && ` · ${CHESS_POOLS[room.settings.chessPool].label} ${CHESS_POOLS[room.settings.chessPool].clock}`}
             </span>
             <h1>{room.name}</h1>
           </div>
@@ -190,8 +200,16 @@ export default function RoomPage() {
                     </Button>
                   )}
                 </div>
-                {host && room.game !== 'PICTIONARY' && room.players.length < room.maxPlayers && (
+                {host && room.game !== 'PICTIONARY' && room.settings?.mode !== 'RANKED' && room.players.length < room.maxPlayers && (
                   <div className="bot-picker">
+                    {room.game === 'CHESS' ? <>
+                      <Field id="bot-elo" label="Elo bot luyện tập (500–3000)">
+                        <Select id="bot-elo" value={botElo} onChange={event => setBotElo(Number(event.target.value))}>
+                          {Array.from({ length: 26 }, (_, index) => 500 + index * 100).map(elo => <option key={elo} value={elo}>{elo} Elo</option>)}
+                        </Select>
+                      </Field>
+                      <RankBadge rating={botElo} compact />
+                    </> :
                     <Field id="bot-level" label="Chơi cùng bot">
                       <Select
                         id="bot-level"
@@ -202,13 +220,13 @@ export default function RoomPage() {
                         <option value="medium">Vừa</option>
                         <option value="hard">Khó</option>
                       </Select>
-                    </Field>
+                    </Field>}
                     <Button
                       variant="secondary"
                       busy={action.busy}
                       onClick={() =>
                         void action.run(() =>
-                          action.command('room:bot', { code: room.code, difficulty })
+                          action.command('room:bot', { code: room.code, ...(room.game === 'CHESS' ? { elo: botElo } : { difficulty }) })
                         )
                       }
                     >

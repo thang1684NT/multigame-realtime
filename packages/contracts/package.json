@@ -8,6 +8,10 @@
       "types": "./types.d.ts",
       "import": "./schemas.js"
     },
+    "./chess": {
+      "types": "./chess.d.ts",
+      "import": "./chess.js"
+    },
     "./schemas": {
       "types": "./schemas.d.ts",
       "import": "./schemas.js"

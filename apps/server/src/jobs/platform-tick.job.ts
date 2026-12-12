@@ -1,11 +1,15 @@
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
-import { caroBot, chessBot } from '../game-engines/shared/bot.providers.js'
+import { caroBot } from '../game-engines/shared/bot.providers.js'
 import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
 import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
 import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
+import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 export function startPlatformTick(context: {
+  stockfish: StockfishService
+  chessMatchmaking: ChessMatchmaking
   io: Server
   store: LobbyStore
   prisma: PrismaClient
@@ -31,6 +35,8 @@ export function startPlatformTick(context: {
   } = context
   let ticking = false,
     lastSnapshot = 0
+  const pending = new Set<string>()
+  const retryAt = new Map<string, number>()
   const clock = setInterval(async () => {
     if (ticking || isStopped()) return
     ticking = true
@@ -85,11 +91,24 @@ export function startPlatformTick(context: {
               player.socketId === room.chessState!.players[room.chessState!.turn].socketId
           )
           if (bot) {
-            const move = chessBot(room.chessState, bot.difficulty ?? 'easy')
-            if (move) {
-              store.playChess(bot.socketId, room.code, move.from, move.to, move.promotion)
-              publish(room)
-            }
+              const key = room.code
+              if (!pending.has(key) && (retryAt.get(key) ?? 0) <= Date.now()) {
+                const matchId = room.matchId, fen = room.chessState.fen
+                const valid = () => !isStopped() && store.getRoom(key) === room && room.matchId === matchId &&
+                  !room.chessState?.winner && room.chessState?.fen === fen && room.players.includes(bot)
+                pending.add(key)
+                const elo = bot.botElo ?? ({ easy: 500, medium: 1500, hard: 2500 }[bot.difficulty ?? 'medium'])
+                void context.stockfish.choose(room.chessState, elo, valid).then(async move => {
+                  if (!move || !valid()) return
+                  store.playChess(bot.socketId, key, move.slice(0, 2), move.slice(2, 4), move[4])
+                  retryAt.delete(key)
+                  publish(room)
+                  await capture()
+                }).catch(() => {
+                  retryAt.set(key, Date.now() + 5000)
+                  if (retryAt.size > 200) retryAt.delete(retryAt.keys().next().value!)
+                }).finally(() => pending.delete(key))
+              }
           }
         }
         if (room.caroState && !room.caroState.winner && Date.now() >= (room.caroState.startsAt ?? 0)) {
@@ -112,8 +131,8 @@ export function startPlatformTick(context: {
           }
         }
         if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
-          if (!recorded.has(room.matchId)) {
-            await persistMatch(prisma, structuredClone(room))
+          if (!recorded.has(room.matchId) || (room.settings?.chessPool && !room.ratingResults)) {
+            await persistMatch(prisma, room)
             recorded.add(room.matchId)
           }
           announced.add(room.matchId)
@@ -123,6 +142,7 @@ export function startPlatformTick(context: {
           if (announced.size > 10000) announced.delete(announced.values().next().value!)
         }
       }
+      void context.chessMatchmaking.tick().catch(() => console.error('Chess matchmaking tick failed.'))
       if (Date.now() - lastSnapshot >= 5000) {
         lastSnapshot = Date.now()
         const config = await prisma.platformConfig.findMany()

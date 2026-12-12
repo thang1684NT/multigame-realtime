@@ -1,4 +1,5 @@
 import type { ChatMessage, GameKey, MatchScore, PlayerInfo, RoomSettings } from '@multigame/contracts'
+import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { updateMatchScore } from '../../games/services/match-score.service.js'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { caroEngine, type CaroGameState } from '../../../game-engines/caro/caro.engine.js'
@@ -26,6 +27,8 @@ export type RoomVisibility = 'PUBLIC' | 'PRIVATE'
 export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
+  matchmakingManaged?: boolean
+  ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
   matchScore?: MatchScore
   id?: string
   version?: number
@@ -94,6 +97,8 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     id: room.id,
     matchId: room.matchId,
     matchScore: room.matchScore,
+    matchmakingManaged: room.matchmakingManaged,
+    ratingResults: room.ratingResults,
     settings: room.settings,
     spectators: room.spectators?.map((player) => ({ ...player })),
     chessState: room.chessState,
@@ -199,6 +204,7 @@ export class LobbyStore {
       pictionaryState: null,
       createdAt: now
     }
+    if (room.game !== 'CHESS' || room.settings?.mode !== 'RANKED') delete room.settings?.chessPool
     this.rooms.set(code, room)
     this.socketToRoom.set(input.socketId, code)
     return { room, leftPrevious }
@@ -335,6 +341,8 @@ export class LobbyStore {
     if (room.hostSocketId !== input.socketId) {
       return { ok: false, error: 'Chỉ chủ phòng mới được bắt đầu ván chơi.' }
     }
+    if (room.matchmakingManaged && room.matchId)
+      return { ok: false, error: 'Hãy tìm trận xếp hạng mới để ghép đối thủ theo Elo hiện tại.' }
 
     if (
       room.status === 'PLAYING' &&
@@ -357,14 +365,16 @@ export class LobbyStore {
       return { ok: false, error: 'Có người chơi đang mất kết nối.' }
     if (
       room.settings?.mode === 'RANKED' &&
-      room.players.some((player) => !player.registered || player.isBot)
+      room.players.some((player) => player.isBot
+        ? !(room.game === 'CHESS' && room.matchmakingManaged && player.botProfileId)
+        : !player.registered)
     )
       return { ok: false, error: 'Chế độ xếp hạng cần tài khoản và không cho bot tham gia.' }
     const required = room.game === 'PICTIONARY' ? 3 : 2
     if (room.players.length < required) return { ok: false, error: 'Chưa đủ người để bắt đầu ván.' }
     if (
       room.settings?.mode === 'RANKED' &&
-      new Set(room.players.map((player) => player.accountId)).size !== room.players.length
+      new Set(room.players.map((player) => player.isBot ? player.botProfileId : player.accountId)).size !== room.players.length
     )
       return { ok: false, error: 'Chế độ xếp hạng cần các tài khoản khác nhau.' }
     if (
@@ -377,16 +387,23 @@ export class LobbyStore {
     const startsAt = Date.now() + 3000
     for (const player of room.players) player.ready = Boolean(player.isBot)
     room.finishReason = undefined
+    room.ratingResults = undefined
     room.matchId = randomUUID()
     room.actions = []
     if (room.game === 'CHESS') {
+      const preset = room.settings?.chessPool ? CHESS_POOLS[room.settings.chessPool] : undefined
+      if (preset && room.settings) {
+        room.settings.timeSeconds = preset.seconds
+        room.settings.increment = preset.increment
+        room.settings.turnSeconds = 0
+      }
       if (room.players.length !== 2)
         return { ok: false, error: 'Cần đủ 2 người chơi để bắt đầu cờ vua.' }
       room.chessState = startChess(
         { w: room.players[0], b: room.players[1] },
-        room.settings?.timeSeconds ?? 300,
-        room.settings?.increment ?? 0,
-        room.settings?.turnSeconds ?? 30,
+        preset?.seconds ?? room.settings?.timeSeconds ?? 300,
+        preset?.increment ?? room.settings?.increment ?? 0,
+        preset ? 0 : room.settings?.turnSeconds ?? 30,
         startsAt
       )
       room.caroState = null
@@ -715,6 +732,21 @@ export class LobbyStore {
   allRooms() {
     return [...this.rooms.values()]
   }
+  addChessBot(room: ActiveRoom, elo: number, profile?: { id: string; name: string; rating: number }) {
+    if (room.game !== 'CHESS' || room.status !== 'WAITING' || room.players.length >= 2)
+      throw new Error('Không thể thêm bot vào phòng này.')
+    if (room.settings?.mode === 'RANKED' && !(room.matchmakingManaged && profile))
+      throw new Error('Bot xếp hạng chỉ được hệ thống ghép trận.')
+    const bot: PlayerInfo = {
+      socketId: 'bot-' + randomUUID(), nickname: profile?.name ?? `Stockfish ${elo}`,
+      joinedAt: new Date().toISOString(), isBot: true, botElo: elo,
+      botProfileId: profile?.id, rating: profile?.rating ?? elo,
+      placementPlayed: 10, ready: true, connected: true
+    }
+    room.players.push(bot)
+    this.socketToRoom.set(bot.socketId, room.code)
+    return bot
+  }
   setSecurity(
     socketId: string,
     code: string,
@@ -723,6 +755,7 @@ export class LobbyStore {
     const room = this.getRoom(code)
     if (!room || room.hostSocketId !== socketId)
       throw new Error('Chỉ chủ phòng được đổi bảo mật phòng.')
+    if (room.matchmakingManaged) throw new Error('Không thay đổi cấu hình phòng ghép trận.')
     room.settings ??= {
       locked: false,
       allowSpectators: true,
@@ -797,6 +830,7 @@ export class LobbyStore {
     const room = this.getRoom(code)
     if (!room || room.hostSocketId !== socketId)
       throw new Error('Chỉ chủ phòng được thay đổi cấu hình.')
+    if (room.matchmakingManaged) throw new Error('Không thay đổi cấu hình phòng ghép trận.')
     if (
       (room.caroState && !room.caroState.winner) ||
       room.pictionaryState?.status === 'DRAWING' ||
@@ -821,6 +855,7 @@ export class LobbyStore {
       ...room.settings,
       ...settings
     }
+    if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool
     for (const player of room.players) player.ready = false
     return room
   }

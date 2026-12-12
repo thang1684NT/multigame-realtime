@@ -51,6 +51,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       throw new Error('Chờ ván hiện tại kết thúc để sẵn sàng.')
     const member = room.players.find((player) => player.socketId === socket.id)
     if (!member) throw new Error('Không có người chơi.')
+    if (room.matchmakingManaged && outcome(room)) throw new Error('Hãy tìm trận xếp hạng mới để ghép đối thủ theo Elo hiện tại.')
     member.ready = input.ready
     if (outcome(room) && room.players.every(player => player.ready || player.isBot)) {
       const previousMatch = room.matchId
@@ -127,12 +128,22 @@ export function registerRoomsGateway(context: GatewayContext) {
   )
   handle(
     'room:bot',
-    z.strictObject({ ...codeSchema.shape, difficulty: z.enum(['easy', 'medium', 'hard']) }),
+    z.strictObject({
+      ...codeSchema.shape,
+      difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+      elo: z.number().int().min(500).max(3000).optional()
+    }).refine(input => input.elo !== undefined || input.difficulty !== undefined),
     (input) => {
       const room = roomFor(input.code, true)
       if (room.game === 'PICTIONARY' || room.settings?.mode === 'RANKED')
         throw new Error('Bot chỉ hỗ trợ Caro/cờ vua chơi vui.')
-      store.addBot(room, input.difficulty)
+      if (room.game === 'CHESS') {
+        if (!context.stockfish.available) throw new Error('Bot đang tạm ngưng. Vui lòng thử lại sau.')
+        const elo = input.elo ?? { easy: 500, medium: 1500, hard: 2500 }[input.difficulty ?? 'medium']
+        store.addChessBot(room, elo)
+        return
+      }
+      store.addBot(room, input.difficulty ?? 'medium')
     }
   )
   handle(

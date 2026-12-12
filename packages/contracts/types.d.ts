@@ -66,6 +66,10 @@ export type ChessState = {
   drawOffer: string | null
 }
 export type PlayerInfo = {
+  botProfileId?: string
+  botElo?: number
+  rating?: number
+  placementPlayed?: number
   difficulty?: 'easy' | 'medium' | 'hard'
   ready?: boolean
   connected?: boolean
@@ -90,6 +94,8 @@ export type ChatMessage = {
 }
 
 export type ActiveRoom = {
+  ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
+  matchmakingManaged?: boolean
   matchScore?: MatchScore
   finishReason?: string
   hasPassword?: boolean
@@ -106,6 +112,7 @@ export type ActiveRoom = {
     timeSeconds: number
     increment: number
     mode: 'CASUAL' | 'RANKED'
+    chessPool?: import('./chess.js').ChessPool
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number

@@ -87,6 +87,7 @@ model Account {
   partyMembership PartyMember?
   sentRoomInvites RoomInvite[] @relation("RoomInviteSender")
   receivedRoomInvites RoomInvite[] @relation("RoomInviteRecipient")
+  chessRatings ChessRating[]
 }
 
 model Session {
@@ -112,6 +113,7 @@ model MatchRecord {
   roomCode     String
   game         Game
   mode         String   @default("CASUAL")
+  chessPool    String?
   status       String   @default("IN_GAME")
   participants Json
   config       Json
@@ -123,6 +125,61 @@ model MatchRecord {
   memberships  MatchParticipant[]
   @@index([game, endedAt])
   @@index([endedAt, id])
+  @@index([chessPool, endedAt])
+}
+
+model BotProfile {
+  id        String @id
+  name      String
+  engineElo Int
+  enabled   Boolean @default(true)
+  ratings   ChessRating[]
+}
+
+model ChessRating {
+  id              String @id @default(uuid())
+  ownerKey        String
+  accountId       String?
+  account         Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  botId           String?
+  bot             BotProfile? @relation(fields: [botId], references: [id], onDelete: Cascade)
+  pool            String
+  rating          Int @default(800)
+  peakRating      Int @default(800)
+  placementPlayed Int @default(0)
+  played          Int @default(0)
+  wins            Int @default(0)
+  losses          Int @default(0)
+  draws           Int @default(0)
+  updatedAt       DateTime @updatedAt
+  @@unique([ownerKey, pool])
+  @@index([pool, rating])
+  @@index([accountId])
+}
+
+model ChessRatingChange {
+  id        String @id @default(uuid())
+  matchId   String
+  ownerKey  String
+  pool      String
+  before    Int
+  after     Int
+  k         Int
+  expected  Float
+  createdAt DateTime @default(now())
+  @@unique([matchId, ownerKey])
+  @@index([ownerKey, pool])
+}
+
+model ChessSeasonRating {
+  id              String @id @default(uuid())
+  seasonId        String
+  ownerKey        String
+  pool            String
+  rating          Int
+  played          Int @default(0)
+  @@unique([seasonId, ownerKey, pool])
+  @@index([seasonId, pool, rating])
 }
 
 model MatchParticipant {

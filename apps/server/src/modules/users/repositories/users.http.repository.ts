@@ -1,6 +1,9 @@
 import { type Prisma, type PrismaClient } from '@prisma/client'
 export class UsersHttpRepository {
   constructor(private readonly db: PrismaClient) {}
+  chessRating_findMany<T extends Prisma.ChessRatingFindManyArgs>(args: Prisma.SelectSubset<T, Prisma.ChessRatingFindManyArgs>) {
+    return this.db.chessRating.findMany(args)
+  }
   rating_findMany<T extends Prisma.RatingFindManyArgs>(
     args: Prisma.SelectSubset<T, Prisma.RatingFindManyArgs>
   ) {

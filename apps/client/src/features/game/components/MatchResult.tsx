@@ -5,8 +5,12 @@ import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Button } from '../../../components/ui/Button'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../room/hooks/useRoomActions'
+import { RankBadge } from '../../chess-ranks/RankBadge'
+import { useNavigate } from 'react-router-dom'
+import { queryClient } from '../../../lib/query-client'
 
 export function MatchResult({ room }: { room: ActiveRoom }) {
+  const navigate = useNavigate()
   const [expanded, setExpanded] = useState(true),
     socketId = useAppStore((state) => state.socket?.id),
     action = useRoomActions()
@@ -15,6 +19,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     pict = room.pictionaryState
   const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
   const previousCompleted = useRef(completed)
+  useEffect(() => {
+    if (completed && room.ratingResults) void queryClient.invalidateQueries({ queryKey: ['me'] })
+  }, [completed, room.ratingResults])
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
     const state = caro ?? chess
@@ -64,6 +71,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
               ? 'Một ván đấu thật đẹp. Chơi tiếp chứ?'
               : 'Ván mới, cơ hội mới. Bạn sẵn sàng chưa?'
   const allReady = room.players.every((player) => player.ready || player.isBot)
+  const ratingResult = room.ratingResults?.find(result => result.socketId === socketId)
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
   return (
@@ -97,6 +105,10 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         <h2>{title}</h2>
         {expanded && <p>{subtitle}</p>}
       </div>
+      {ratingResult && <div className="ranked-rating-result">
+        <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />
+        <strong>{ratingResult.before} → {ratingResult.after} Elo ({ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before})</strong>
+      </div>}
       <div className="rematch-readiness">
         {room.players.map((player) => (
           <span key={player.socketId} className={player.ready || player.isBot ? 'ready' : ''}>
@@ -106,7 +118,10 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         ))}
       </div>
       <div className="result-actions">
-        {self && (
+        {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
+          await action.leave()
+          navigate('/games/chess?mode=RANKED')
+        })}>Tìm trận xếp hạng mới</Button> : self && (
           <Button
             variant={self.ready ? 'secondary' : 'primary'}
             busy={action.busy}
@@ -122,7 +137,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
           </button>
         )}
       </div>
-      {self && (
+      {self && !room.matchmakingManaged && (
         <small className="muted">
           {allReady ? 'Đang vào ván mới…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}
         </small>

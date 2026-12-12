@@ -19,6 +19,7 @@ import {
   type RoomLeaveOutcome
 } from '../../modules/rooms/services/room.service.js'
 import { sendAck } from '../events/ack.js'
+import { settingsSchema } from '../events/room.schemas.js'
 import { SocketRateLimiter } from '../socket-rate-limiter.js'
 
 export const MIN_NICKNAME_LENGTH = 2
@@ -55,20 +56,7 @@ const createRoomSchema = z.strictObject({
     .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
   game: z.enum(['CARO', 'PICTIONARY', 'CHESS'], { error: 'Chọn Caro hoặc vẽ đoán chữ.' }),
   password: z.string().min(1).max(64).optional(),
-  settings: z
-    .strictObject({
-      allowUndo: z.boolean().optional(),
-      wordSetKey: z.string().max(80).optional(),
-      roundSeconds: z.number().int().min(30).max(180).optional(),
-      locked: z.boolean().optional(),
-      allowSpectators: z.boolean().optional(),
-      readyRequired: z.boolean().optional(),
-      turnSeconds: z.number().int().min(10).max(300).optional(),
-      timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(3600)]).optional(),
-      increment: z.number().int().min(0).max(60).optional(),
-      mode: z.enum(['CASUAL', 'RANKED']).optional()
-    })
-    .optional(),
+  settings: settingsSchema.optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
 })
 

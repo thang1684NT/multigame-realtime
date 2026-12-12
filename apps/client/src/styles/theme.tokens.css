@@ -1,4 +1,30 @@
 :root {
+  --chess-hub-background-image: url('/artwork/chess-lobby-dark.png');
+  --chess-hub-background-overlay: linear-gradient(180deg, #0d0b2333, #0d0b231a 55%, #0d0b2359);
+  --ranked-surface: #211c3cdb;
+  --ranked-surface-strong: #292244;
+  --ranked-border: #65528a;
+  --ranked-ink: #f1ebff;
+  --ranked-muted: #b5a7d1;
+  --ranked-purple: #b393ff;
+  --ranked-blue: #70caff;
+  --ranked-bolt: #ffcf66;
+  --ranked-shadow: 0 8px 24px #08041926, inset 0 1px 0 #e6daff20;
+  --ranked-cta-gradient: linear-gradient(110deg, #8025e9, #6143ee 50%, #1687f0);
+  --ranked-crest-base: #5029a2;
+  --ranked-crest-ribbon: #7135c2;
+  --ranked-piece-highlight: #ffffff;
+  --ranked-piece-fill: #e4d8ff;
+  --ranked-piece-shade: #9374db;
+  --ranked-piece-outline: #a989e4;
+  --rank-bronze: #d59d70;
+  --rank-silver: #c1cfdf;
+  --rank-gold: #f2d16d;
+  --rank-platinum: #76ddc9;
+  --rank-diamond: #80ccff;
+  --rank-master: #c5a1ff;
+  --rank-grandmaster: #ffaeaa;
+  --rank-elite: #ffe5a6;
   --chess-square-light: #d9d8e8;
   --chess-square-dark: #77758f;
   --chess-frame: #35334e;
@@ -114,6 +140,25 @@
   --color-info-text: var(--focus);
 }
 :root[data-theme='light'] {
+  --chess-hub-background-image: url('/artwork/chess-lobby-light.png');
+  --chess-hub-background-overlay: linear-gradient(180deg, #f5efff33, #f5efff1a 55%, #f5efff59);
+  --ranked-surface: #fcfaffb8;
+  --ranked-surface-strong: #f9f5ff;
+  --ranked-border: #d4c5f7;
+  --ranked-ink: #1d0a56;
+  --ranked-muted: #75639e;
+  --ranked-purple: #6b30df;
+  --ranked-blue: #168be3;
+  --ranked-bolt: #ffcc50;
+  --ranked-shadow: 0 5px 12px #7750c216, 0 1px 2px #7750c220, inset 0 1px 0 #ffffff;
+  --rank-bronze: #87502b;
+  --rank-silver: #526778;
+  --rank-gold: #82600b;
+  --rank-platinum: #147763;
+  --rank-diamond: #216ca0;
+  --rank-master: #7847b4;
+  --rank-grandmaster: #a53d4e;
+  --rank-elite: #896007;
   --chess-square-light: #f3ecf2;
   --chess-square-dark: #a79ab9;
   --chess-frame: #c4b5cf;
