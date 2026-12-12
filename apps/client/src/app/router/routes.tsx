@@ -4,6 +4,8 @@ import { Loading } from '../../components/feedback/Feedback'
 import AuthLayout from '../layouts/AuthLayout'
 import GameLayout from '../layouts/GameLayout'
 import MainLayout from '../layouts/MainLayout'
+import AdminLayout from '../layouts/AdminLayout'
+import { useAppStore } from '../../stores/app.store'
 import ProtectedRoute from './ProtectedRoute'
 const Lobby = lazy(() => import('../../features/lobby'))
 const GameHub = lazy(() => import('../../features/game-hub'))
@@ -15,21 +17,104 @@ const Notifications = lazy(() => import('../../features/notification'))
 const Profile = lazy(() => import('../../features/profile'))
 const Leaderboard = lazy(() => import('../../features/leaderboard'))
 const History = lazy(() => import('../../features/game'))
-const Admin = lazy(() => import('../../features/admin'))
+const AdminDashboard = lazy(() => import('../../features/admin/components/AdminDashboard'))
+const AdminLogin = lazy(() => import('../../features/admin/components/AdminLogin'))
+const AdminUsers = lazy(() => import('../../features/admin/components/AdminUsers'))
+const AdminUserDetail = lazy(() => import('../../features/admin/components/AdminUserDetail'))
+const AdminWallets = lazy(() => import('../../features/admin/components/AdminWallets'))
+const AdminAudit = lazy(() => import('../../features/admin/components/AdminAudit'))
+const AdminContent = lazy(() => import('../../features/admin/components/AdminContent'))
+const AdminSeasons = lazy(() =>
+  import('../../features/admin/components/AdminContent').then((m) => ({ default: m.AdminSeasons }))
+)
+const AdminRooms = lazy(() =>
+  import('../../features/admin/components/AdminOperations').then((m) => ({ default: m.AdminRooms }))
+)
+const AdminMatches = lazy(() =>
+  import('../../features/admin/components/AdminOperations').then((m) => ({
+    default: m.AdminMatches
+  }))
+)
+const AdminMatchDetail = lazy(() =>
+  import('../../features/admin/components/AdminOperations').then((m) => ({
+    default: m.AdminMatchDetail
+  }))
+)
+const AdminReports = lazy(() =>
+  import('../../features/admin/components/AdminOperations').then((m) => ({
+    default: m.AdminReports
+  }))
+)
+const AdminSkins = lazy(() => import('../../features/admin/components/AdminSkins'))
+const Cosmetics = lazy(() => import('../../features/cosmetics'))
 const Templates = lazy(() => import('../../features/room/components/TemplatesPage'))
+function Landing() {
+  const account = useAppStore((s) => s.account),
+    ready = useAppStore((s) => s.sessionReady)
+  if (!ready) return <Loading />
+  return ['ADMIN', 'MODERATOR'].includes(account?.role ?? '') ? (
+    <Navigate to="/admin/dashboard" replace />
+  ) : (
+    <Lobby />
+  )
+}
 export function AppRoutes() {
   const routes = useRoutes([
+    { path: 'admin/login', element: <AdminLogin /> },
+    {
+      element: <ProtectedRoute admin />,
+      children: [
+        {
+          path: 'admin',
+          element: <AdminLayout />,
+          children: [
+            { index: true, element: <Navigate to="dashboard" replace /> },
+            { path: 'dashboard', element: <AdminDashboard /> },
+            { path: 'users', element: <AdminUsers /> },
+            { path: 'users/:id', element: <AdminUserDetail /> },
+            { path: 'rooms', element: <AdminRooms /> },
+            { path: 'matches', element: <AdminMatches /> },
+            { path: 'matches/:id', element: <AdminMatchDetail /> },
+            { path: 'reports', element: <AdminReports /> },
+            { path: 'audit', element: <AdminAudit /> },
+            {
+              element: <ProtectedRoute adminOnly />,
+              children: [
+                { path: 'wallets', element: <AdminWallets /> },
+                { path: 'skins', element: <AdminSkins /> },
+                { path: 'games', element: <AdminContent key="games" /> },
+                { path: 'word-sets', element: <AdminContent key="word-sets" /> },
+                { path: 'settings', element: <AdminContent key="settings" /> },
+                { path: 'seasons', element: <AdminSeasons /> }
+              ]
+            },
+            { path: 'catalog', element: <Navigate to="/admin/games" replace /> },
+            {
+              path: '*',
+              element: (
+                <div className="admin-section">
+                  <h1>Không tìm thấy trang quản trị</h1>
+                  <a href="/admin/dashboard">Về tổng quan</a>
+                </div>
+              )
+            }
+          ]
+        }
+      ]
+    },
     {
       element: <MainLayout />,
       children: [
-        { index: true, element: <Lobby /> },
-        { path: 'lobby', element: <Navigate to="/" replace /> },
+        { index: true, element: <Landing /> },
+        { path: 'lobby', element: <Lobby /> },
+        { path: 'play', element: <Lobby /> },
         { path: 'games/:game', element: <GameHub /> },
         { path: 'rooms', element: <Rooms /> },
         { path: 'leaderboard', element: <Leaderboard /> },
         { path: 'history', element: <History /> },
         { path: 'notifications', element: <Notifications /> },
         { path: 'templates', element: <Templates /> },
+        { path: 'shop', element: <Cosmetics /> },
         { element: <GameLayout />, children: [{ path: 'rooms/:code', element: <Room /> }] },
         {
           element: <ProtectedRoute />,
@@ -37,8 +122,7 @@ export function AppRoutes() {
             { path: 'friends', element: <Friends /> },
             { path: 'profile', element: <Profile /> }
           ]
-        },
-        { element: <ProtectedRoute admin />, children: [{ path: 'admin', element: <Admin /> }] }
+        }
       ]
     },
     {

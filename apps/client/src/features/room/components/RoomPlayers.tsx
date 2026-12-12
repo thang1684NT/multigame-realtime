@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { chessPositionView } from '../../../games/chess/hooks/useChessPosition'
 import { CapturedRail } from '../../../games/chess/components/CapturedRail'
 import { ChessPiece } from '../../../games/chess/components/ChessPiece'
+import { usePlayerCosmetics } from '../../cosmetics/hooks/useCosmetics'
+import { mediaUrl } from '../../../utils/media'
 import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Avatar } from '../../../components/common/Avatar'
 import { useDialog } from '../../../components/ui/DialogProvider'
@@ -46,6 +48,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     playGameSound('warning')
   }, [playing, countdown, activeId, socketId, warningSeconds, state?.turnDeadlineAt])
   const host = room.hostSocketId === socketId
+  const { players: appearances, frame: localFrame } = usePlayerCosmetics(room.players)
   const players = arena
     ? [...room.players].sort(
         (a, b) => Number(b.socketId === socketId) - Number(a.socketId === socketId)
@@ -93,16 +96,19 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
           const { mark, active, remaining, seconds } = clock(player),
             mine = player.socketId === socketId
           const urgent = active && playing && ((seconds !== null && seconds <= 5) || (remaining !== null && remaining <= 10000))
+          const appearance = player.accountId ? appearances[player.accountId] : undefined
+          const frame = arena ? localFrame : undefined
           return (
             <li
               key={player.socketId}
               data-side={mark}
-              className={`player-tile ${mine ? 'is-self' : ''} ${active && playing ? 'has-turn' : ''} ${urgent ? 'time-critical' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
+              className={`player-tile ${frame ? 'has-player-frame' : ''} ${mine ? 'is-self' : ''} ${active && playing ? 'has-turn' : ''} ${urgent ? 'time-critical' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
             >
+              {frame?.theme.frameImage && <span className="player-skin-ornament" style={{ backgroundImage: `url("${mediaUrl(frame.theme.frameImage)}")` }} aria-hidden="true" />}
               <div className="player-identity">
                 {arena ? (
                   <div className="player-emblem" aria-hidden="true">
-                    {room.chessState
+                    {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : room.chessState
                       ? <ChessPiece piece={mark === 'w' ? 'N' : 'n'} />
                       : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{mark || player.nickname.slice(0, 1)}</span>}
                     {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}

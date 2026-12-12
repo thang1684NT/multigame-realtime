@@ -1,5 +1,6 @@
 import { Activity, Flag, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { PageHeading } from '../../../components/common/PageHeading'
 import { EmptyState, ErrorState, Loading } from '../../../components/feedback/Feedback'
 import { Button } from '../../../components/ui/Button'
@@ -47,6 +48,7 @@ export default function AdminPage() {
         eyebrow="VẬN HÀNH MULTIGAME"
         title="Quản trị"
         description="Giữ cuộc chơi công bằng và thoải mái."
+        action={account?.role === 'ADMIN' && <Link className="btn secondary" to="/admin/skins">Skin & cửa hàng</Link>}
       />
       <section className="surface admin-panel">
         <div className="admin-summary">

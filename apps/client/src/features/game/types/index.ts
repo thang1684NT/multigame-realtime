@@ -5,6 +5,7 @@ export type Match = {
   mode: string
   status: string
   roomCode: string
+  startedAt: string
   endedAt: string
   participants: Array<{ socketId: string; nickname: string; accountId?: string }>
   result: { winners: string[]; draw: boolean; reason: string }

@@ -5,6 +5,8 @@ import { playGameSound } from '../../../games/shared/hooks/turn-sound'
 import { Button } from '../../../components/ui/Button'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../room/hooks/useRoomActions'
+import { useInventory } from '../../cosmetics/hooks/useCosmetics'
+import { resolveSkinEffects } from '../../cosmetics/runtime/registry'
 
 export function MatchResult({ room }: { room: ActiveRoom }) {
   const [expanded, setExpanded] = useState(true),
@@ -14,6 +16,20 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     chess = room.chessState,
     pict = room.pictionaryState
   const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
+  const inventory = useInventory(), sakura = Boolean(chess && resolveSkinEffects(inventory.data?.equipped).finisher === 'sakura-moonfall')
+  const [finisherPlaying, setFinisherPlaying] = useState(false)
+  const previousWinner = useRef(chess?.winner)
+  useEffect(() => {
+    const old = previousWinner.current
+    previousWinner.current = chess?.winner
+    if (sakura && chess?.winner && chess.winner !== 'DRAW' && !old) setFinisherPlaying(true)
+    if (!chess?.winner) setFinisherPlaying(false)
+  }, [sakura, chess?.winner])
+  useEffect(() => {
+    if (!finisherPlaying) return
+    const timer = window.setTimeout(() => setFinisherPlaying(false), 3000)
+    return () => clearTimeout(timer)
+  }, [finisherPlaying])
   const previousCompleted = useRef(completed)
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
@@ -24,7 +40,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       playGameSound('lost')
     previousCompleted.current = completed
   }, [completed, caro, chess, room.players, socketId])
-  if (!completed) return null
+  if (!completed || finisherPlaying) return null
   const self = room.players.find((player) => player.socketId === socketId)
   const state = caro ?? chess,
     winner =
@@ -68,7 +84,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
   return (
     <div
-      className={`match-result ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
+      className={`match-result ${sakura ? 'sakura-result' : ''} ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
       aria-live="polite"
     >
       {expanded && (
@@ -93,8 +109,8 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         </>
       )}
       <div className="result-copy">
-        <span className="eyebrow">VÁN ĐẤU KẾT THÚC</span>
-        <h2>{title}</h2>
+        <span className="eyebrow">{sakura ? 'SAKURA · DẠ NGUYỆT' : 'VÁN ĐẤU KẾT THÚC'}</span>
+        <h2>{sakura ? draw ? 'Nguyệt hòa · Ngang tài' : won ? 'Hoa khai · Chiến thắng' : self ? 'Hoa lạc · Hạ cờ' : title : title}</h2>
         {expanded && <p>{subtitle}</p>}
       </div>
       <div className="rematch-readiness">

@@ -1,0 +1,38 @@
+import { z } from 'zod'
+import type { HttpContext } from '../../shared/interfaces/application.interface.js'
+import { CosmeticsService, requireAdmin } from './cosmetics.service.js'
+import { uploadSkinAsset } from './cosmetics.assets.js'
+import { readImage, uploadImage } from '../media/media.service.js'
+import { publicAccount } from '../auth/services/auth.service.js'
+
+export function registerCosmeticsModule(context: HttpContext) {
+  const { router, endpoint } = context, service = new CosmeticsService(context.prisma)
+  router.get('/cosmetics/catalog', endpoint(async req => service.catalog(req.query), false))
+  router.get('/cosmetics/inventory', endpoint(async (_req, _res, ctx) => service.inventory(ctx.account.id), true, true))
+  router.get('/cosmetics/wallet', endpoint(async (req, _res, ctx) => service.ledger(ctx.account.id, req.query), true, true))
+  router.get('/cosmetics/appearance/:id', endpoint(async (req, _res, ctx) => {
+    const id = z.string().uuid().parse(req.params.id)
+    const [equipped, user] = await Promise.all([id === ctx.account.id ? service.appearance(id) : Promise.resolve({}), context.prisma.account.findUnique({ where: { id }, select: { avatarUrl: true } })])
+    return { equipped, avatarPath: user?.avatarUrl ?? null }
+  }, true))
+  router.post('/cosmetics/purchase', endpoint(async (req, _res, ctx) => service.purchase(ctx.account.id, req.body), true, true))
+  router.put('/cosmetics/equipped', endpoint(async (req, _res, ctx) => service.equip(ctx.account.id, req.body), true, true))
+  router.put('/cosmetics/loadout', endpoint(async (req, _res, ctx) => service.equipLoadout(ctx.account.id, req.body), true, true))
+  router.post('/me/avatar', endpoint(async (req, _res, ctx) => {
+    const { buffer, contentType } = readImage(req.body, 2 * 1024 * 1024)
+    const asset = await uploadImage(buffer, contentType, 'avatars', ctx.account.id)
+    const account = await context.prisma.account.update({ where: { id: ctx.account.id }, data: { avatarUrl: asset.path } })
+    return publicAccount(account)
+  }, true, true))
+  router.get('/admin/skins', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); return service.catalog(req.query, true) }, true, true, true))
+  router.post('/admin/skins', endpoint(async (req, _res, ctx) => service.saveSkin(ctx.account, req.body), true, true, true))
+  router.patch('/admin/skins/:id', endpoint(async (req, _res, ctx) => service.saveSkin(ctx.account, req.body, z.string().uuid().parse(req.params.id)), true, true, true))
+  router.post('/admin/users/:id/coins', endpoint(async (req, _res, ctx) => service.adjustCoins(ctx.account, z.string().uuid().parse(req.params.id), req.body), true, true, true))
+  router.get('/admin/users/:id/wallet', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); return service.ledger(z.string().uuid().parse(req.params.id), req.query) }, true, true, true))
+  router.post('/admin/skin-assets', endpoint(async (req, _res, ctx) => {
+    requireAdmin(ctx.account)
+    const asset = await uploadSkinAsset(req.body)
+    await context.prisma.auditLog.create({ data: { actorId: ctx.account.id, action: 'SKIN_ASSET_UPLOAD', details: asset } })
+    return asset
+  }, true, true, true))
+}

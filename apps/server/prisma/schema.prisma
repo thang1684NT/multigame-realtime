@@ -87,6 +87,15 @@ model Account {
   partyMembership PartyMember?
   sentRoomInvites RoomInvite[] @relation("RoomInviteSender")
   receivedRoomInvites RoomInvite[] @relation("RoomInviteRecipient")
+  wallet       Wallet?
+  ownedSkins   OwnedSkin[]
+  equippedSkins EquippedSkin[]
+  walletEntries WalletTransaction[]
+
+  @@index([createdAt, id])
+  @@index([isGuest, createdAt])
+  @@index([role, createdAt])
+  @@index([bannedUntil])
 }
 
 model Session {
@@ -202,6 +211,73 @@ model AuditLog {
   targetId  String?
   details   Json     @default("{}")
   createdAt DateTime @default(now())
+  @@index([createdAt, id])
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+}
+
+model SkinItem {
+  id           String @id @default(uuid())
+  slug         String @unique
+  name         String
+  description  String @default("")
+  category     String
+  rarity       String @default("COMMON")
+  price        Int @default(0)
+  active       Boolean @default(true)
+  featured     Boolean @default(false)
+  previewImage String?
+  collection   String @default("")
+  theme        Json @default("{}")
+  sortOrder    Int @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  owners       OwnedSkin[]
+  equipped     EquippedSkin[]
+  @@index([active, category, sortOrder])
+}
+
+model Wallet {
+  accountId String @id
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  balance   Int @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model WalletTransaction {
+  id             String @id @default(uuid())
+  accountId      String
+  account        Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String @unique
+  createdAt      DateTime @default(now())
+  @@index([accountId, createdAt, id])
+  @@index([kind, createdAt])
+}
+
+model OwnedSkin {
+  id         String @id @default(uuid())
+  accountId  String
+  account    Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  skinId     String
+  skin       SkinItem @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  paid       Int @default(0)
+  acquiredAt DateTime @default(now())
+  @@unique([accountId, skinId])
+  @@index([accountId, acquiredAt])
+}
+
+model EquippedSkin {
+  id        String @id @default(uuid())
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category  String
+  skinId    String
+  skin      SkinItem @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  @@unique([accountId, category])
 }
 
 model Achievement {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaPath } from '../../media/media.service.js'
 export const password = z
   .string()
   .min(10, 'Mật khẩu cần ít nhất 10 ký tự.')
@@ -6,7 +7,7 @@ export const password = z
 export const profile = z.strictObject({
   displayName: z.string().trim().min(2).max(24),
   avatarUrl: z
-    .union([z.url().refine((url) => url.startsWith('https://')), z.literal('')])
+    .union([mediaPath, z.url().refine((url) => url.startsWith('https://')), z.literal('')])
     .optional(),
   settings: z
     .strictObject({

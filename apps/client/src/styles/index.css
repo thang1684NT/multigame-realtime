@@ -8,6 +8,9 @@
 @import './chess.css';
 @import './game-hub.css';
 @import './board-experience.css';
+@import './cosmetics.css';
+@import './inventory.css';
+@import './skin-board.css';
 
 * {
   box-sizing: border-box;

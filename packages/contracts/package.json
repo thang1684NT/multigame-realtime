@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./skin-effects": { "types": "./skin-effects.d.ts", "import": "./skin-effects.js" },
+    "./cosmetics": { "types": "./cosmetics.d.ts" },
+    "./admin": { "types": "./admin.d.ts" },
     ".": {
       "types": "./types.d.ts",
       "import": "./schemas.js"

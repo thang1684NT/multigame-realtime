@@ -1,4 +1,4 @@
-import { Game } from '@prisma/client'
+import { Game, type Prisma } from '@prisma/client'
 import { z } from 'zod'
 import type {
   ApplicationContext,
@@ -7,8 +7,14 @@ import type {
 import { accountEvents } from '../../auth/services/auth.service.js'
 import { uuid } from '../../auth/validators/auth.schema.js'
 import type { AdminHttpRepository } from '../repositories/admin.http.repository.js'
+import { serialTransaction } from '../../../shared/database/transaction.js'
 export function createAdminService(context: ApplicationContext, repository: AdminHttpRepository) {
   const { store } = context
+  const writeConfig = (actorId: string, key: string, value: Prisma.InputJsonValue, action: string) => serialTransaction(context.prisma, async tx => {
+    const before = await tx.platformConfig.findUnique({ where: { key } })
+    await tx.platformConfig.upsert({ where: { key }, create: { key, value }, update: { value } })
+    await tx.auditLog.create({ data: { actorId, action, details: { key, before: before?.value ?? null, after: value } } })
+  })
   return {
     postReports: (async (req, res, ctx) => {
       const input = z
@@ -54,12 +60,12 @@ export function createAdminService(context: ApplicationContext, repository: Admi
       }
       return repository.report_create({ data: { ...input, reporterId: ctx.account.id } })
     }) satisfies ServiceOperation,
-    getAdminOverview: (async () => ({
+    getAdminOverview: (async (_req, _res, ctx) => ({
       accounts: await repository.account_count({}),
       matches: await repository.matchRecord_count({}),
       reports: await repository.report_findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
-      audit: await repository.auditLog_findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
-      config: await repository.platformConfig_findMany({})
+      audit: await repository.auditLog_findMany({ where: ctx.account.role === 'ADMIN' ? {} : { actorId: ctx.account.id }, orderBy: { createdAt: 'desc' }, take: 100 }),
+      config: ctx.account.role === 'ADMIN' ? await repository.platformConfig_findMany({ where: { OR: [{ key: 'enabledGames' }, { key: 'chatBlockedWords' }, { key: { startsWith: 'words:' } }] } }) : []
     })) satisfies ServiceOperation,
     patchAdminReportsId: (async (req, _res, ctx) => {
       const input = z
@@ -90,14 +96,12 @@ export function createAdminService(context: ApplicationContext, repository: Admi
         res.status(404)
         return { error: 'Không tìm thấy tin nhắn.' }
       }
-      await repository.chatMessage_update({
-        where: { id: message.id },
-        data: { deletedAt: new Date() }
+      const changed = await context.prisma.$transaction(async tx => {
+        const changed = await tx.chatMessage.updateMany({ where: { id: message.id, deletedAt: null }, data: { deletedAt: new Date() } })
+        if (changed.count) await tx.auditLog.create({ data: { actorId: ctx.account.id, action: 'HIDE_CHAT', targetId: message.id } })
+        return changed.count
       })
-      await repository.auditLog_create({
-        data: { actorId: ctx.account.id, action: 'HIDE_CHAT', targetId: message.id }
-      })
-      accountEvents.emit('chat-hidden', { id: message.id, roomId: message.roomId })
+      if (changed) accountEvents.emit('chat-hidden', { id: message.id, roomId: message.roomId })
       return { ok: true }
     }) satisfies ServiceOperation,
     postAdminBan: (async (req, res, ctx) => {
@@ -171,14 +175,7 @@ export function createAdminService(context: ApplicationContext, repository: Admi
       const games = z
         .strictObject({ games: z.array(z.enum(Game)).min(1).max(3) })
         .parse(req.body).games
-      await repository.platformConfig_upsert({
-        where: { key: 'enabledGames' },
-        create: { key: 'enabledGames', value: games },
-        update: { value: games }
-      })
-      await repository.auditLog_create({
-        data: { actorId: ctx.account.id, action: 'GAME_CATALOG_UPDATE', details: { games } }
-      })
+      await writeConfig(ctx.account.id, 'enabledGames', games, 'GAME_CATALOG_UPDATE')
       return { ok: true }
     }) satisfies ServiceOperation,
     postAdminWords: (async (req, res, ctx) => {
@@ -203,36 +200,15 @@ export function createAdminService(context: ApplicationContext, repository: Admi
         res.status(400)
         return { error: 'Bộ từ bị trùng sau khi bỏ dấu.' }
       }
-      await repository.platformConfig_upsert({
-        where: { key: 'words:' + input.key },
-        create: { key: 'words:' + input.key, value: input.words },
-        update: { value: input.words }
-      })
-      await repository.auditLog_create({
-        data: {
-          actorId: ctx.account.id,
-          action: 'WORD_PACK_UPDATE',
-          details: { key: input.key, count: input.words.length }
-        }
-      })
+      await writeConfig(ctx.account.id, 'words:' + input.key, input.words, 'WORD_PACK_UPDATE')
       return { ok: true }
     }) satisfies ServiceOperation,
-    postAdminChatFilter: (async (req, _res, ctx) => {
+    postAdminChatFilter: (async (req, res, ctx) => {
+      if (ctx.account.role !== 'ADMIN') { res.status(403); return { error: 'Chỉ quản trị viên được đổi bộ lọc.' } }
       const words = z
         .strictObject({ words: z.array(z.string().trim().min(2).max(40)).max(200) })
         .parse(req.body).words
-      await repository.platformConfig_upsert({
-        where: { key: 'chatBlockedWords' },
-        create: { key: 'chatBlockedWords', value: words },
-        update: { value: words }
-      })
-      await repository.auditLog_create({
-        data: {
-          actorId: ctx.account.id,
-          action: 'CHAT_FILTER_UPDATE',
-          details: { count: words.length }
-        }
-      })
+      await writeConfig(ctx.account.id, 'chatBlockedWords', words, 'CHAT_FILTER_UPDATE')
       return { ok: true }
     }) satisfies ServiceOperation
   }
