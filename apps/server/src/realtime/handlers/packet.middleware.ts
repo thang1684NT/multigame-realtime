@@ -3,6 +3,7 @@ import type { RedisConnection } from '../../config/redis.config.js'
 import type { Accounts } from '../../modules/auth/services/auth.service.js'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
 import { PublicError } from '../../shared/errors/public.error.js'
+import { blockedByMaintenance, maintenanceMessage } from '../../modules/admin/services/platform-notices.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 export function installPacketMiddleware(
   context: Pick<
@@ -30,6 +31,11 @@ export function installPacketMiddleware(
         lastVerified = Date.now()
       }
       const event = packet[0] as string
+      if (blockedByMaintenance(event, packet[1], socket.data.session?.account?.role)) {
+        const ack = packet.at(-1)
+        if (typeof ack === 'function') ack({ ok: false, code: 'MAINTENANCE', error: maintenanceMessage() })
+        return
+      }
       if (event === 'room:create' && packet[1] && !enabledGames().includes(packet[1].game)) {
         const ack = packet.at(-1)
         if (typeof ack === 'function') ack({ ok: false, error: 'Game đang tạm khóa.' })

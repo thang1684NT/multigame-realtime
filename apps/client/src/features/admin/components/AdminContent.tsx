@@ -184,7 +184,7 @@ export function AdminSeasons() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : (
           <div className="admin-table-scroll">
             <table className="admin-table">

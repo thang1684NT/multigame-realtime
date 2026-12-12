@@ -27,6 +27,12 @@ export const reportStatusLabel = pick({
   DISMISSED: 'Đã bỏ qua'
 })
 
+export const appealStatusLabel = pick({
+  PENDING: 'Chờ xử lý',
+  ACCEPTED: 'Đã chấp nhận',
+  REJECTED: 'Đã từ chối'
+})
+
 export const walletKindLabel = pick({
   PURCHASE: 'Mua skin',
   ADMIN_ADJUSTMENT: 'Điều chỉnh xu',
@@ -40,6 +46,14 @@ export const auditActionLabel = pick({
   USER_PROFILE: 'Sửa hồ sơ',
   USER_ROLE: 'Đổi vai trò',
   USER_BAN: 'Khóa/mở khóa tài khoản',
+  ANNOUNCEMENT_CREATE: 'Tạo thông báo hệ thống',
+  ANNOUNCEMENT_END: 'Kết thúc thông báo hệ thống',
+  MAINTENANCE_ON: 'Bật chế độ bảo trì',
+  MAINTENANCE_OFF: 'Tắt chế độ bảo trì',
+  BAN_APPEAL_CREATE: 'Gửi kháng cáo khóa',
+  BAN_APPEAL_ACCEPT: 'Chấp nhận kháng cáo',
+  BAN_APPEAL_REJECT: 'Từ chối kháng cáo',
+  ADMIN_STEP_UP_FAILED: 'Nhập sai mật khẩu xác nhận',
   USER_REVOKE: 'Thu hồi phiên',
   BAN: 'Khóa tài khoản',
   UNBAN: 'Mở khóa tài khoản',
@@ -68,4 +82,25 @@ export const statsSectionLabel = pick({
   recentUsers: 'người dùng mới nhất',
   recentAudit: 'nhật ký gần đây',
   activity: 'người chơi hoạt động'
+})
+
+export const matchReasonLabel = pick({
+  CHECKMATE: 'Chiếu hết',
+  STALEMATE: 'Hết nước đi (hòa)',
+  REPETITION: 'Lặp lại thế cờ ba lần (hòa)',
+  INSUFFICIENT_MATERIAL: 'Không đủ quân chiếu hết (hòa)',
+  FIFTY_MOVE: 'Luật 50 nước (hòa)',
+  AGREEMENT: 'Hai bên đồng ý hòa',
+  RESIGN: 'Đầu hàng',
+  TIMEOUT: 'Hết giờ',
+  DISCONNECT: 'Mất kết nối',
+  LEFT_ROOM: 'Rời phòng',
+  PLAYER_LEFT: 'Người chơi rời ván',
+  KICKED: 'Bị chủ phòng mời ra',
+  ADMIN_KICK: 'Quản trị viên mời người chơi ra',
+  ADMIN_CLOSED: 'Quản trị viên đóng phòng',
+  SERVER_RESTART: 'Máy chủ khởi động lại',
+  BOARD_FULL: 'Hết ô trống (hòa)',
+  FIVE_IN_A_ROW: 'Đủ 5 quân liên tiếp',
+  ROUNDS_COMPLETE: 'Hoàn tất các lượt vẽ'
 })

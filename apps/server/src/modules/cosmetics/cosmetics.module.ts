@@ -1,3 +1,4 @@
+import { requireStepUp } from '../admin/services/admin-step-up.js'
 import { z } from 'zod'
 import type { HttpContext } from '../../shared/interfaces/application.interface.js'
 import { CosmeticsService, requireAdmin } from './cosmetics.service.js'
@@ -27,7 +28,7 @@ export function registerCosmeticsModule(context: HttpContext) {
   router.get('/admin/skins', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); return service.catalog(req.query, true) }, true, true, true))
   router.post('/admin/skins', endpoint(async (req, _res, ctx) => service.saveSkin(ctx.account, req.body), true, true, true))
   router.patch('/admin/skins/:id', endpoint(async (req, _res, ctx) => service.saveSkin(ctx.account, req.body, z.string().uuid().parse(req.params.id)), true, true, true))
-  router.post('/admin/users/:id/coins', endpoint(async (req, _res, ctx) => service.adjustCoins(ctx.account, z.string().uuid().parse(req.params.id), req.body), true, true, true))
+  router.post('/admin/users/:id/coins', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); await requireStepUp(ctx); return service.adjustCoins(ctx.account, z.string().uuid().parse(req.params.id), req.body) }, true, true, true))
   router.get('/admin/users/:id/wallet', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); return service.ledger(z.string().uuid().parse(req.params.id), req.query) }, true, true, true))
   router.post('/admin/skin-assets', endpoint(async (req, _res, ctx) => {
     requireAdmin(ctx.account)

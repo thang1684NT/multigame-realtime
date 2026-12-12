@@ -42,12 +42,16 @@ export const actionLabel = (mode: UserActionMode, user: AdminUser) =>
 export function UserActionDialog({
   user,
   mode,
-  onClose
+  onClose,
+  suggestedDays
 }: {
   user: AdminUser
   mode: UserActionMode | null
   onClose: () => void
+  /** Escalation hint from the ban history (doubles the previous ban). */
+  suggestedDays?: number
 }) {
+  const durations = [...new Set([1, 7, 30, 365, ...(suggestedDays ? [suggestedDays] : [])])].sort((a, b) => a - b)
   const action = useAction(),
     banned = isBanned(user),
     [generated, setGenerated] = useState<string | null>(null)
@@ -159,15 +163,10 @@ export function UserActionDialog({
           <>
             <label>
               Thời hạn
-              <select name="days" defaultValue={banned ? '0' : '7'}>
+              <select name="days" defaultValue={banned ? '0' : String(suggestedDays ?? 7)}>
                 {(banned
                   ? [[0, 'Mở khóa ngay']]
-                  : [
-                      [1, '1 ngày'],
-                      [7, '7 ngày'],
-                      [30, '30 ngày'],
-                      [365, '365 ngày']
-                    ]
+                  : durations.map((d) => [d, d + ' ngày' + (d === suggestedDays ? ' (gợi ý theo lịch sử)' : '')])
                 ).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}

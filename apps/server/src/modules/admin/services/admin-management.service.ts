@@ -3,10 +3,11 @@ import { hash } from 'bcryptjs'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { PublicError } from '../../../shared/errors/public.error.js'
-import { errorSummary, logger } from '../../../infrastructure/logger/logger.js'
+import { errorSummary, logger, prismaErrorCode } from '../../../infrastructure/logger/logger.js'
 import { adminBus } from '../../../infrastructure/messaging/admin.bus.js'
 import { consumeAdminWrite } from '../../../infrastructure/cache/admin-write-limiter.js'
 import { remoteRooms } from './admin-rooms.js'
+import { banHistory } from './admin-appeals.service.js'
 import { serialTransaction } from '../../../shared/database/transaction.js'
 import { isOnline, onlineAccountIds } from '../../../infrastructure/cache/presence.cache.js'
 import { requireAdmin, searchText } from '../../cosmetics/cosmetics.service.js'
@@ -116,10 +117,28 @@ export class AdminManagementService {
         kind: z.enum(['registered', 'guest']).optional(),
         status: z.enum(['active', 'banned', 'online', 'offline']).optional(),
         sort: z.enum(['createdAt', 'displayName', 'username']).default('createdAt'),
-        direction: z.enum(['asc', 'desc']).default('desc')
+        direction: z.enum(['asc', 'desc']).default('desc'),
+        // Calendar days in Asia/Bangkok, both inclusive.
+        createdFrom: dateInput.optional(),
+        createdTo: dateInput.optional()
+      })
+      .refine((v) => !v.createdFrom || !v.createdTo || v.createdFrom <= v.createdTo, {
+        message: 'Ngày bắt đầu phải trước ngày kết thúc.',
+        path: ['createdTo']
       })
       .parse(query)
+    const bangkokDay = (day: string) => new Date(Date.parse(day + 'T00:00:00Z') - OFFSET)
+    const created =
+      i.createdFrom || i.createdTo
+        ? {
+            createdAt: {
+              ...(i.createdFrom ? { gte: bangkokDay(i.createdFrom) } : {}),
+              ...(i.createdTo ? { lt: new Date(bangkokDay(i.createdTo).getTime() + DAY) } : {})
+            }
+          }
+        : {}
     const where: Prisma.AccountWhereInput = {
+      ...created,
       ...(i.q
         ? {
             OR: [
@@ -175,11 +194,22 @@ export class AdminManagementService {
       }),
       this.audit({ targetId: id, pageSize: 10 }, actor)
     ])
+    const bans = await banHistory(this.db, id)
+    // Appeals live in a new table; before its migration is deployed the list is simply unavailable.
+    const appeals = await this.db.banAppeal
+      .findMany({ where: { accountId: id }, orderBy: { createdAt: 'desc' }, take: 20 })
+      .catch((error: unknown) => {
+        if (prismaErrorCode(error) === 'P2021') return null
+        throw error
+      })
     return {
       user: userView(user, actor),
       ratings,
       recentMatches: matches.map((m) => m.match),
-      audit: audit.items
+      audit: audit.items,
+      banHistory: bans.entries,
+      suggestedBanDays: bans.suggestedDays,
+      appeals
     }
   }
   async create(actor: Account, body: unknown) {

@@ -41,6 +41,8 @@ P3 chưa triển khai: tournament, team mode, voice, PWA/mobile, phân tích vá
 
 ## Database Code First
 
+Kết nối Supabase: nên dùng transaction pooler (DATABASE_PORT=6543, DATABASE_CONNECTION_LIMIT=8). Server tự thêm pgbouncer=true; migrate/status/diff tự chuyển sang cổng session 5432 (hoặc DIRECT_URL nếu đặt). Session pooler 5432 chỉ có 15 kết nối dùng chung nên dễ báo "max clients reached".
+
 Secrets chỉ nằm trong apps/server/.env, được Git ignore. Frontend không nhận URL/mật khẩu PostgreSQL hoặc Redis. Không cần Supabase anon/service-role key.
 
 Sửa apps/server/prisma/schema.prisma, chạy npm run db:diff -- ten_thay_doi để tạo migration SQL không tự áp dụng; review SQL, sau đó npm run db:migrate và npm run db:generate. npm run db:status kiểm tra trạng thái. Không reset, db push hoặc db pull cloud. db:dev chỉ dùng với DB phát triển riêng.

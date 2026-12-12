@@ -272,3 +272,21 @@ describe('admin stats sections', () => {
     expect((await send('get', '/admin/stats', undefined, guestToken)).status).toBe(403)
   })
 })
+
+describe('admin users created-date filter', () => {
+  it('filters by Bangkok calendar days, inclusive at both ends, and rejects an inverted range', async () => {
+    const names = ['early', 'inside', 'late'].map((n) => prefix + '_d' + n)
+    // 2026-03-01 00:00 Bangkok = 2026-02-28T17:00Z; 2026-03-02 ends at 2026-03-02T17:00Z.
+    const stamps = ['2026-02-28T16:59:59Z', '2026-02-28T17:00:00Z', '2026-03-02T17:00:00Z']
+    await Promise.all(
+      names.map((username, i) =>
+        prisma.account.create({ data: { username, displayName: 'Date ' + i, createdAt: new Date(stamps[i]) } })
+      )
+    )
+    const res = await send('get', `/admin/users?q=${prefix}_d&createdFrom=2026-03-01&createdTo=2026-03-02`)
+    expect(res.status).toBe(200)
+    expect(res.body.items.map((u: { username: string }) => u.username)).toEqual([prefix + '_dinside'])
+    expect((await send('get', '/admin/users?createdFrom=2026-03-05&createdTo=2026-03-01')).status).toBe(400)
+    expect((await send('get', '/admin/users?createdFrom=03-05-2026')).status).toBe(400)
+  })
+})

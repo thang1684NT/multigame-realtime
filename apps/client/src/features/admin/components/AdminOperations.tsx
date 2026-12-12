@@ -15,6 +15,7 @@ import ReplayBoard from '../../game/components/ReplayBoard'
 import { AdminHeading, Pagination, dateTime } from './AdminShared'
 import {
   gameLabel,
+  matchReasonLabel,
   matchStatusLabel,
   modeLabel,
   reportStatusLabel,
@@ -124,7 +125,7 @@ export function AdminRooms() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : !query.data?.available ? (
           <EmptyState title="Nguồn phòng trực tuyến chưa khả dụng" />
         ) : !query.data.items.length ? (
@@ -209,13 +210,16 @@ export function AdminRooms() {
                 )}
               </div>
             ))}
-            {isAdmin && (
-              <div className="admin-inline-actions">
+            <div className="admin-inline-actions">
+              <Link className="btn secondary" to={'/admin/chat?roomCode=' + room.code}>
+                Xem log chat
+              </Link>
+              {isAdmin && (
                 <Button type="button" variant="danger" onClick={() => setCommand({ type: 'close' })}>
                   Đóng phòng…
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
             {command && (
               <form
                 className="admin-form surface admin-section"
@@ -317,7 +321,7 @@ export function AdminMatches() {
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (
-          <ErrorState message={query.error.message} />
+          <ErrorState message={query.error.message} retry={() => void query.refetch()} />
         ) : !query.data?.items.length ? (
           <EmptyState title="Chưa có trận phù hợp" />
         ) : (
@@ -385,7 +389,7 @@ export function AdminMatchDetail() {
       {query.isLoading ? (
         <Loading />
       ) : query.error ? (
-        <ErrorState message={query.error.message} />
+        <ErrorState message={query.error.message} retry={() => void query.refetch()} />
       ) : (
         m && (
           <div className="admin-detail-sections">
@@ -403,7 +407,26 @@ export function AdminMatchDetail() {
                 </dd>
                 <dt>Kết quả</dt>
                 <dd>
-                  <pre>{JSON.stringify(m.result, null, 2)}</pre>
+                  {!m.result ? (
+                    'Chưa có kết quả'
+                  ) : (
+                    <>
+                      {m.result.draw
+                        ? 'Hòa'
+                        : 'Thắng: ' +
+                          (m.result.winners
+                            .map(
+                              (w) =>
+                                m.participants.find((p) => p.socketId === w || p.accountId === w)?.nickname ?? w
+                            )
+                            .join(', ') || '—')}
+                      {m.result.reason && ' · ' + matchReasonLabel(m.result.reason)}
+                      <details className="admin-raw">
+                        <summary>Dữ liệu gốc</summary>
+                        <pre>{JSON.stringify(m.result, null, 2)}</pre>
+                      </details>
+                    </>
+                  )}
                 </dd>
               </dl>
               {m.ratings.map((r) => (
@@ -411,6 +434,11 @@ export function AdminMatchDetail() {
                   Elo: {r.before} → {r.after} · {r.formula}
                 </p>
               ))}
+              <div className="admin-inline-actions">
+                <Link className="btn secondary" to={'/admin/chat?matchId=' + encodeURIComponent(m.id)}>
+                  Xem log chat của trận
+                </Link>
+              </div>
             </section>
             <section className="surface admin-section">
               <h2>Phát lại trận đấu</h2>
@@ -601,6 +629,9 @@ export function AdminReports() {
                   </Link>
                   <Link className="btn secondary" to={'/admin/matches?q=' + selected.roomCode}>
                     Trận trong phòng
+                  </Link>
+                  <Link className="btn secondary" to={'/admin/chat?roomCode=' + selected.roomCode}>
+                    Xem log chat
                   </Link>
                 </>
               )}

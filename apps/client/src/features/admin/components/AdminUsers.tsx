@@ -140,6 +140,24 @@ export default function AdminUsers() {
           <option value="online">Trực tuyến</option>
           <option value="offline">Ngoại tuyến</option>
         </select>
+        <label className="admin-date-filter">
+          Tạo từ ngày
+          <input
+            type="date"
+            value={params.get('createdFrom') || ''}
+            max={params.get('createdTo') || undefined}
+            onChange={(e) => filter('createdFrom', e.target.value)}
+          />
+        </label>
+        <label className="admin-date-filter">
+          Đến ngày
+          <input
+            type="date"
+            value={params.get('createdTo') || ''}
+            min={params.get('createdFrom') || undefined}
+            onChange={(e) => filter('createdTo', e.target.value)}
+          />
+        </label>
       </div>
       {selected.size > 0 && (
         <div className="admin-bulk-bar surface" role="region" aria-label="Thao tác hàng loạt">

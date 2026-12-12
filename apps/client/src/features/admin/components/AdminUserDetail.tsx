@@ -8,7 +8,7 @@ import { Avatar } from '../../../components/common/Avatar'
 import { Button } from '../../../components/ui/Button'
 import { Loading, ErrorState } from '../../../components/feedback/Feedback'
 import { AdminHeading, dateTime, roleLabel } from './AdminShared'
-import { auditActionLabel, gameLabel, matchStatusLabel } from '../labels'
+import { appealStatusLabel, auditActionLabel, gameLabel, matchStatusLabel } from '../labels'
 import {
   actionLabel,
   availableActions,
@@ -165,9 +165,56 @@ export default function AdminUserDetail() {
               Xem báo cáo liên quan đến người dùng
             </Link>
           </section>
+          <section className="surface admin-section" aria-labelledby="ban-history-heading">
+            <div className="admin-section-heading">
+              <h2 id="ban-history-heading">Lịch sử khóa</h2>
+              {query.data && query.data.banHistory.some((b) => b.kind === 'BAN') && (
+                <span className="admin-status">Gợi ý lần khóa tiếp: {query.data.suggestedBanDays} ngày</span>
+              )}
+            </div>
+            {query.data?.banHistory.length ? (
+              <ol className="admin-ban-history">
+                {query.data.banHistory.map((b, n) => (
+                  <li key={n} className={b.kind === 'BAN' ? 'ban' : 'unban'}>
+                    <strong>{b.kind === 'BAN' ? `Khóa ${b.days} ngày` : 'Mở khóa'}</strong>
+                    <span>
+                      {b.actorName} · {dateTime(b.at)}
+                    </span>
+                    {b.reason && <p>{b.reason}</p>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="hint">Chưa từng bị khóa.</p>
+            )}
+            <h3>Kháng cáo</h3>
+            {query.data?.appeals === null ? (
+              <p className="hint">Chức năng kháng cáo chưa sẵn sàng (cơ sở dữ liệu chưa cập nhật).</p>
+            ) : query.data?.appeals?.length ? (
+              query.data.appeals.map((a) => (
+                <div className="admin-list-row" key={a.id}>
+                  <strong>{appealStatusLabel(a.status)}</strong>
+                  <span className="admin-wrap">{a.text.slice(0, 120)}</span>
+                  <small>{dateTime(a.createdAt)}</small>
+                </div>
+              ))
+            ) : (
+              <p className="hint">Chưa có kháng cáo.</p>
+            )}
+            {query.data?.appeals?.some((a) => a.status === 'PENDING') && (
+              <Link className="admin-inline-link" to="/admin/appeals?status=PENDING">
+                Xử lý kháng cáo đang chờ
+              </Link>
+            )}
+          </section>
         </div>
       </div>
-      <UserActionDialog user={user} mode={mode} onClose={() => setMode(null)} />
+      <UserActionDialog
+        user={user}
+        mode={mode}
+        onClose={() => setMode(null)}
+        suggestedDays={query.data?.banHistory.some((b) => b.kind === 'BAN') ? query.data.suggestedBanDays : undefined}
+      />
     </>
   )
 }

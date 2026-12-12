@@ -29,4 +29,24 @@ export type AdminUserDetail = {
   ratings: Array<{ game: string; rating: number; played: number; wins: number; losses: number; draws: number }>
   recentMatches: Array<{ id: string; game: string; status: string; endedAt: string | null }>
   audit: AdminAudit[]
+  /** Bans and unbans from the audit log, newest first. */
+  banHistory: Array<{
+    at: string
+    kind: 'BAN' | 'UNBAN'
+    days: number
+    reason: string | null
+    actorId: string
+    actorName: string
+  }>
+  /** Escalation hint for the next ban: double the last ban, capped at 365 days. */
+  suggestedBanDays: number
+  /** null when the appeals table is not deployed yet. */
+  appeals: Array<{
+    id: string
+    text: string
+    status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
+    note: string | null
+    createdAt: string
+    reviewedAt: string | null
+  }> | null
 }

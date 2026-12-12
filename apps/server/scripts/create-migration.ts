@@ -28,7 +28,13 @@ try {
       'prisma/schema.prisma',
       '--script',
     ],
-    { cwd: serverDirectory, env: process.env, encoding: 'utf8', stdio: 'pipe' }
+    {
+      cwd: serverDirectory,
+      // Introspection must not go through the transaction pooler.
+      env: { ...process.env, DATABASE_URL: process.env.DIRECT_URL || process.env.DATABASE_URL },
+      encoding: 'utf8',
+      stdio: 'pipe'
+    }
   )
   mkdirSync(directory, { recursive: true })
   writeFileSync(`${directory}/migration.sql`, sql)

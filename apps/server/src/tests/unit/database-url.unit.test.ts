@@ -1,6 +1,6 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Prisma } from '@prisma/client'
-import { databaseUrl } from '../../config/env.config.js'
+import { databaseUrl, directDatabaseUrl } from '../../config/env.config.js'
 import { errorSummary } from '../../app.js'
 
 const base = { DATABASE_HOST: 'pooler.example.test', DATABASE_USER: 'tester', DATABASE_PASSWORD: 'secret' }
@@ -40,5 +40,29 @@ describe('errorSummary', () => {
 
   it('reports only the class name for other errors', () => {
     expect(errorSummary(new TypeError('password=hunter2'))).toBe('TypeError')
+  })
+})
+
+describe('Supabase transaction pooler', () => {
+  const pooled = { ...base, DATABASE_PORT: '6543' }
+  it('adds pgbouncer=true on port 6543 or when DATABASE_PGBOUNCER=1, never on the session port', () => {
+    expect(new URL(databaseUrl(pooled)).searchParams.get('pgbouncer')).toBe('true')
+    expect(new URL(databaseUrl({ ...base, DATABASE_PGBOUNCER: '1' })).searchParams.get('pgbouncer')).toBe('true')
+    expect(new URL(databaseUrl(base)).searchParams.has('pgbouncer')).toBe(false)
+    expect(new URL(databaseUrl({ DATABASE_URL: 'postgresql://u:p@h.example.test:6543/db' })).searchParams.get('pgbouncer')).toBe('true')
+  })
+
+  it('derives a session-port URL without pgbouncer for migrations', () => {
+    const direct = new URL(directDatabaseUrl(pooled, databaseUrl(pooled)))
+    expect(direct.port).toBe('5432')
+    expect(direct.searchParams.has('pgbouncer')).toBe(false)
+    expect(direct.searchParams.get('schema')).toBe('multigame')
+    expect(direct.searchParams.get('connection_limit')).toBe('1')
+  })
+
+  it('prefers DIRECT_URL, and leaves session-mode and SQLite URLs untouched', () => {
+    expect(directDatabaseUrl({ DIRECT_URL: 'postgresql://d.example.test/db' }, databaseUrl(pooled))).toBe('postgresql://d.example.test/db')
+    expect(directDatabaseUrl(base, databaseUrl(base))).toBe(databaseUrl(base))
+    expect(directDatabaseUrl({}, 'file:./test.db')).toBe('file:./test.db')
   })
 })

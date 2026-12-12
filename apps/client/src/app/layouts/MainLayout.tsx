@@ -2,6 +2,7 @@ import { ArrowLeft, Bell, History, Moon, Sun } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountMenu } from '../../components/common/AccountMenu'
 import { Logo } from '../../components/common/Logo'
+import { PlatformNotices } from '../../components/common/PlatformNotices'
 import { GAME_META } from '../../constants/games'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { useAppStore } from '../../stores/app.store'
@@ -82,6 +83,7 @@ export default function MainLayout() {
         </div>
       </header>
       <main id="main-content" className="main-content">
+        <PlatformNotices />
         {!connected && (
           <div className="connection-banner" role="status">
             <span className="pulse-dot" />

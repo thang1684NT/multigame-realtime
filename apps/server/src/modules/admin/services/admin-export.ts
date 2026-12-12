@@ -12,7 +12,9 @@ const PAGE = 100
 const text = z.string().max(100)
 /** Filters each export accepts: the same ones its list page sends. Unknown keys are rejected (400). */
 const exportFilters = {
-  users: z.strictObject({ q: text, role: text, kind: text, status: text, sort: text, direction: text }).partial(),
+  users: z
+    .strictObject({ q: text, role: text, kind: text, status: text, sort: text, direction: text, createdFrom: text, createdTo: text })
+    .partial(),
   audit: z.strictObject({ q: text, action: text, targetId: text, actorId: text, from: text, to: text }).partial(),
   wallet: z.strictObject({ accountId: text, kind: text, q: text }).partial()
 }

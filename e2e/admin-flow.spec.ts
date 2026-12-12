@@ -53,3 +53,38 @@ test('admin logs in, finds a player, bans and unbans them, and sees both actions
   const entries = page.getByRole('row').filter({ hasText: 'Khóa/mở khóa tài khoản' })
   await expect(entries).toHaveCount(2)
 })
+
+test('a moderator can use moderation pages but is blocked from admin-only pages', async ({ page, browser }) => {
+  // Create the moderator through the admin API; it only exists in the throwaway E2E SQLite database.
+  await page.goto('/admin/login')
+  await page.getByLabel('Email hoặc username').fill(adminUsername)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(adminPassword)
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/dashboard/)
+  const suffix = Date.now().toString(36)
+  const modUsername = 'e2e_mod_' + suffix
+  const modPassword = 'E2e-moderator-password-42'
+  const created = await page.request.post('/api/admin/users', {
+    data: { username: modUsername, displayName: 'E2E Mod ' + suffix, password: modPassword, role: 'MODERATOR' }
+  })
+  expect(created.status()).toBe(200)
+
+  const context = await browser.newContext()
+  const mod = await context.newPage()
+  await mod.goto('/admin/login')
+  await mod.getByLabel('Email hoặc username').fill(modUsername)
+  await mod.getByLabel('Mật khẩu', { exact: true }).fill(modPassword)
+  await mod.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await expect(mod).toHaveURL(/\/admin\/dashboard/)
+
+  await mod.goto('/admin/reports')
+  await expect(mod.getByRole('heading', { name: 'Báo cáo vi phạm' })).toBeVisible()
+  for (const path of ['/admin/settings', '/admin/wallets', '/admin/games', '/admin/skins']) {
+    await mod.goto(path)
+    await expect(mod.getByText('Chức năng này chỉ dành cho quản trị viên.')).toBeVisible()
+  }
+  // The server refuses too, independently of the UI.
+  expect((await mod.request.get('/api/admin/config')).status()).toBe(403)
+  expect((await mod.request.get('/api/admin/export/users')).status()).toBe(403)
+  await context.close()
+})

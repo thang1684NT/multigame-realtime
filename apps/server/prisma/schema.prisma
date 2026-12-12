@@ -406,3 +406,21 @@ model RoomInvite {
   @@unique([roomId, senderId, recipientId])
   @@index([recipientId, status, expiresAt])
 }
+
+/// One appeal per ban: a banned player explains why the ban should be lifted; staff accept (unban) or reject.
+model BanAppeal {
+  id          String    @id @default(uuid())
+  accountId   String
+  /// The ban being appealed, identified by its end time (Account.bannedUntil when the appeal was sent).
+  bannedUntil DateTime
+  text        String
+  status      String    @default("PENDING")
+  reviewerId  String?
+  note        String?
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@unique([accountId, bannedUntil])
+  @@index([status, createdAt])
+  @@index([accountId, createdAt])
+}

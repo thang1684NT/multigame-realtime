@@ -27,6 +27,7 @@ import type { QueueEntry } from './events/gateway-context.js'
 import { adminBus, type AdminCommand } from '../infrastructure/messaging/admin.bus.js'
 import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
 import { publishRoomRegistry } from '../modules/admin/services/admin-rooms.js'
+import { applyNoticeConfig, publicNotices } from '../modules/admin/services/platform-notices.js'
 
 type Ack = (result: { ok: boolean; error?: string; [key: string]: unknown }) => void
 
@@ -93,6 +94,11 @@ export async function installPlatform(
   // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
   const applyAdminCommand = async (command: AdminCommand) => {
     if (command.type === 'revoke') return revoke({ accountId: command.accountId })
+    if (command.type === 'notices:refresh') {
+      applyNoticeConfig(await prisma.platformConfig.findMany({ where: { key: { in: ['announcements', 'maintenance'] } } }))
+      io.emit('platform:notices', publicNotices())
+      return
+    }
     const room = store.getRoom(command.code)
     if (!room) return
     const abortMatch = async (reason: string) => {
@@ -159,6 +165,7 @@ export async function installPlatform(
       .update({ where: { id: session.id }, data: { lastSocketId: socket.id } })
       .catch(() => socket.disconnect(true))
     socket.emit('session:ready', { account: publicAccount(session.account) })
+    socket.emit('platform:notices', publicNotices())
     installPacketMiddleware({
       socket,
       session,

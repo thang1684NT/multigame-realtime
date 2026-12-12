@@ -9,7 +9,9 @@ const roomCode = z.string().regex(/^[A-Z2-9]{6}$/)
 export const adminCommand = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('revoke'), accountId: z.string().uuid() }),
   z.strictObject({ type: z.literal('room:kick'), code: roomCode, accountId: z.string().uuid(), reason }),
-  z.strictObject({ type: z.literal('room:close'), code: roomCode, reason })
+  z.strictObject({ type: z.literal('room:close'), code: roomCode, reason }),
+  // Announcements/maintenance changed: reload config and broadcast now instead of waiting for the tick.
+  z.strictObject({ type: z.literal('notices:refresh') })
 ])
 export type AdminCommand = z.infer<typeof adminCommand>
 type Handler = (command: AdminCommand) => void | Promise<void>

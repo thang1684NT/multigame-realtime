@@ -3,7 +3,7 @@ import { useEffect, useRef, type PropsWithChildren } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { queryClient } from '../../lib/query-client'
 import { createLobbySocket, ensureGuestSession, lobbyClient } from '../../lib/socket'
-import type { Player } from '../../services/api'
+import { platformApi, type Player } from '../../services/api'
 import { useAppStore } from '../../stores/app.store'
 import { toast } from '../../stores/feedback.store'
 import { useLobbyStore } from '../../features/lobby/stores/lobby.store'
@@ -15,7 +15,30 @@ export function SocketProvider({ children }: PropsWithChildren) {
     navigateRef = useRef(navigate)
   currentPath.current = location.pathname
   navigateRef.current = navigate
+  // The admin area never joins lobbies or rooms: no lobby socket and no guest-session bootstrap there.
+  const adminArea = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
+  // In the admin area the session comes from GET /api/me (never creates a guest); 401 means "not signed in".
   useEffect(() => {
+    if (!adminArea) return
+    let cancelled = false
+    const set = useAppStore.getState().set
+    const load = () =>
+      platformApi<Player>('/me')
+        .then((account) => !cancelled && set({ account, sessionReady: true }))
+        .catch(() => !cancelled && set({ account: null, sessionReady: true }))
+    void load()
+    const sessionChanged = () => {
+      queryClient.clear()
+      void load()
+    }
+    window.addEventListener('session-changed', sessionChanged)
+    return () => {
+      cancelled = true
+      window.removeEventListener('session-changed', sessionChanged)
+    }
+  }, [adminArea])
+  useEffect(() => {
+    if (adminArea) return
     const controller = new AbortController(),
       socket = createLobbySocket(controller.signal),
       set = useAppStore.getState().set
@@ -173,6 +196,6 @@ export function SocketProvider({ children }: PropsWithChildren) {
       socket.disconnect()
       set({ socket: null, connected: false })
     }
-  }, [])
+  }, [adminArea])
   return children
 }

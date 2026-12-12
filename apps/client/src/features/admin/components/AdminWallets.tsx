@@ -135,7 +135,7 @@ export default function AdminWallets() {
             {users.isFetching ? (
               <Loading label="Đang tìm người dùng…" />
             ) : users.error ? (
-              <ErrorState message={users.error.message} />
+              <ErrorState message={users.error.message} retry={() => void users.refetch()} />
             ) : users.data?.items.length ? (
               users.data.items.map((u) => (
                 <button
@@ -163,7 +163,7 @@ export default function AdminWallets() {
           (user.isLoading ? (
             <Loading />
           ) : user.error ? (
-            <ErrorState message={user.error.message} />
+            <ErrorState message={user.error.message} retry={() => void user.refetch()} />
           ) : (
             user.data && (
               <div className="admin-selected-recipient">

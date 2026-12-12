@@ -4,6 +4,7 @@ import type {
   ServiceOperation
 } from '../../../shared/interfaces/application.interface.js'
 import { password } from '../../auth/validators/auth.schema.js'
+import { banStatus } from '../../admin/services/admin-appeals.service.js'
 export function createAuthService(context: ApplicationContext) {
   const { accounts, limits } = context
   return {
@@ -42,6 +43,15 @@ export function createAuthService(context: ApplicationContext) {
       if (!account) {
         res.status(401)
         return { error: 'Thông tin đăng nhập không đúng.' }
+      }
+      if ('bannedUntil' in account) {
+        // Only revealed after the correct password: the player can read the reason and appeal.
+        res.status(403)
+        return {
+          code: 'ACCOUNT_BANNED',
+          error: 'Tài khoản đang bị khóa đến ' + account.bannedUntil.toLocaleString('vi-VN', { timeZone: 'Asia/Bangkok' }) + '.',
+          ...(await banStatus(context.prisma, account.accountId, account.bannedUntil))
+        }
       }
       return account
     }) satisfies ServiceOperation,

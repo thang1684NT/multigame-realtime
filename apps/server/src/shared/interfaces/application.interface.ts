@@ -16,7 +16,7 @@ export type ServiceRequest = {
 export type ServiceOperation = (
   input: ServiceRequest,
   result: ServiceResponse,
-  actor: { account: Account }
+  actor: { account: Account; sessionId?: string }
 ) => Promise<unknown>
 export class ServiceResponse implements CookieWriter {
   private statusCode = 200

@@ -11,6 +11,7 @@ import { SocketRateLimiter } from '../../realtime/socket-rate-limiter.js'
 import { PublicError } from '../errors/public.error.js'
 import { prismaErrorCode } from '../../infrastructure/logger/logger.js'
 import { consumeAdminWrite } from '../../infrastructure/cache/admin-write-limiter.js'
+import { touchAdminSession } from '../../infrastructure/cache/admin-session.js'
 import { ServiceResponse, type ServiceOperation } from '../interfaces/application.interface.js'
 export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
   const router = Router(),
@@ -60,6 +61,15 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
         }
         // Admin responses (user data, a one-time generated password) must never be cached.
         if (admin) response.setHeader('Cache-Control', 'no-store')
+        // Staff sessions expire after a period without admin activity (ADMIN_SESSION_IDLE_MINUTES).
+        if (admin && session && !(await touchAdminSession(session))) {
+          await prisma.session.deleteMany({ where: { id: session.id } })
+          response.status(401).json({
+            error: 'Phiên quản trị đã hết hạn do lâu không hoạt động. Vui lòng đăng nhập lại.',
+            code: 'ADMIN_IDLE'
+          })
+          return
+        }
         if (admin && request.method !== 'GET' && session && !(await consumeAdminWrite(session.account.id))) {
           response.setHeader('Retry-After', '60')
           response.status(429).json({
@@ -78,7 +88,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
             socket: { remoteAddress: request.socket.remoteAddress }
           },
           result,
-          { account: session?.account as Account }
+          { account: session?.account as Account, sessionId: session?.id }
         )
         result.apply(response)
         if (!response.headersSent) response.json(output)

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
+import { ADMIN_SESSION_EXPIRED, requestStepUp, STEP_UP_REQUIRED } from '../step-up'
 export function AdminHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <div className="admin-page-heading"><div><span>QUẢN TRỊ / MULTIGAME</span><h1>{title}</h1><p>{description}</p></div>{action}</div>
 }
@@ -24,10 +25,17 @@ export function ExportButton({ kind, params }: { kind: 'users' | 'audit' | 'wall
       const query = new URLSearchParams(params)
       query.delete('page')
       query.delete('pageSize')
-      const response = await fetch('/api/admin/export/' + kind + '?' + query, { credentials: 'include' })
+      const download = () => fetch('/api/admin/export/' + kind + '?' + query, { credentials: 'include' })
+      let response = await download()
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null
-        throw new Error(body?.error ?? 'Không xuất được dữ liệu.')
+        let body = (await response.json().catch(() => null)) as { error?: string; code?: string } | null
+        // Exports need the password again (5 minutes); ask once and retry.
+        if (body?.code === STEP_UP_REQUIRED && (await requestStepUp())) {
+          response = await download()
+          body = response.ok ? null : ((await response.json().catch(() => null)) as typeof body)
+        }
+        if (body?.code === 'ADMIN_IDLE') window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED))
+        if (!response.ok) throw new Error(body?.error ?? 'Không xuất được dữ liệu.')
       }
       const name =
         /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `multigame-${kind}.csv`
