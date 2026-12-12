@@ -65,7 +65,7 @@ function ClassicGameHubPage() {
 
   if (!game || !meta) return <Navigate to="/" replace />
 
-  const chessRanked = game === 'CHESS' && mode === 'RANKED',
+  const chessCards = game === 'CHESS' && mode !== 'PARTY',
     isGuest = Boolean(account?.isGuest),
     rating = account?.ratings?.find((item) => item.game === game),
     inRoom = Boolean(room),
@@ -96,7 +96,7 @@ function ClassicGameHubPage() {
   const openJoinRoom = () => setDialog({ kind: 'join' })
 
   return (
-    <section className={`game-hub-page ${chessRanked ? 'chess-ranked-page' : ''}`}>
+    <section className={`game-hub-page ${chessCards ? 'chess-ranked-page' : ''}`}>
       {room && (
         <Link className="resume-banner" to={'/rooms/' + room.code}>
           <span className="pulse-dot" />
@@ -141,7 +141,7 @@ function ClassicGameHubPage() {
       {!tabsInHeader && <HubTabs onSelect={() => setError('')} />}
 
       <section
-        className={`surface hub-mode-panel ${mode === 'RANKED' && game === 'CHESS' ? 'chess-ranked-panel' : ''}`}
+        className={`surface hub-mode-panel ${chessCards ? 'chess-ranked-panel' : ''}`}
         id="hub-panel"
         role="tabpanel"
         aria-labelledby={'hub-tab-' + mode}

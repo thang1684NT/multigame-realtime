@@ -19,6 +19,21 @@
   box-shadow: inset 0 2px var(--space-2) color-mix(in srgb, var(--ranked-surface) 30%, transparent);
 }
 .ranked-launch .ranked-queue-button:focus-visible { outline: 3px solid var(--ranked-blue); outline-offset: var(--space-1); }
+/* Keep Chess actions on the ranked palette, including the legacy primary hover. */
+:is(.chess-hub-shell, .chess-room-shell) .btn.primary {
+  background: var(--ranked-cta-gradient);
+  transition: filter 160ms, transform 160ms, box-shadow 160ms;
+}
+:is(.chess-hub-shell, .chess-room-shell) .btn.primary:not(:disabled):hover {
+  background: var(--ranked-cta-gradient); filter: brightness(1.12);
+  box-shadow: 0 var(--space-2) var(--space-6) color-mix(in srgb, var(--ranked-purple) 35%, transparent);
+}
+:is(.chess-hub-shell, .chess-room-shell) .btn.primary:not(:disabled):active {
+  background: var(--ranked-cta-gradient); filter: brightness(.94); transform: translateY(1px);
+}
+:is(.chess-hub-shell, .chess-room-shell) .btn:focus-visible {
+  outline: 3px solid var(--ranked-blue); outline-offset: var(--space-1);
+}
 .queue-search-visual { position: relative; display: grid; place-items: center; width: calc(var(--space-12) * 2); height: calc(var(--space-12) * 2); margin: var(--space-8) auto; color: var(--focus); }
 .queue-search-visual > i { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--focus) 35%, transparent); border-radius: 50%; animation: queue-ripple 2.4s ease-out infinite; }
 .queue-search-visual > i + i { animation-delay: 1.2s; }

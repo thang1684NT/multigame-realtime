@@ -1,4 +1,6 @@
 import type { PublicRoomSummary } from '@multigame/contracts'
+import { CHESS_POOLS } from '@multigame/contracts/chess'
+import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { ArrowRight, Eye, KeyRound, LockKeyhole, UsersRound } from 'lucide-react'
 import { GAME_META } from '../../../constants/games'
 type Props = {
@@ -11,6 +13,27 @@ type Props = {
   onJoinRoom: (code: string, password?: boolean, spectator?: boolean) => void
   onCreate?: () => void
 }
+
+function roomFormat(room: PublicRoomSummary) {
+  const parts: string[] = []
+  if (room.game === 'CHESS' || room.game === 'XIANGQI') {
+    const clock = room.timeSeconds === undefined ? undefined : room.timeSeconds <= 0
+      ? 'Không giới hạn'
+      : `${Number((room.timeSeconds / 60).toFixed(2))}+${room.increment ?? 0}`
+    if (room.game === 'CHESS') {
+      const pool = Object.values(CHESS_POOLS).find(preset => preset.seconds === room.timeSeconds && preset.increment === (room.increment ?? 0))
+      if (clock) parts.push(pool ? `${pool.label} · ${clock}` : `Tùy chỉnh · ${clock}`)
+    } else {
+      parts.push(XIANGQI_VARIANTS[room.xiangqiVariant ?? 'OPEN'].label)
+      if (clock) parts.push(clock)
+    }
+  }
+  if (room.game === 'PICTIONARY') {
+    if (room.roundSeconds) parts.push(`${room.roundSeconds}s/vòng`)
+  } else if (room.turnSeconds && room.turnSeconds > 0) parts.push(`${room.turnSeconds}s/lượt`)
+  return parts.join(' · ')
+}
+
 export default function PublicRoomList({
   rooms,
   connected,
@@ -45,6 +68,7 @@ export default function PublicRoomList({
       {rooms.slice(0, limit).map((room) => {
         const needsSpectator = room.status === 'PLAYING' || room.playerCount >= room.maxPlayers
         const spectate = needsSpectator && Boolean(room.allowSpectators)
+        const format = roomFormat(room)
         return (
         <button
           key={room.code}
@@ -57,19 +81,25 @@ export default function PublicRoomList({
           <span className={'room-game-icon ' + room.game.toLowerCase()}>
             {room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : '✎'}
           </span>
-          <strong>{room.name}</strong>
-          {room.locked ? (
-            <LockKeyhole size={15} aria-label="Phòng khóa" />
-          ) : room.hasPassword ? (
-            <KeyRound size={15} aria-label="Có mật khẩu" />
-          ) : null}
-          <span className="room-capacity">
-            {spectate ? 'Xem trận' : `${room.playerCount}/${room.maxPlayers}`}
+          <span className="room-preview-copy">
+            <span className="room-preview-title">
+              <strong>{room.name}</strong>
+              {room.locked ? (
+                <LockKeyhole size={15} aria-label="Phòng khóa" />
+              ) : room.hasPassword ? (
+                <KeyRound size={15} aria-label="Có mật khẩu" />
+              ) : null}
+            </span>
+            <span className="room-preview-meta">{GAME_META[room.game].name}{format && ` · ${format}`}</span>
+            <span className="room-preview-status">{room.status === 'PLAYING' ? 'Đang đấu' : 'Chờ chơi'}{(room.spectatorCount ?? 0) > 0 && ` · ${room.spectatorCount} người xem`}</span>
           </span>
-          <span className="room-join-arrow">
+          <span className="room-capacity">
+            <UsersRound size={14} aria-hidden="true" />
+            <span>{room.playerCount}/{room.maxPlayers}<span className="sr-only"> người chơi</span></span>
+          </span>
+          <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
             {spectate ? <Eye size={17} /> : <ArrowRight size={17} />}
           </span>
-          <span className="sr-only">{GAME_META[room.game].name}</span>
         </button>
       )})}
     </>

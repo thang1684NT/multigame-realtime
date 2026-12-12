@@ -41,8 +41,8 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
     await action.command('game:start', { code: room.code })
   })
   return <div className="chess-casual-lobby">
-    <div className="chess-casual-arena">
-      <section className="chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
+    <div className="ranked-arena chess-casual-arena">
+      <section className="ranked-identity chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
         <header className="ranked-card-heading"><h2 id="casual-human-title"><UsersRound size={20} />Đấu với người</h2><span className="ranked-pool-tag">Chơi vui</span></header>
         <div className="casual-human-options">
           <Field id="casual-clock" label="Thể thức"><Select id="casual-clock" value={selectedClock} onChange={event => set('clock', event.target.value)}>
@@ -58,7 +58,7 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
         {!validClock && <p className="field-error" role="alert">Chọn 0,5–60 phút, cộng 0–60 giây và 10–300 giây mỗi lượt.</p>}
         <div className="casual-room-actions"><Button className="casual-primary-action" disabled={!available} busy={busy} onClick={() => onQueue(clock)}><Search size={16} />Chơi ngay</Button><Button variant="secondary" disabled={!validClock} onClick={() => onCreate(clock)}><Plus size={16} />Tạo phòng</Button><Button variant="secondary" onClick={onJoin}><ScanLine size={16} />Nhập mã</Button></div>
       </section>
-      <section className={`chess-casual-card chess-casual-bot rank-${rank.key}`} aria-labelledby="casual-bot-title">
+      <section className={`ranked-play-panel chess-casual-card chess-casual-bot rank-${rank.key}`} aria-labelledby="casual-bot-title">
         <header className="ranked-card-heading"><h2 id="casual-bot-title"><Bot size={20} />Đấu với máy</h2><span className="ranked-pool-tag">Không tính Elo</span></header>
         <Field id="casual-bot-level" label="Hạng đối thủ"><Select id="casual-bot-level" value={botKey} onChange={event => set('bot', event.target.value)}>
           {CHESS_RANKS.map(level => <option key={level.key} value={level.key}>{level.label} · {Math.max(500, level.min)} Elo</option>)}

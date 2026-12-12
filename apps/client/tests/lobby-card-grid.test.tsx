@@ -13,4 +13,21 @@ describe('Compact lobby room rows',()=>{
   const join=vi.fn();render(<PublicRoomList rooms={rooms} connected onJoinRoom={join}/>);expect(screen.getByRole('button',{name:'Tham gia phòng Phòng đã đầy'})).toBeDisabled();expect(screen.getByRole('button',{name:'Tham gia phòng Phòng đã khóa'})).toBeDisabled()
   fireEvent.click(screen.getByRole('button',{name:'Tham gia phòng Bạn cuối ngày'}));expect(join).toHaveBeenCalledWith('K7M4P2',true)
  })
+ it('keeps player capacity visible alongside the live format and spectator action',()=>{
+  const join=vi.fn()
+  render(<PublicRoomList rooms={[{...rooms[1],status:'PLAYING',allowSpectators:true,spectatorCount:3,timeSeconds:180,increment:2,turnSeconds:60}]} connected onJoinRoom={join}/>)
+  expect(screen.getByText('Cờ vua · Blitz · 3+2 · 60s/lượt')).toBeInTheDocument()
+  expect(screen.getByText('2/2')).toBeInTheDocument()
+  expect(screen.getByText('Đang đấu · 3 người xem')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button',{name:'Xem trận Phòng đã đầy'}))
+  expect(join).toHaveBeenCalledWith('N3H8Q5',undefined,true)
+ })
+ it('shows custom clocks and the hidden Xiangqi variant',()=>{
+  render(<PublicRoomList rooms={[
+   {...rooms[0],game:'CHESS',timeSeconds:420,increment:3,turnSeconds:45},
+   {...rooms[1],game:'XIANGQI',xiangqiVariant:'HIDDEN',timeSeconds:1200,increment:0,turnSeconds:60}
+  ]} connected onJoinRoom={vi.fn()}/>)
+  expect(screen.getByText('Cờ vua · Tùy chỉnh · 7+3 · 45s/lượt')).toBeInTheDocument()
+  expect(screen.getByText('Cờ tướng · Cờ úp · 20+0 · 60s/lượt')).toBeInTheDocument()
+ })
 })

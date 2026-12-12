@@ -140,6 +140,12 @@ export type PublicRoomSummary = {
   hasPassword?: boolean
   locked?: boolean
   mode?: 'CASUAL' | 'RANKED'
+  timeSeconds?: number
+  increment?: number
+  turnSeconds?: number
+  chessPool?: import('./chess.js').ChessPool
+  xiangqiVariant?: import('./xiangqi.js').XiangqiVariant
+  roundSeconds?: number
   code: string
   name: string
   game: RoomInput['game']

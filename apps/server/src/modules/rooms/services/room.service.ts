@@ -69,6 +69,12 @@ export type PublicRoomSummary = {
   hasPassword: boolean
   locked: boolean
   mode: 'CASUAL' | 'RANKED'
+  timeSeconds?: number
+  increment?: number
+  turnSeconds?: number
+  chessPool?: RoomSettings['chessPool']
+  xiangqiVariant?: RoomSettings['xiangqiVariant']
+  roundSeconds?: number
   code: string
   name: string
   game: GameType
@@ -154,6 +160,12 @@ export class LobbyStore {
         hasPassword: Boolean(room.passwordHash),
         locked: Boolean(room.settings?.locked),
         mode: room.settings?.mode ?? 'CASUAL',
+        timeSeconds: room.settings?.timeSeconds,
+        increment: room.settings?.increment,
+        turnSeconds: room.settings?.turnSeconds,
+        chessPool: room.settings?.chessPool,
+        xiangqiVariant: room.settings?.xiangqiVariant,
+        roundSeconds: room.settings?.roundSeconds,
         code: room.code,
         name: room.name,
         game: room.game,

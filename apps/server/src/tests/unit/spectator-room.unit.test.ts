@@ -33,6 +33,15 @@ describe.each(['CHESS', 'CARO'] as const)('%s spectators', game => {
     room.settings!.locked = true
     expect(store.joinRoom({ socketId: 'v', nickname: 'Chi', code: room.code, spectator: true }).ok).toBe(false)
   })
+  it('publishes the current room format without exposing private settings', () => {
+    const store = new LobbyStore()
+    const { room } = store.createRoom({ socketId: 'a', nickname: 'An', name: 'Custom room', game, visibility: 'PUBLIC', password: 'private-room' })
+    store.configureRoom('a', room.code, game, { timeSeconds: 420, increment: 3, turnSeconds: 45 })
+    const summary = store.listPublicRooms()[0]
+    expect(summary).toMatchObject({ timeSeconds: 420, increment: 3, turnSeconds: 45, playerCount: 1, maxPlayers: 2, hasPassword: true })
+    expect(summary).not.toHaveProperty('passwordHash')
+    expect(summary).not.toHaveProperty('settings')
+  })
   it('permits viewing a matchmaking room while keeping its player seats locked', () => {
     const { store, room } = playing(game)
     room.matchmakingManaged = true

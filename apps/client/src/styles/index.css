@@ -864,6 +864,10 @@ button.danger,
   flex: 1;
   letter-spacing: -0.02em;
 }
+.room-preview-copy { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
+.room-preview-title { display: flex; align-items: center; min-width: 0; gap: var(--space-2); }
+.room-preview-title > svg { flex-shrink: 0; color: var(--muted); }
+.room-preview-meta, .room-preview-status { color: var(--muted); font-size: var(--font-size-xs); line-height: 1.5; }
 .room-game-icon {
   font-size: 30px;
   color: var(--accent);
@@ -881,6 +885,10 @@ button.danger,
   color: var(--focus);
 }
 .room-capacity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
   font-size: 0.74rem;
   white-space: nowrap;
 }
