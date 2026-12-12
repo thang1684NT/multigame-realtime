@@ -9,6 +9,7 @@ import { Button } from '../../../components/ui/Button'
 import { Loading, ErrorState } from '../../../components/feedback/Feedback'
 import { Modal } from '../../../components/ui/Modal'
 import { AdminHeading, dateTime } from './AdminShared'
+import { WordSetEditor } from './AdminWordSets'
 type Config = { key: string; value: unknown; updatedAt: string }
 type Season = { id: string; name: string; startsAt: string; endsAt: string; createdAt: string }
 export default function AdminContent() {
@@ -17,8 +18,6 @@ export default function AdminContent() {
     settings = path.endsWith('settings'),
     query = useApiQuery<Config[]>('admin-config', '/admin/config')
   const action = useAction(),
-    [selected, setSelected] = useState(''),
-    [words, setWords] = useState(''),
     [blocked, setBlocked] = useState(''),
     [games, setGames] = useState<string[]>(['CHESS', 'CARO', 'PICTIONARY']),
     [dirty, setDirty] = useState(false)
@@ -73,78 +72,10 @@ export default function AdminContent() {
         <section className="surface admin-section admin-content-editor" data-admin-dirty={dirty}>
           {wordSets ? (
             <>
-              <div className="admin-section-heading">
-                <h2>Chủ đề tùy chỉnh ({packs.length})</h2>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSelected('')
-                    setWords('')
-                    setDirty(false)
-                  }}
-                >
-                  <Plus size={15} />
-                  Chủ đề mới
-                </Button>
-              </div>
-              <div className="admin-pack-list">
-                {packs.map((p) => (
-                  <button
-                    key={p.key}
-                    className={selected === p.key.slice(6) ? 'active' : ''}
-                    onClick={() => {
-                      setSelected(p.key.slice(6))
-                      setWords(Array.isArray(p.value) ? p.value.join('\n') : '')
-                      setDirty(false)
-                    }}
-                  >
-                    <strong>{p.key.slice(6)}</strong>
-                    <small>{Array.isArray(p.value) ? p.value.length : 0} từ</small>
-                  </button>
-                ))}
-              </div>
-              <form
-                className="admin-form"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void save('/admin/words', { key: selected, words: parse(words) })
-                }}
-              >
-                <label>
-                  Mã chủ đề
-                  <input
-                    value={selected}
-                    onChange={(e) => {
-                      setSelected(e.target.value)
-                      setDirty(true)
-                    }}
-                    pattern="[a-z0-9_]{3,40}"
-                    placeholder="chu_de_moi"
-                    required
-                  />
-                </label>
-                <label>
-                  Danh sách từ
-                  <textarea
-                    value={words}
-                    onChange={(e) => {
-                      setWords(e.target.value)
-                      setDirty(true)
-                    }}
-                    rows={12}
-                    required
-                    placeholder="Mỗi dòng một từ…"
-                  />
-                </label>
-                <p className="hint">
-                  {parse(words).length} từ · Từ 20 đến 500 từ, không trùng sau khi bỏ dấu. Bộ từ mặc
-                  định được đóng gói cùng ứng dụng; các chủ đề ở đây là bộ tùy chỉnh.
-                </p>
-                <Button busy={action.busy}>
-                  <Save size={15} />
-                  Lưu bộ từ
-                </Button>
-              </form>
+              <WordSetEditor packs={packs} onSaved={() => query.refetch()} onDirtyChange={setDirty} />
+              <p className="hint">
+                Bộ từ mặc định được đóng gói cùng ứng dụng; các chủ đề ở đây là bộ tùy chỉnh.
+              </p>
             </>
           ) : settings ? (
             <>

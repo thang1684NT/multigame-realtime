@@ -4,6 +4,9 @@ import type { LobbyStore } from '../../rooms/services/room.service.js'
 import { PublicError } from '../../../shared/errors/public.error.js'
 import { serialTransaction } from '../../../shared/database/transaction.js'
 import { requireAdmin, searchText } from '../../cosmetics/cosmetics.service.js'
+import { accountEvents } from '../../auth/services/auth.service.js'
+import { adminBus } from '../../../infrastructure/messaging/admin.bus.js'
+import { remoteRooms, roomSummary, type RoomSummary } from './admin-rooms.js'
 import { pageQuery } from '../../cosmetics/cosmetics.schemas.js'
 
 export class AdminOperationsService {
@@ -11,37 +14,25 @@ export class AdminOperationsService {
     private readonly db: PrismaClient,
     private readonly store?: LobbyStore
   ) {}
-  rooms(query: unknown, code?: string) {
+  /** Runtime rooms of this process plus, when Redis is configured, those published by other processes. */
+  async rooms(query: unknown, code?: string) {
     const i = pageQuery
       .extend({
         q: z.string().trim().max(80).default(''),
         game: z.enum(['CHESS', 'CARO', 'PICTIONARY']).optional()
       })
       .parse(query)
-    const rows = (this.store?.allRooms() ?? [])
+    const local: RoomSummary[] = (this.store?.allRooms() ?? []).map(roomSummary)
+    const seen = new Set(local.map((r) => r.code))
+    const all = [...local, ...(await remoteRooms()).filter((r) => !seen.has(r.code))]
+    const rows = all
       .filter(
         (r) =>
           (!code || r.code === code) &&
           (!i.game || r.game === i.game) &&
           `${r.code} ${r.name}`.toLowerCase().includes(i.q.toLowerCase())
       )
-      .map((r) => ({
-        code: r.code,
-        name: r.name,
-        game: r.game,
-        mode: r.settings?.mode ?? 'CASUAL',
-        status: r.status,
-        createdAt: r.createdAt,
-        host: r.players.find((p) => p.socketId === r.hostSocketId)?.nickname ?? '—',
-        matchId: r.matchId,
-        players: r.players.map((p) => ({
-          accountId: p.accountId,
-          nickname: p.nickname,
-          connected: p.connected !== false,
-          isBot: Boolean(p.isBot)
-        })),
-        spectators: r.spectators?.length ?? 0
-      }))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     if (code && !rows.length) throw new PublicError(404, 'NOT_FOUND', 'Phòng không còn hoạt động.')
     return {
       items: rows.slice((i.page - 1) * i.pageSize, i.page * i.pageSize),
@@ -50,8 +41,42 @@ export class AdminOperationsService {
       pageSize: i.pageSize,
       pageCount: Math.ceil(rows.length / i.pageSize),
       available: Boolean(this.store),
+      distributed: adminBus.distributed,
       updatedAt: new Date()
     }
+  }
+  /**
+   * Kick a member (ADMIN, MODERATOR) or close a room (ADMIN only). The command goes through the admin bus
+   * so the process that owns the room executes it; audit is written here, after validation.
+   */
+  async roomCommand(actor: Account, code: string, type: 'kick' | 'close', body: unknown) {
+    if (type === 'close') requireAdmin(actor)
+    const reason = z.string().trim().min(3).max(300)
+    const i =
+      type === 'kick'
+        ? z.strictObject({ accountId: z.string().uuid(), reason }).parse(body)
+        : { ...z.strictObject({ reason }).parse(body), accountId: undefined }
+    const local = this.store?.getRoom(code)
+    const known = local ? roomSummary(local) : (await remoteRooms()).find((r) => r.code === code)
+    if (!known) throw new PublicError(404, 'NOT_FOUND', 'Phòng không còn hoạt động.')
+    const member = i.accountId ? known.players.find((p) => p.accountId === i.accountId && !p.isBot) : undefined
+    if (type === 'kick' && !member) throw new PublicError(404, 'NOT_FOUND', 'Người chơi không còn trong phòng.')
+    if (type === 'kick' && i.accountId === actor.id)
+      throw new PublicError(403, 'SELF_ACTION', 'Không thể tự mời mình ra khỏi phòng.')
+    await this.db.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: type === 'kick' ? 'ROOM_KICK' : 'ROOM_CLOSE',
+        targetId: i.accountId ?? null,
+        details: { code, room: known.name, reason: i.reason, ...(member ? { nickname: member.nickname } : {}) }
+      }
+    })
+    await adminBus.publish(
+      type === 'kick'
+        ? { type: 'room:kick', code, accountId: i.accountId!, reason: i.reason }
+        : { type: 'room:close', code, reason: i.reason }
+    )
+    return { ok: true, remote: !local }
   }
   async matches(query: unknown) {
     const i = pageQuery
@@ -172,11 +197,22 @@ export class AdminOperationsService {
         })
       ).map((a) => [a.id, a.displayName])
     )
+    const messageIds = rows.flatMap((r) => (r.messageId ? [r.messageId] : []))
+    const messages = new Map(
+      (messageIds.length
+        ? await this.db.chatMessage.findMany({
+            where: { id: { in: messageIds } },
+            select: { id: true, text: true, nickname: true, sentAt: true, deletedAt: true }
+          })
+        : []
+      ).map((m) => [m.id, { text: m.text, nickname: m.nickname, sentAt: m.sentAt, hidden: Boolean(m.deletedAt) }])
+    )
     return {
       items: rows.map((r) => ({
         ...r,
         reporterName: names.get(r.reporterId) ?? r.reporterId,
-        targetName: r.targetId ? (names.get(r.targetId) ?? r.targetId) : null
+        targetName: r.targetId ? (names.get(r.targetId) ?? r.targetId) : null,
+        message: r.messageId ? (messages.get(r.messageId) ?? null) : null
       })),
       total,
       page: i.page,
@@ -221,6 +257,38 @@ export class AdminOperationsService {
       })
       return result
     })
+  }
+  /** Hides one chat message. A reason is mandatory; from a report the message must be the reported one. */
+  async hideMessage(actor: Account, messageId: string, body: unknown) {
+    const i = z
+      .strictObject({ reason: z.string().trim().min(3).max(300), reportId: z.string().uuid().optional() })
+      .parse(body)
+    const result = await serialTransaction(this.db, async (tx) => {
+      const message = await tx.chatMessage.findUnique({ where: { id: messageId } })
+      if (!message) throw new PublicError(404, 'NOT_FOUND', 'Không tìm thấy tin nhắn.')
+      if (i.reportId) {
+        const report = await tx.report.findUnique({ where: { id: i.reportId } })
+        if (!report) throw new PublicError(404, 'NOT_FOUND', 'Không tìm thấy báo cáo.')
+        if (report.messageId !== message.id)
+          throw new PublicError(400, 'MESSAGE_NOT_IN_REPORT', 'Tin nhắn không thuộc báo cáo này.')
+      }
+      const changed = await tx.chatMessage.updateMany({
+        where: { id: message.id, deletedAt: null },
+        data: { deletedAt: new Date() }
+      })
+      if (changed.count)
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.id,
+            action: 'HIDE_CHAT',
+            targetId: message.id,
+            details: { reason: i.reason, ...(i.reportId ? { reportId: i.reportId } : {}) }
+          }
+        })
+      return { changed: changed.count > 0, roomId: message.roomId }
+    })
+    if (result.changed) accountEvents.emit('chat-hidden', { id: messageId, roomId: result.roomId })
+    return { ok: true, alreadyHidden: !result.changed }
   }
   async seasons() {
     return this.db.season.findMany({ orderBy: { startsAt: 'desc' } })

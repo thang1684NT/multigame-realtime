@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
-const clientPort = Number(process.env.VITE_PORT ?? 5173)
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3100'
+const clientPort = Number(process.env.VITE_PORT ?? 5180)
 
 export default defineConfig({
   plugins: [react()],

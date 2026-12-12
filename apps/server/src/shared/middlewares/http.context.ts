@@ -1,5 +1,5 @@
 import { resolveAllowedOrigins } from '../../config/cors.config.js'
-import { Prisma, type Account, type PrismaClient } from '@prisma/client'
+import type { Account, Prisma, PrismaClient } from '@prisma/client'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { Accounts, readToken } from '../../modules/auth/services/auth.service.js'
@@ -9,6 +9,8 @@ import { RoomInvites } from '../../modules/rooms/services/room-invite.service.js
 import type { LobbyStore } from '../../modules/rooms/services/room.service.js'
 import { SocketRateLimiter } from '../../realtime/socket-rate-limiter.js'
 import { PublicError } from '../errors/public.error.js'
+import { prismaErrorCode } from '../../infrastructure/logger/logger.js'
+import { consumeAdminWrite } from '../../infrastructure/cache/admin-write-limiter.js'
 import { ServiceResponse, type ServiceOperation } from '../interfaces/application.interface.js'
 export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
   const router = Router(),
@@ -56,6 +58,14 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
           response.status(403).json({ error: 'Không có quyền quản trị.' })
           return
         }
+        if (admin && request.method !== 'GET' && session && !(await consumeAdminWrite(session.account.id))) {
+          response.setHeader('Retry-After', '60')
+          response.status(429).json({
+            error: 'Bạn thao tác quản trị quá nhanh. Vui lòng chờ một phút rồi thử lại.',
+            code: 'ADMIN_RATE_LIMIT'
+          })
+          return
+        }
         const result = new ServiceResponse()
         const output = await fn(
           {
@@ -79,7 +89,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
           response.status(400).json({ error: error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' })
           return
         }
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (prismaErrorCode(error) === 'P2002') {
           response.status(409).json({ error: 'Username hoặc email đã được dùng.' })
           return
         }

@@ -11,13 +11,21 @@ import {
   UserPlus,
   ShoppingBag
 } from 'lucide-react'
-import type { AdminStats } from '@multigame/contracts/admin'
+import type { AdminStats, AdminStatsSection } from '@multigame/contracts/admin'
+import { auditActionLabel, gameLabel, statsSectionLabel } from '../labels'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { Loading, ErrorState } from '../../../components/feedback/Feedback'
 import { Button } from '../../../components/ui/Button'
 import { Avatar } from '../../../components/common/Avatar'
 import { AdminHeading, dateTime } from './AdminShared'
 const number = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('vi-VN'))
+function SectionError({ section }: { section: AdminStatsSection }) {
+  return (
+    <p className="field-error" role="alert">
+      Không tải được {statsSectionLabel(section)}. Bấm “Làm mới” để thử lại.
+    </p>
+  )
+}
 export default function AdminDashboard() {
   const [params, setParams] = useSearchParams(),
     query = useApiQuery<AdminStats>('admin-stats', '/admin/stats?' + params)
@@ -53,16 +61,16 @@ export default function AdminDashboard() {
         },
         {
           title: 'Trận hoàn tất',
-          value: d.period.finishedMatches,
+          value: d.period?.finishedMatches,
           icon: Swords,
-          note: `${number(d.period.abortedMatches)} trận bị hủy trong kỳ`,
+          note: `${number(d.period?.abortedMatches)} trận bị hủy trong kỳ`,
           link: '/admin/matches?status=FINISHED'
         },
         {
           title: 'Người dùng mới',
-          value: d.period.newUsers,
+          value: d.period?.newUsers,
           icon: UserPlus,
-          note: `${number(d.previous.newUsers)} ở kỳ trước`,
+          note: `${number(d.previous?.newUsers)} ở kỳ trước`,
           link: '/admin/users?kind=registered'
         },
         {
@@ -74,14 +82,14 @@ export default function AdminDashboard() {
         },
         {
           title: 'Lượt mua skin',
-          value: d.period.purchases,
+          value: d.period?.purchases,
           icon: ShoppingBag,
-          note: `${number(d.previous.purchases)} ở kỳ trước`,
+          note: `${number(d.previous?.purchases)} ở kỳ trước`,
           link: '/admin/skins'
         },
         {
           title: 'Xu đã sử dụng',
-          value: d.period.spentCoins,
+          value: d.period?.spentCoins,
           icon: Coins,
           note: 'Mua skin trong kỳ',
           link: '/admin/wallets?kind=PURCHASE'
@@ -89,6 +97,7 @@ export default function AdminDashboard() {
       ]
     : []
   const max = Math.max(1, ...(d?.series.flatMap((r) => [r.users, r.matches, r.purchases]) ?? []))
+  const failed = (section: AdminStatsSection) => Boolean(d?.errors?.[section])
   return (
     <>
       <AdminHeading
@@ -173,6 +182,8 @@ export default function AdminDashboard() {
       ) : (
         d && (
           <>
+            {failed('counters') && <SectionError section="counters" />}
+            {failed('period') && <SectionError section="period" />}
             <div className="admin-kpi-grid">
               {cards.map((c) => (
                 <Link className="admin-kpi" to={c.link} key={c.title}>
@@ -185,6 +196,34 @@ export default function AdminDashboard() {
                 </Link>
               ))}
             </div>
+            <section className="surface admin-section" aria-labelledby="admin-activity-heading">
+              <div className="admin-section-heading">
+                <div>
+                  <h2 id="admin-activity-heading">Người chơi hoạt động</h2>
+                  <p>Tài khoản đã đăng ký có tham gia ván đấu trong 1 / 7 / 30 ngày gần nhất (tính đến hiện tại).</p>
+                </div>
+              </div>
+              {failed('activity') ? (
+                <SectionError section="activity" />
+              ) : (
+                <dl className="admin-activity">
+                  {(
+                    [
+                      ['DAU', 'Trong 24 giờ', d.activity?.dau],
+                      ['WAU', 'Trong 7 ngày', d.activity?.wau],
+                      ['MAU', 'Trong 30 ngày', d.activity?.mau]
+                    ] as const
+                  ).map(([key, label, value]) => (
+                    <div key={key}>
+                      <dt>
+                        {key} <small>{label}</small>
+                      </dt>
+                      <dd>{number(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </section>
             <div className="admin-dashboard-grid">
               <section className="surface admin-section admin-chart">
                 <div className="admin-section-heading">
@@ -196,6 +235,7 @@ export default function AdminDashboard() {
                   </div>
                   <span className="admin-live-dot">Dữ liệu thực</span>
                 </div>
+                {failed('series') && <SectionError section="series" />}
                 <div className="admin-chart-legend">
                   <span>● Người dùng mới</span>
                   <span>● Trận hoàn tất</span>
@@ -255,13 +295,11 @@ export default function AdminDashboard() {
                 <p className="hint">Chỉ tính trận hoàn tất trong kỳ</p>
                 {['CHESS', 'CARO', 'PICTIONARY'].map((game) => {
                   const n = d.games.find((g) => g.game === game)?.count ?? 0,
-                    total = d.period.finishedMatches
+                    total = d.period?.finishedMatches ?? 0
                   return (
                     <div className="admin-game-bar" key={game}>
                       <div>
-                        <span>
-                          {{ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ' }[game]}
-                        </span>
+                        <span>{gameLabel(game)}</span>
                         <strong>{number(n)}</strong>
                       </div>
                       <i>
@@ -281,6 +319,10 @@ export default function AdminDashboard() {
                     <ArrowUpRight size={14} />
                   </Link>
                 </div>
+                {failed('recentUsers') && <SectionError section="recentUsers" />}
+                {!failed('recentUsers') && !d.recentUsers.length && (
+                  <p className="hint">Chưa có tài khoản đăng ký.</p>
+                )}
                 {d.recentUsers.map((u) => (
                   <Link className="admin-recent-user" to={'/admin/users/' + u.id} key={u.id}>
                     <Avatar name={u.displayName} src={u.avatarUrl} />
@@ -300,13 +342,15 @@ export default function AdminDashboard() {
                     <ArrowUpRight size={14} />
                   </Link>
                 </div>
-                {d.recentAudit.length ? (
+                {failed('recentAudit') ? (
+                  <SectionError section="recentAudit" />
+                ) : d.recentAudit.length ? (
                   d.recentAudit.map((a) => (
                     <div className="admin-activity" key={a.id}>
                       <i />
                       <div>
                         <strong>{a.actorName}</strong>
-                        <span>{a.action}</span>
+                        <span>{auditActionLabel(a.action)}</span>
                         <small>{dateTime(a.createdAt)}</small>
                       </div>
                     </div>

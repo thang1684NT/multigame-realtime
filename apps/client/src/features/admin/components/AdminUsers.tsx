@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, Plus, Search, ChevronRight } from 'lucide-react'
+import { ArrowUpDown, Plus, Search } from 'lucide-react'
 import type { AdminPage, AdminUser } from '@multigame/contracts/admin'
 import { Avatar } from '../../../components/common/Avatar'
 import { Button } from '../../../components/ui/Button'
@@ -11,19 +11,51 @@ import { useAction } from '../../../hooks/useAction'
 import { useAppStore } from '../../../stores/app.store'
 import { platformApi } from '../../../services/api'
 import { toast } from '../../../stores/feedback.store'
-import { AdminHeading, Pagination, roleLabel } from './AdminShared'
+import { AdminHeading, ExportButton, Pagination, roleLabel } from './AdminShared'
+import {
+  BulkActionDialog,
+  UserActionDialog,
+  UserRowMenu,
+  availableActions,
+  type UserActionMode
+} from './AdminUserActions'
+
+const MAX_BULK = 50
 export default function AdminUsers() {
   const [params, setParams] = useSearchParams(),
     [text, setText] = useState(params.get('q') || ''),
     [create, setCreate] = useState(false),
+    [target, setTarget] = useState<{ user: AdminUser; mode: UserActionMode } | null>(null),
+    [selected, setSelected] = useState<Map<string, AdminUser>>(new Map()),
+    [bulk, setBulk] = useState(false),
     action = useAction()
-  const isAdmin = useAppStore((s) => s.account?.role === 'ADMIN'),
+  const actor = useAppStore((s) => s.account),
+    isAdmin = actor?.role === 'ADMIN',
     page = Number(params.get('page') || 1)
   const kind = params.get('kind') || 'registered'
   const apiParams = new URLSearchParams({ ...Object.fromEntries(params), pageSize: '20' })
   if (kind === 'all') apiParams.delete('kind')
   else apiParams.set('kind', kind)
   const query = useApiQuery<AdminPage<AdminUser>>('admin-users', '/admin/users?' + apiParams)
+  // Only rows where ban or revoke is allowed can be selected; selection survives paging, up to 50.
+  const selectable = (u: AdminUser) => availableActions(u, actor).some((m) => m === 'ban' || m === 'revoke')
+  const toggle = (u: AdminUser) =>
+    setSelected((prev) => {
+      const next = new Map(prev)
+      if (next.has(u.id)) next.delete(u.id)
+      else if (next.size < MAX_BULK) next.set(u.id, u)
+      else toast(`Chỉ chọn tối đa ${MAX_BULK} người dùng mỗi lần.`, 'error')
+      return next
+    })
+  const pageRows = (query.data?.items ?? []).filter(selectable)
+  const allOnPage = pageRows.length > 0 && pageRows.every((u) => selected.has(u.id))
+  const togglePage = () =>
+    setSelected((prev) => {
+      const next = new Map(prev)
+      if (allOnPage) pageRows.forEach((u) => next.delete(u.id))
+      else for (const u of pageRows) if (next.size < MAX_BULK) next.set(u.id, u)
+      return next
+    })
   useEffect(() => {
     setText(params.get('q') || '')
   }, [params])
@@ -56,10 +88,13 @@ export default function AdminUsers() {
         description="Tra cứu tài khoản, theo dõi hoạt động và quản lý quyền truy cập."
         action={
           isAdmin && (
-            <Button onClick={() => setCreate(true)}>
-              <Plus size={17} />
-              Tạo tài khoản
-            </Button>
+            <div className="admin-inline-actions">
+              <ExportButton kind="users" params={apiParams} />
+              <Button onClick={() => setCreate(true)}>
+                <Plus size={17} />
+                Tạo tài khoản
+              </Button>
+            </div>
           )
         }
       />
@@ -106,6 +141,17 @@ export default function AdminUsers() {
           <option value="offline">Ngoại tuyến</option>
         </select>
       </div>
+      {selected.size > 0 && (
+        <div className="admin-bulk-bar surface" role="region" aria-label="Thao tác hàng loạt">
+          <span>Đã chọn {selected.size} người dùng</span>
+          <Button type="button" variant="secondary" onClick={() => setSelected(new Map())}>
+            Bỏ chọn
+          </Button>
+          <Button type="button" variant="danger" onClick={() => setBulk(true)}>
+            Thao tác hàng loạt…
+          </Button>
+        </div>
+      )}
       <section className="surface admin-table-panel">
         {query.isLoading ? (
           <Loading />
@@ -121,6 +167,15 @@ export default function AdminUsers() {
             <table className="admin-table">
               <thead>
                 <tr>
+                  <th className="admin-check-cell">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả người dùng có thể thao tác trên trang này"
+                      checked={allOnPage}
+                      disabled={!pageRows.length}
+                      onChange={togglePage}
+                    />
+                  </th>
                   <th>
                     <button onClick={() => filter('sort', 'displayName')}>
                       Người dùng
@@ -147,13 +202,23 @@ export default function AdminUsers() {
                     </button>
                   </th>
                   <th>
-                    <span className="sr-only">Chi tiết</span>
+                    <span className="sr-only">Thao tác</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {query.data.items.map((user) => (
                   <tr key={user.id}>
+                    <td className="admin-check-cell">
+                      {selectable(user) && (
+                        <input
+                          type="checkbox"
+                          aria-label={'Chọn ' + user.displayName}
+                          checked={selected.has(user.id)}
+                          onChange={() => toggle(user)}
+                        />
+                      )}
+                    </td>
                     <td>
                       <Link className="admin-user-cell" to={'/admin/users/' + user.id}>
                         <Avatar name={user.displayName} src={user.avatarUrl} />
@@ -191,13 +256,11 @@ export default function AdminUsers() {
                       {new Date(user.createdAt).toLocaleDateString('vi-VN')}
                     </td>
                     <td>
-                      <Link
-                        className="icon-button"
-                        to={'/admin/users/' + user.id}
-                        aria-label={'Chi tiết ' + user.displayName}
-                      >
-                        <ChevronRight size={17} />
-                      </Link>
+                      <UserRowMenu
+                        user={user}
+                        actor={actor}
+                        onPick={(mode) => setTarget({ user, mode })}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -217,6 +280,16 @@ export default function AdminUsers() {
           }
         />
       </section>
+      {target && (
+        <UserActionDialog user={target.user} mode={target.mode} onClose={() => setTarget(null)} />
+      )}
+      <BulkActionDialog
+        open={bulk}
+        users={[...selected.values()]}
+        actor={actor}
+        onClose={() => setBulk(false)}
+        onDone={() => setSelected(new Map())}
+      />
       <Modal
         open={create}
         onClose={() => !action.busy && setCreate(false)}

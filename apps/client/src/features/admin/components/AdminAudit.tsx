@@ -6,7 +6,8 @@ import { useApiQuery } from '../../../hooks/useApiQuery'
 import { useAppStore } from '../../../stores/app.store'
 import { Loading, ErrorState, EmptyState } from '../../../components/feedback/Feedback'
 import { Modal } from '../../../components/ui/Modal'
-import { AdminHeading, Pagination, dateTime } from './AdminShared'
+import { auditActionLabel } from '../labels'
+import { AdminHeading, ExportButton, Pagination, dateTime } from './AdminShared'
 export default function AdminAudit() {
   const [params, setParams] = useSearchParams(),
     [selected, setSelected] = useState<Audit | null>(null),
@@ -35,6 +36,7 @@ export default function AdminAudit() {
             ? 'Lịch sử các thao tác do bạn thực hiện.'
             : 'Tra cứu người thực hiện, lý do và thay đổi trong hệ thống.'
         }
+        action={<ExportButton kind="audit" params={params} />}
       />
       <div className="admin-toolbar">
         <label className="admin-search">
@@ -95,7 +97,7 @@ export default function AdminAudit() {
                       <small className="admin-cell-sub">{a.actorId}</small>
                     </td>
                     <td>
-                      <span className="admin-status">{a.action}</span>
+                      <span className="admin-status" title={a.action}>{auditActionLabel(a.action)}</span>
                     </td>
                     <td>{a.targetName || 'Hệ thống'}</td>
                     <td>
@@ -126,7 +128,7 @@ export default function AdminAudit() {
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
         title="Chi tiết nhật ký"
-        description={selected ? selected.action + ' · ' + dateTime(selected.createdAt) : ''}
+        description={selected ? auditActionLabel(selected.action) + ' (' + selected.action + ') · ' + dateTime(selected.createdAt) : ''}
       >
         {selected && (
           <div className="admin-audit-detail">

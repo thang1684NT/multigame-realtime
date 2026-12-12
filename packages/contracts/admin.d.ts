@@ -9,15 +9,20 @@ export type AdminAudit = {
   id: string; actorId: string; actorName: string; action: string
   targetId: string | null; targetName: string | null; details: Record<string, unknown>; createdAt: string
 }
+export type AdminStatsSection = 'counters' | 'period' | 'series' | 'recentUsers' | 'recentAudit' | 'activity'
+/** Each section loads independently; a failed section is listed in `errors` and its fields are null/empty. */
 export type AdminStats = {
   from: string; to: string; updatedAt: string
-  totals: { registered: number; guests: number; banned: number; online: number | null; rooms: number | null; openReports: number; skins: number }
-  period: { newUsers: number; finishedMatches: number; abortedMatches: number; purchases: number; spentCoins: number }
-  previous: { newUsers: number; finishedMatches: number; purchases: number }
+  totals: { registered: number | null; guests: number | null; banned: number | null; online: number | null; rooms: number | null; openReports: number | null; skins: number | null }
+  period: { newUsers: number; finishedMatches: number; abortedMatches: number; purchases: number; spentCoins: number } | null
+  previous: { newUsers: number; finishedMatches: number; purchases: number } | null
   series: Array<{ date: string; users: number; matches: number; purchases: number }>
   games: Array<{ game: string; count: number }>
   recentUsers: AdminUser[]
   recentAudit: AdminAudit[]
+  /** Distinct registered accounts that played a match in the last 1/7/30 days (rolling). */
+  activity: { dau: number; wau: number; mau: number } | null
+  errors: Partial<Record<AdminStatsSection, string>>
 }
 export type AdminUserDetail = {
   user: AdminUser

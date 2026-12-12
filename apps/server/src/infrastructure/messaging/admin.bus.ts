@@ -1,0 +1,96 @@
+import { z } from 'zod'
+import type { RedisConnection } from '../cache/redis.client.js'
+import { runtimeKey, sharedRedis } from '../cache/shared-runtime.js'
+import { errorSummary, logger } from '../logger/logger.js'
+
+const reason = z.string().trim().min(3).max(300)
+const roomCode = z.string().regex(/^[A-Z2-9]{6}$/)
+/** Commands an admin action must apply on every API process (sockets and rooms live in process memory). */
+export const adminCommand = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('revoke'), accountId: z.string().uuid() }),
+  z.strictObject({ type: z.literal('room:kick'), code: roomCode, accountId: z.string().uuid(), reason }),
+  z.strictObject({ type: z.literal('room:close'), code: roomCode, reason })
+])
+export type AdminCommand = z.infer<typeof adminCommand>
+type Handler = (command: AdminCommand) => void | Promise<void>
+
+/**
+ * Publishes admin commands to all processes of the same RUNTIME_NAMESPACE through Redis pub/sub.
+ * Without Redis (tests, LOCAL mode) or when publishing fails, commands are delivered in-process.
+ * Incoming Redis payloads are untrusted and validated before any handler runs.
+ */
+export class AdminBus {
+  private readonly handlers = new Set<Handler>()
+  private subscriber: RedisConnection | null = null
+  private publisher: RedisConnection | null = null
+  private channel = ''
+
+  get distributed() {
+    return Boolean(this.subscriber)
+  }
+
+  async connect(redis: RedisConnection | null = sharedRedis()) {
+    if (!redis || this.subscriber) return
+    this.channel = runtimeKey('admin-commands')
+    const subscriber = redis.duplicate()
+    subscriber.on('error', () => logger.error('Admin bus subscriber error (credentials redacted).'))
+    await subscriber.connect()
+    await subscriber.subscribe(this.channel, (raw) => void this.receive(raw))
+    this.publisher = redis
+    this.subscriber = subscriber
+  }
+
+  async disconnect() {
+    const subscriber = this.subscriber
+    this.subscriber = null
+    this.publisher = null
+    if (subscriber?.isOpen) await subscriber.unsubscribe(this.channel).then(() => subscriber.quit()).catch(() => subscriber.destroy())
+  }
+
+  on(handler: Handler) {
+    this.handlers.add(handler)
+    return () => void this.handlers.delete(handler)
+  }
+
+  async publish(command: AdminCommand) {
+    const valid = adminCommand.parse(command)
+    if (this.publisher && this.subscriber) {
+      try {
+        await this.publisher.publish(this.channel, JSON.stringify(valid))
+        return
+      } catch (error) {
+        logger.error('Admin bus publish failed, applying locally: ' + errorSummary(error))
+      }
+    }
+    await this.deliver(valid)
+  }
+
+  /** Exposed for tests: handles one raw pub/sub payload exactly as the subscriber does. */
+  async receive(raw: string) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      logger.error('Admin bus dropped a malformed message.')
+      return
+    }
+    const result = adminCommand.safeParse(parsed)
+    if (!result.success) {
+      logger.error('Admin bus dropped an invalid command.')
+      return
+    }
+    await this.deliver(result.data)
+  }
+
+  private async deliver(command: AdminCommand) {
+    for (const handler of this.handlers) {
+      try {
+        await handler(command)
+      } catch (error) {
+        logger.error(`Admin bus handler failed for ${command.type}: ` + errorSummary(error))
+      }
+    }
+  }
+}
+
+export const adminBus = new AdminBus()

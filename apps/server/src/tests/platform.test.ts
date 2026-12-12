@@ -88,7 +88,7 @@ describe('Accounts, social and persistent sessions', () => {
           .send({ login: 'a' + suffix, password: 'wrong-password' })
       ).status
     ).toBe(401)
-    expect((await first.get('/api/admin/overview')).status).toBe(403)
+    expect((await first.get('/api/admin/stats')).status).toBe(403)
     expect((await request(app).get('/api/me')).status).toBe(401)
   })
   it('requires the recipient to accept friendship requests and enforces block ownership', async () => {

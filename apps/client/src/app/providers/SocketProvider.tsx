@@ -91,9 +91,18 @@ export function SocketProvider({ children }: PropsWithChildren) {
         navigateRef.current('/rooms/' + room.code)
       if (gap) sync()
     })
-    socket.on('room:kicked', () => {
+    socket.on('room:kicked', (info?: { reason?: unknown; byAdmin?: boolean; closed?: boolean }) => {
       setRoom(null)
-      toast('Bạn đã rời phòng.', 'info')
+      // The reason is plain text from an admin and is only ever rendered as text.
+      const reason = typeof info?.reason === 'string' ? info.reason.slice(0, 300) : ''
+      toast(
+        info?.closed
+          ? 'Phòng đã được quản trị viên đóng.' + (reason ? ' Lý do: ' + reason : '')
+          : info?.byAdmin
+            ? 'Quản trị viên đã mời bạn ra khỏi phòng.' + (reason ? ' Lý do: ' + reason : '')
+            : 'Bạn đã rời phòng.',
+        info?.byAdmin || info?.closed ? 'error' : 'info'
+      )
       if (currentPath.current.startsWith('/rooms/')) navigateRef.current('/')
     })
     socket.on('game:state', ({ code, caroState }) => {

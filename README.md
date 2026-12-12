@@ -17,8 +17,8 @@ npm run services:check
 npm run dev
 ```
 
-- Web: [http://127.0.0.1:5173](http://127.0.0.1:5173).
-- API/Socket.IO: [http://127.0.0.1:3000](http://127.0.0.1:3000).
+- Web: [http://127.0.0.1:5180](http://127.0.0.1:5180).
+- API/Socket.IO: [http://127.0.0.1:3100](http://127.0.0.1:3100).
 - Vào nhanh bằng nickname hoặc mở menu avatar để đăng ký/đăng nhập bằng username/email và mật khẩu.
 - Tạo phòng, chia sẻ mã 6 ký tự; chủ phòng mở Cài đặt phòng để đổi game/time/mode, ready, spectator, bot và moderation.
 - Ranked cần account, đủ người sẵn sàng, không bot; Caro/Chess Ranked phải bật clock. Bot chỉ Casual.
