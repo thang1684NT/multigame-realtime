@@ -1,16 +1,11 @@
-import { ArrowRight, ArrowUpRight, ChartNoAxesColumnIncreasing, Crown, Hourglass, LockKeyhole, LogIn, Swords, Timer, TrendingUp, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChartNoAxesColumnIncreasing, Crown, LockKeyhole, LogIn, Swords, TrendingUp, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CHESS_POOLS, CHESS_RANKS, chessRank, type ChessPool, type ChessRating } from '@multigame/contracts/chess'
 import { Button } from '../../components/ui/Button'
 import { ErrorState, Loading } from '../../components/feedback/Feedback'
 import { ChessRankGuide } from './ChessRankPanel'
 import { RankBadge } from './RankBadge'
-
-const poolDetails = {
-  BLITZ: { icon: Zap, tagline: 'Chớp nhoáng', description: '3 phút mỗi bên, cộng 2 giây sau mỗi nước đi' },
-  RAPID: { icon: Timer, tagline: 'Cân bằng', description: '10 phút mỗi bên, cộng 5 giây sau mỗi nước đi' },
-  LONG: { icon: Hourglass, tagline: 'Tính sâu', description: '20 phút mỗi bên, không cộng giờ' }
-}
+import { ChessPoolPicker } from './ChessPoolPicker'
 
 export function ChessRankedLobby({ pool, onPoolChange, ratings, legacyRating, guest, loading, error, onRetry, canQueue, busy, inRoom, connected, onQueue }: {
   pool: ChessPool
@@ -69,20 +64,7 @@ export function ChessRankedLobby({ pool, onPoolChange, ratings, legacyRating, gu
           <h3>Sẵn sàng khai cuộc?</h3>
           <span className="ranked-play-mark" aria-hidden="true">1<span>VS</span>1</span>
         </div>
-        <fieldset className="ranked-pool-cards">
-          <legend className="sr-only">Thể thức cờ vua</legend>
-          {(Object.keys(CHESS_POOLS) as ChessPool[]).map(key => {
-            const preset = CHESS_POOLS[key], detail = poolDetails[key], Icon = detail.icon
-            return <label key={key} className={`ranked-pool-card ranked-pool-${key.toLowerCase()} ${pool === key ? 'selected' : ''}`}>
-              <input className="ranked-pool-input" type="radio" name="ranked-chess-pool" value={key} checked={pool === key} onChange={() => onPoolChange(key)} aria-labelledby={`ranked-pool-${key}-name ranked-pool-${key}-clock`} aria-describedby={`ranked-pool-${key}-description`} />
-              <span className="ranked-pool-art" aria-hidden="true"><span /><Icon strokeWidth={1.5} /></span>
-              <strong className="ranked-pool-clock" id={`ranked-pool-${key}-clock`}>{preset.clock}</strong>
-              <span className="ranked-pool-name" id={`ranked-pool-${key}-name`}>{preset.label}</span>
-              <span className="ranked-pool-tagline">{detail.tagline}</span>
-              <span className="sr-only" id={`ranked-pool-${key}-description`}>{detail.description}</span>
-            </label>
-          })}
-        </fieldset>
+        <ChessPoolPicker value={pool} onChange={onPoolChange} prefix="ranked" />
       </section>
 
       <dl className="ranked-stat-strip" aria-label={`Thống kê ${selectedPool.label}`}>

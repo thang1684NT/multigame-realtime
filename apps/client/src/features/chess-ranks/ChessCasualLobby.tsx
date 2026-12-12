@@ -1,10 +1,11 @@
 import { CHESS_POOLS, CHESS_RANKS, chessRank, type ChessCasualClock, type ChessPool } from '@multigame/contracts/chess'
-import { Bot, Plus, ScanLine, Search, UsersRound } from 'lucide-react'
+import { Bot, Plus, ScanLine, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Select } from '../../components/ui/Field'
 import { useAppStore } from '../../stores/app.store'
 import { useRoomActions } from '../room/hooks/useRoomActions'
+import { ChessPoolPicker } from './ChessPoolPicker'
 
 export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: {
   canStart: boolean; busy: boolean
@@ -15,7 +16,8 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
   const [params, setParams] = useSearchParams(), action = useRoomActions()
   const account = useAppStore(state => state.account)
   const set = (key: string, value: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); return next }, { replace: true })
-  const selectedClock = params.get('clock') ?? 'RAPID'
+  const requestedClock = params.get('clock') ?? 'RAPID'
+  const selectedClock: ChessPool | 'CUSTOM' = requestedClock === 'CUSTOM' ? 'CUSTOM' : requestedClock in CHESS_POOLS ? requestedClock as ChessPool : 'RAPID'
   const custom = selectedClock === 'CUSTOM'
   const preset = CHESS_POOLS[selectedClock as ChessPool] ?? CHESS_POOLS.RAPID
   const clock: ChessCasualClock = {
@@ -42,16 +44,14 @@ export function ChessCasualLobby({ canStart, busy, onQueue, onCreate, onJoin }: 
   })
   return <div className="chess-casual-lobby">
     <div className="ranked-arena chess-casual-arena">
-      <section className="ranked-identity chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
+      <section className="chess-casual-card chess-casual-human" aria-labelledby="casual-human-title">
         <header className="ranked-card-heading"><h2 id="casual-human-title"><UsersRound size={20} />Đấu với người</h2><span className="ranked-pool-tag">Chơi vui</span></header>
+        <ChessPoolPicker value={selectedClock} onChange={value => set('clock', value)} prefix="casual" />
         <div className="casual-human-options">
-          <Field id="casual-clock" label="Thể thức"><Select id="casual-clock" value={selectedClock} onChange={event => set('clock', event.target.value)}>
-            {(Object.keys(CHESS_POOLS) as ChessPool[]).map(key => <option key={key} value={key}>{CHESS_POOLS[key].label} · {CHESS_POOLS[key].clock}</option>)}
-            <option value="CUSTOM">Tùy chỉnh</option>
-          </Select></Field>
           <Field id="casual-turn" label="Giây mỗi lượt"><Input id="casual-turn" type="number" min={10} max={300} value={params.get('turn') ?? '60'} onChange={event => set('turn', event.target.value)} /></Field>
+          <Button variant="secondary" className="casual-custom-clock" aria-expanded={custom} aria-controls="casual-clock-settings" onClick={() => set('clock', custom ? 'RAPID' : 'CUSTOM')}><SlidersHorizontal size={16} />Tùy chỉnh</Button>
         </div>
-        {custom && <div className="casual-clock-settings">
+        {custom && <div className="casual-clock-settings" id="casual-clock-settings">
             <Field id="casual-minutes" label="Phút mỗi bên"><Input id="casual-minutes" type="number" min={0.5} max={60} step={0.5} value={params.get('minutes') ?? '10'} onChange={event => set('minutes', event.target.value)} /></Field>
             <Field id="casual-increment" label="Cộng giây"><Input id="casual-increment" type="number" min={0} max={60} value={params.get('increment') ?? '0'} onChange={event => set('increment', event.target.value)} /></Field>
         </div>}

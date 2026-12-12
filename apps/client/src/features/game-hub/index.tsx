@@ -141,7 +141,7 @@ function ClassicGameHubPage() {
       {!tabsInHeader && <HubTabs onSelect={() => setError('')} />}
 
       <section
-        className={`surface hub-mode-panel ${chessCards ? 'chess-ranked-panel' : ''}`}
+        className={`hub-mode-panel ${chessCards ? 'chess-ranked-panel' : 'surface'}`}
         id="hub-panel"
         role="tabpanel"
         aria-labelledby={'hub-tab-' + mode}

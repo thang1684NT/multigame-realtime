@@ -1,9 +1,11 @@
 .chess-casual-lobby { margin-bottom: var(--space-5); color: var(--ranked-ink); }
 .ranked-arena.chess-casual-arena { grid-template-areas: 'identity play'; }
 .chess-casual-card { gap: var(--space-4); }
+.chess-casual-human { grid-area: identity; display: flex; flex-direction: column; min-width: 0; }
 .chess-casual-card .field { margin: 0; min-width: 0; }
 .chess-casual-card .input, .chess-casual-card .select-trigger { min-height: var(--space-10); height: var(--space-10); font-size: var(--font-size-sm); }
-.casual-human-options { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-3); }
+.casual-human-options { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
+.casual-custom-clock[aria-expanded='true'] { color: var(--ranked-blue); background: color-mix(in srgb, var(--ranked-blue) 10%, var(--ranked-surface-strong)); }
 .casual-clock-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .casual-clock-settings input { min-width: 0; }
 .casual-room-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); margin-top: auto; }
