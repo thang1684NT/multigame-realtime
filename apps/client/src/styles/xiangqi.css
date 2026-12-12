@@ -162,7 +162,7 @@
   .xq-player-arena .xq-player-name { align-items: flex-start; gap: var(--space-1); }
   .xq-player-arena .xq-player-name strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
   .xq-player-arena .xq-player-name > svg { align-self: center; }
-  .xq-player-arena .xq-side { position: absolute; right: var(--space-3); top: var(--space-4); }
+  .xq-player-arena .xq-side { position: static; }
   .xq-player-arena .xq-player-account { margin-top: var(--space-1); font-size: var(--font-size-xs); }
   .xq-player-arena .xq-player-rank { margin-top: var(--space-2); }
   .xq-player-arena .xq-player-clock { align-self: stretch; min-width: 0; padding-top: var(--space-3); margin-top: auto; border-top: 1px solid var(--xq-border-soft); text-align: left; }

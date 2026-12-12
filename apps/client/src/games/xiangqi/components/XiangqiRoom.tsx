@@ -1,9 +1,10 @@
 import type { ActiveRoom } from '@multigame/contracts'
-import { Bot, Check, Copy, KeyRound, LogOut, Maximize2, Minimize2, Settings2, UserPlus } from 'lucide-react'
+import { Bot, Check, Copy, Eye, KeyRound, LogOut, Maximize2, Minimize2, Settings2, UserPlus } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../../features/room/hooks/useRoomActions'
+import { BoardViewContext } from '../../../features/room/context/BoardViewContext'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { Modal } from '../../../components/ui/Modal'
 import { XiangqiBotPicker } from '../../../features/xiangqi/XiangqiBotPicker'
@@ -15,6 +16,8 @@ import { XiangqiSidebar } from './XiangqiSidebar'
 import { XiangqiButton, XiangqiDivider } from './XiangqiUi'
 import { useFullscreen } from '../../../features/room/hooks/useFullscreen'
 import { FloatingRoomChat } from '../../../features/room/components/FloatingRoomChat'
+import { useXiangqiCosmetics } from '../../../features/xiangqi-skins/context'
+import { xiangqiSkinStyle } from '../../../features/xiangqi-skins/resolve'
 import { GameBackButton } from '../../../components/common/GameBackButton'
 import { GameStartEffect } from '../../../features/game/components/GameStartEffect'
 
@@ -22,10 +25,13 @@ const XiangqiGame = lazy(() => import('../index'))
 
 export function XiangqiRoom({ room }: { room: ActiveRoom }) {
   const { socket, connected, account } = useAppStore(), action = useRoomActions(), dialog = useDialog()
+  const { skin } = useXiangqiCosmetics()
   const [panel, setPanel] = useState<'settings' | 'invite' | null>(null), [botElo, setBotElo] = useState(1000)
+  const [viewedPlayer, setViewedPlayer] = useState<string | null>(null)
   const fullscreen = useFullscreen()
   const host = room.hostSocketId === socket?.id, self = room.players.find(player => player.socketId === socket?.id)
   const state = room.xiangqiState, variant = state?.variant ?? room.settings?.xiangqiVariant ?? 'OPEN'
+  const perspective = viewedPlayer === 'self' ? null : room.players.some(player => player.socketId === viewedPlayer) ? viewedPlayer : room.players[0]?.socketId ?? null
   const canStart = host && room.players.length === 2
   return <section ref={fullscreen.ref} className={`xq-system xq-room ${state ? 'xq-playing-screen' : ''} ${fullscreen.active ? 'xq-room-expanded' : ''}`} aria-label="Kỳ viện cờ tướng">
     <header className="xq-room-header room-header">
@@ -34,8 +40,22 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
       <div className="xq-room-tools"><button className="xq-room-code" onClick={() => void navigator.clipboard.writeText(room.code).then(() => toast('Đã sao chép mã phòng.')).catch(() => toast('Mã phòng: ' + room.code, 'info'))}><span data-testid="active-room-code">{room.code}</span><Copy size={13} /></button>{(room.hasPassword || room.settings?.locked) && <KeyRound size={16} aria-label="Phòng có bảo mật" />}{self && !account?.isGuest && <button className="xq-icon-button" aria-label="Mời bạn vào phòng" onClick={() => setPanel('invite')}><UserPlus size={18} /></button>}{host && <button className="xq-icon-button" aria-label="Cài đặt phòng" onClick={() => setPanel('settings')}><Settings2 size={18} /></button>}<button className="xq-icon-button" aria-label="Rời phòng" onClick={() => void action.run(async () => { if (!state || state.winner || await dialog.confirm('Rời ván đang chơi? Ván của bạn có thể bị xử thua.')) await action.leave() })}><LogOut size={18} /></button></div>
     </header>
     {fullscreen.error && <p className="field-error" role="alert">{fullscreen.error}</p>}
+    {!self && state && <div className="spectator-toolbar">
+      <span><Eye size={16} />Đang xem</span>
+      <div role="group" aria-label="Góc nhìn người chơi">
+        {room.players.map(player => <button type="button" key={player.socketId}
+          aria-pressed={perspective === player.socketId}
+          onClick={() => setViewedPlayer(player.socketId)}>
+          <span>{state.players.r.socketId === player.socketId ? 'Đỏ' : 'Đen'}</span>{player.nickname}
+        </button>)}
+        <button type="button" aria-pressed={viewedPlayer === 'self'} onClick={() => setViewedPlayer('self')}>
+          <span>Skin</span>Skin của tôi
+        </button>
+      </div>
+    </div>}
+    <BoardViewContext.Provider value={!self ? perspective : null}>
     <div className={`xq-room-layout ${state ? 'xq-room-playing' : ''}`}>
-      <section className="xq-play-area" aria-label="Kỳ đài">
+      <section className={`xq-play-area ${skin.active && skin.background ? 'xq-skin-thuy-mac' : ''}`} style={xiangqiSkinStyle(skin)} aria-label="Kỳ đài">
         {state ? <Suspense fallback={<p className="xq-callout" role="status">Đang chuẩn bị bàn cờ…</p>}><XiangqiGame /></Suspense> : <section className="xq-waiting" aria-label="Chờ khai cuộc">
           <div className="xq-waiting-art"><h2>Chờ khai cuộc</h2><p>{XIANGQI_VARIANTS[variant].label} · {room.players.length}/2 người chơi</p></div>
           <div className="xq-waiting-body"><XiangqiDivider /><div className="xq-waiting-players" aria-label="Danh sách thành viên">{(['b', 'r'] as const).map((color, index) => <XiangqiPlayerCard key={color} room={room} player={room.players[index === 0 ? 1 : 0]} color={color} now={Date.now()} />)}</div><p className="xq-muted">{room.players.length < 2 ? 'Mời bạn bằng mã phòng, hoặc luyện tập cùng kỳ thủ máy.' : 'Hai kỳ thủ đã nhập cuộc. Cùng sẵn sàng khai cuộc.'} Màu đỏ/đen được bốc ngẫu nhiên mỗi ván; bên đỏ đi trước.</p>
@@ -48,6 +68,7 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
       </section>
       <XiangqiSidebar room={room} />
     </div>
+    </BoardViewContext.Provider>
     {fullscreen.active && <FloatingRoomChat key={room.code} room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} />}
     <Modal open={panel === 'settings'} onClose={() => setPanel(null)} title="Cài đặt phòng"><div className="xq-system xq-modal-content">{host && <RoomSettings key={room.code + room.game} room={room} />}</div></Modal>
     <Modal open={panel === 'invite'} onClose={() => setPanel(null)} title="Rủ bạn cùng chơi"><div className="xq-system xq-modal-content"><InvitePicker room={room} /></div></Modal>

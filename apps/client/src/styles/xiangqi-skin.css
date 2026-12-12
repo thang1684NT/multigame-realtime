@@ -1,0 +1,280 @@
+/* Thủy Mặc Cờ Tướng — independent xiangqi skin module.
+   Every rule is namespaced with .xq-skin-thuy-mac so the default board and the
+   chess theme are never affected. */
+
+.xq-skin-thuy-mac {
+  --xq-skin-paper: #f4efe2;
+  --xq-skin-ink: #1d1a16;
+  --xq-skin-seal: #b23a2a;
+  --xq-skin-gold: #c9a86a;
+  --xq-skin-soft: #6f6656;
+}
+
+/* Scene background */
+.xq-stage.xq-skin-thuy-mac {
+  position: relative;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-radius: var(--radius);
+  background: linear-gradient(#f8f4ea2b, #f8f4ea0d), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
+  box-shadow: inset 0 0 0 1px #c9a86a44;
+}
+.xq-room-expanded.xq-skin-thuy-mac {
+  background: linear-gradient(#f8f4ea2b, #f8f4ea0d), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
+}
+/* Scenery fills the whole play-area card edge to edge (like the chess stage),
+   not only the stage strip between the seat columns. */
+.xq-play-area.xq-skin-thuy-mac {
+  background: linear-gradient(#f8f4ea2b, #f8f4ea0d), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
+  border-color: #c9a86a4d;
+}
+
+/* Board geometry: frame art is 1900x2100 with a 50px border around a 1800x2000 board. */
+.xq-frame.xq-skin-thuy-mac.xq-has-board-frame {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  aspect-ratio: 1900 / 2100;
+  background: var(--xq-skin-board-frame) center / 100% 100% no-repeat;
+  box-shadow: 0 20px 44px #1d1a1626;
+}
+.xq-frame.xq-skin-thuy-mac.xq-has-board-frame > .xq-board {
+  position: absolute;
+  inset: 2.381% 2.632%;
+  width: auto;
+  height: auto;
+}
+.xq-frame.xq-skin-thuy-mac:not(.xq-has-board-frame) {
+  border-color: #4b4335;
+  background: linear-gradient(160deg, #3a342a, #221f19);
+}
+
+/* Board surface keeps the vector grid unless the artwork already includes it.
+   Keep colours out of background-image: a hex colour is not a valid <bg-image>,
+   and one invalid layer makes the browser drop the whole declaration — the
+   grid vanished and left a blank board. Colour goes in background-color. */
+.xq-skin-thuy-mac .xq-board { background-color: var(--xq-skin-paper); }
+.xq-skin-thuy-mac.xq-has-grid-image .xq-board,
+.xq-skin-thuy-mac .xq-has-grid-image .xq-board {
+  background-color: var(--xq-skin-paper);
+  background-image: var(--xq-skin-grid);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.xq-skin-thuy-mac.xq-has-board-image:not(.xq-has-grid-image) .xq-board,
+.xq-skin-thuy-mac .xq-has-board-image:not(.xq-has-grid-image) .xq-board {
+  background-color: var(--xq-skin-paper);
+  background-image: var(--xq-skin-board);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.xq-skin-thuy-mac .xq-lines { stroke: #3a352c; opacity: .82; }
+.xq-skin-thuy-mac .xq-outer-line { stroke-width: 2.4; }
+.xq-skin-thuy-mac .xq-river { fill: #3a352c; opacity: .78; }
+
+/* Piece artwork: the PNG already carries the disc, ring, glyph and shadow. */
+.xq-skin-thuy-mac .xq-piece.xq-piece-art {
+  width: 98%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.xq-skin-thuy-mac .xq-piece.xq-piece-art::before,
+.xq-skin-thuy-mac .xq-piece.xq-piece-art::after { display: none; }
+.xq-piece-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 2px #1d1a1633);
+}
+.xq-skin-thuy-mac .xq-captured .xq-piece,
+.xq-skin-thuy-mac .xq-move-glyph.xq-piece { width: 100%; }
+
+/* Board states on paper */
+.xq-skin-thuy-mac .xq-selected { background: #b23a2a17; }
+.xq-skin-thuy-mac .xq-selected .xq-piece { outline-color: var(--xq-skin-seal); }
+.xq-skin-thuy-mac .xq-legal::after { background: var(--xq-skin-seal); box-shadow: 0 0 0 3px #f7f1e3; }
+/* Capture targets keep the piece visible: only a seal ring, never a filled disc.
+   (0,3,1) must beat both the base :has rule and the .xq-legal dot rule above,
+   otherwise the vermilion background fills the whole cell over the piece. */
+.xq-skin-thuy-mac .xq-legal:has(.xq-piece)::after { background: transparent; border-color: var(--xq-skin-seal); }
+.xq-skin-thuy-mac .xq-last::before { border-color: var(--xq-skin-seal); border-radius: 4px; }
+.xq-skin-thuy-mac .xq-check .xq-piece { outline-color: var(--xq-skin-seal); }
+.xq-skin-thuy-mac .xq-point:focus-visible { outline-color: var(--xq-skin-seal); }
+
+/* Player cards */
+.xq-skin-thuy-mac .xq-player.xq-player-skinned {
+  border-color: #c9a86a59;
+  background: linear-gradient(165deg, #2a241cf5, #16130ffa);
+  color: #f4ead6;
+  box-shadow: 0 12px 26px #1d1a1626;
+}
+.xq-skin-thuy-mac .xq-player.xq-player-skinned::after { display: none; }
+.xq-player-ornament {
+  position: absolute;
+  inset: -5px;
+  z-index: 0;
+  background: var(--xq-skin-player-frame) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.xq-skin-thuy-mac .xq-player-skinned > :not(.xq-player-ornament) { position: relative; z-index: 1; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-name strong,
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-clock > strong { color: #f7eedb; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-account,
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-rank,
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-state,
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-clock > span { color: #b9aa8e; }
+.xq-skin-thuy-mac .xq-player-skinned.xq-player-active {
+  border-color: var(--xq-skin-gold);
+  background: linear-gradient(165deg, #3630227a, #1b1712fa);
+}
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-clock > strong.urgent { color: #e0745f; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-progress { background: #c9a86a33; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-player-progress i { background: var(--xq-skin-gold); }
+.xq-skin-thuy-mac .xq-player-skinned .xq-capture-rail { background: #ffffff0f; border-color: #c9a86a33; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-avatar > span { background: #ffffff12; color: #f0e2c6; }
+.xq-skin-thuy-mac .xq-player-skinned .xq-avatar-frame { filter: drop-shadow(0 0 4px #c9a86a55); }
+.xq-skin-thuy-mac .xq-player-skinned .xq-rank-badge { filter: brightness(1.35); }
+
+/* Calligraphy announcements */
+.xq-skin-thuy-mac .xq-move-title.xq-ink-title {
+  inset: 34% 0 auto;
+  padding: var(--space-4) var(--space-2);
+  background: radial-gradient(ellipse at center, #f8f3e7f2 0 42%, #f8f3e799 62%, transparent 80%);
+  color: var(--xq-skin-ink);
+  text-shadow: 0 1px 0 #fff8, 0 6px 14px #1d1a1622;
+}
+.xq-ink-title strong {
+  font-family: var(--font-family-xiangqi);
+  font-size: clamp(2rem, 5.2vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.25;
+  transform: rotate(-1.2deg);
+}
+.xq-ink-title small {
+  color: var(--xq-skin-seal);
+  font-family: var(--font-family-base);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .48em;
+  text-indent: .48em;
+  text-shadow: none;
+}
+.xq-ink-title span { color: var(--xq-skin-seal); }
+.xq-skin-thuy-mac .xq-check-title.xq-ink-title { inset: 30% 0 auto; }
+
+.xq-ink-vignette { background: radial-gradient(ellipse at center, transparent 22%, #0f0d0bd9 78%); }
+.xq-skin-thuy-mac .xq-finish-title.xq-ink-finish {
+  background: radial-gradient(ellipse at center, #f8f3e7f5 0 46%, #f8f3e78c 66%, transparent 82%);
+  color: var(--xq-skin-ink);
+  text-shadow: 0 1px 0 #fff8;
+}
+.xq-skin-thuy-mac .xq-ink-finish span { color: var(--xq-skin-seal); }
+.xq-skin-thuy-mac .xq-ink-finish i { background: linear-gradient(90deg, transparent, var(--xq-skin-seal), transparent); }
+.xq-ink-ring { border-color: var(--xq-skin-seal); box-shadow: 0 0 var(--space-4) #b23a2a66; }
+.xq-ink-pulse { border-color: var(--xq-skin-seal); box-shadow: 0 0 var(--space-3) #b23a2a55; }
+
+/* Frame-by-frame ink sprites */
+.xq-ink-sprite {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+  background-size: 800% 800%;
+  pointer-events: none;
+}
+.xq-sprite-move { opacity: 1; mix-blend-mode: multiply; }
+.xq-sprite-capture { z-index: 3; opacity: 1; mix-blend-mode: multiply; }
+
+/* The ink splash runs under the pieces, so the struck piece must stay fully
+   visible — fading it out left a bare red splatter disc where the face was. */
+.xq-skin-thuy-mac .xq-impact-target > .xq-piece,
+.xq-skin-thuy-mac .xq-finish-target > .xq-piece { opacity: 1; animation: none; }
+
+/* Store preview */
+.xq-skin-preview {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 46px var(--space-5) var(--space-4);
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(#f8f4ea2b, #f8f4ea0d), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
+  border: 1px solid #c9a86a4d;
+  isolation: isolate;
+}
+.xq-skin-preview-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 168px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.xq-skin-preview-seats { display: grid; gap: var(--space-2); min-width: 0; }
+.xq-skin-preview-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border-radius: 8px;
+  border: 1px solid #c9a86a4d;
+  background: linear-gradient(165deg, #2a241cf5, #16130ffa);
+  color: #f4ead6;
+}
+.xq-skin-preview-card.is-active { border-color: var(--xq-skin-gold); box-shadow: 0 0 0 1px #c9a86a33; }
+.xq-skin-preview-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #c9a86a80;
+  color: #f1e2c5;
+  font-family: var(--font-family-xiangqi);
+  font-size: 1.1rem;
+}
+.xq-skin-preview-avatar > svg { position: absolute; right: -4px; top: -4px; color: var(--xq-skin-gold); }
+.xq-skin-preview-card strong { font-size: .8rem; font-weight: 650; }
+.xq-skin-preview-card small { display: block; color: #b9aa8e; font-size: .66rem; }
+.xq-skin-preview-card b { font: 600 .95rem/1 var(--font-family-mono); color: #f7eedb; }
+.xq-skin-preview-board { width: 100%; max-width: 340px; margin-inline: auto; min-width: 0; }
+.xq-skin-preview-board .xq-frame { width: 100%; }
+/* cosmetics.css pins .preview-controls absolute over the board (chess preview);
+   in flow here so the buttons never cover the bottom rank. */
+.xq-skin-preview .preview-controls { position: static; transform: none; flex-wrap: wrap; justify-content: center; margin-top: var(--space-2); }
+.xq-skin-preview .preview-caption { color: var(--xq-skin-ink); background: color-mix(in srgb, var(--xq-skin-paper) 82%, transparent); padding: 2px 8px; border-radius: var(--radius-pill); }
+
+.preview-controls { display: flex; gap: var(--space-2); }
+.preview-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid #c9a86a66;
+  border-radius: var(--radius-sm);
+  background: #ffffffb8;
+  color: #2b2620;
+  font-size: var(--font-size-xs);
+}
+.preview-controls button:hover { border-color: var(--xq-skin-seal); }
+
+.xq-product-piece { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px #15102455); }
+
+@media (max-width: 900px) {
+  .xq-skin-preview-stage { grid-template-columns: minmax(0, 1fr); }
+  .xq-skin-preview-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xq-skin-preview-card { grid-template-columns: 32px minmax(0, 1fr); }
+  .xq-skin-preview-card b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xq-ink-sprite { display: none; }
+}

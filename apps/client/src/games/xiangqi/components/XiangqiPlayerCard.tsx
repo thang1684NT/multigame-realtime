@@ -8,10 +8,13 @@ import { XiangqiRankBadge } from '../../../features/xiangqi/XiangqiRank'
 import { mediaUrl } from '../../../utils/media'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
 import { XiangqiPiece } from '../XiangqiPiece'
+import { useXiangqiSkin } from '../../../features/xiangqi-skins/context'
 
 export const xiangqiTime = (ms: number) => `${Math.floor(Math.max(0, ms) / 60000)}:${String(Math.floor(Math.max(0, ms) / 1000) % 60).padStart(2, '0')}`
 
 export function XiangqiPlayerCard({ room, player, color, now, arena = false }: { room: ActiveRoom; player?: PlayerInfo; color: XiangqiColor; now: number; arena?: boolean }) {
+  const skin = useXiangqiSkin()
+  const framed = skin.active && Boolean(skin.playerFrameImage)
   const self = useAppStore(state => state.socket?.id)
   const profile = useApiQuery<Player>('xq-player', '/players/' + player?.accountId, Boolean(player?.accountId && player.registered))
   const account = useAppStore(state => state.account)
@@ -30,14 +33,15 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const result = state?.winner ? state.winner === 'DRAW' ? 'Hòa cờ' : state.winner === color ? 'Chiến thắng' : 'Thất bại' : null
   const name = player ? username || xiangqiPlayerName(player) : 'Chờ người chơi'
   const captures = state?.captures.filter(capture => capture.by === color) ?? []
-  return <article className={`xq-player ${arena ? 'xq-player-arena' : ''} ${mine ? 'xq-player-self' : ''} ${active ? 'xq-player-active' : ''} ${urgent ? 'xq-player-urgent' : ''}`} data-side={color} aria-label={player ? `${mine ? 'Bạn' : 'Đối thủ'} · ${name}` : 'Vị trí còn trống'}>
+  return <article className={`xq-player ${arena ? 'xq-player-arena' : ''} ${mine ? 'xq-player-self' : ''} ${active ? 'xq-player-active' : ''} ${urgent ? 'xq-player-urgent' : ''} ${framed ? 'xq-player-skinned' : ''}`} data-side={color} aria-label={player ? `${mine ? 'Bạn' : 'Đối thủ'} · ${name}` : 'Vị trí còn trống'}>
+    {framed && <span className="xq-player-ornament" aria-hidden="true" />}
     <div className="xq-avatar" aria-hidden="true">
       {avatar ? <img className="xq-avatar-image" src={mediaUrl(avatar)} alt="" referrerPolicy="no-referrer" /> : <span>{name.slice(0, 1).toLocaleUpperCase('vi') || '弈'}</span>}
-      <img className="xq-avatar-frame" src="/artwork/xiangqi/avatar-frame.svg" alt="" />
+      <img className="xq-avatar-frame" src={skin.avatarFrameImage ? mediaUrl(skin.avatarFrameImage) : '/artwork/xiangqi/avatar-frame.svg'} alt="" />
       {player && <i className={player.connected === false ? 'offline' : ''} />}
     </div>
     <div className="xq-player-identity">
-      <div className="xq-player-name"><strong title={name}>{name}</strong>{player?.socketId === room.hostSocketId && <Crown size={12} aria-label="Chủ phòng" />}{state && <span className={`xq-side xq-side-${color}`}>{color === 'r' ? 'ĐỎ' : 'ĐEN'}</span>}</div>
+      <div className="xq-player-name"><strong title={name}>{name}</strong>{player?.socketId === room.hostSocketId && <Crown size={12} aria-label="Chủ phòng" />}</div>
       <span className="xq-player-account">{mine ? 'Bạn' : player ? 'Người chơi' : ''}{player && <><i /><span>{player.connected === false ? 'Mất kết nối' : color === 'r' ? 'Đỏ' : 'Đen'}</span></>}</span>
       <div className="xq-player-rank">{rating !== undefined ? <><XiangqiRankBadge rating={rating} placementPlayed={placement} />{!player?.isBot && <span>{rating} Elo</span>}</> : <span>{player?.registered ? 'Chưa xếp hạng' : player ? 'Giải trí' : 'Mời bạn hoặc thêm bot'}</span>}</div>
     </div>

@@ -13,6 +13,7 @@ import { CATEGORIES, CATEGORY_LABELS, RARITY_LABELS } from '../constants'
 import { useInventory } from '../hooks/useCosmetics'
 import { SkinArtwork } from './SkinArtwork'
 import { SkinPreview } from './SkinPreview'
+import { isXiangqiCategory, resolveXiangqiSkin, XiangqiSkinPreview } from '../../xiangqi-skins'
 
 type EquipChange = { category: SkinCategory; skinId: string | null }
 export function Inventory() {
@@ -65,7 +66,7 @@ export function Inventory() {
   return <div className="inventory-workspace">
     {error && <p className="field-error inventory-error" role="alert">{error}</p>}
     <section className="inventory-loadout" aria-labelledby="inventory-equipped-heading">
-      <header className="inventory-section-heading"><div><span className="eyebrow">DIỆN MẠO HIỆN TẠI</span><h2 id="inventory-equipped-heading">Đang trang bị <span>{Object.keys(equipped).length}/7</span></h2></div><div className="inventory-heading-actions">
+      <header className="inventory-section-heading"><div><span className="eyebrow">DIỆN MẠO HIỆN TẠI</span><h2 id="inventory-equipped-heading">Đang trang bị <span>{Object.keys(equipped).length}/{CATEGORIES.length}</span></h2></div><div className="inventory-heading-actions">
         <Button variant="secondary" onClick={() => setPreview({ title: 'Diện mạo đang trang bị', items: [] })}><Eye size={15} />Xem trên bàn cờ</Button>
         <Button variant="ghost" disabled={Boolean(pending) || !Object.keys(equipped).length} busy={pending === 'reset'} onClick={() => void apply(CATEGORIES.map(category => ({ category, skinId: null })), 'reset', 'Đã trở về toàn bộ giao diện mặc định.')}><RotateCcw size={14} />Về mặc định</Button>
       </div></header>
@@ -84,7 +85,7 @@ export function Inventory() {
       <div className="inventory-collection-list">{collections.map(name => {
         const list = collectionItems(name), done = list.every(isEquipped)
         return <article key={name} className="inventory-collection">
-          <div className="inventory-collection-symbol"><Package size={24} /></div><div className="inventory-collection-copy"><h3>{name}</h3><p>{list.length}/7 vị trí · {done ? 'Đang dùng cả bộ' : `${list.filter(isEquipped).length} đang dùng`}</p><span>{list.slice(0, 3).map(item => CATEGORY_LABELS[item.category]).join(' · ')}{list.length > 3 ? '…' : ''}</span></div>
+          <div className="inventory-collection-symbol"><Package size={24} /></div><div className="inventory-collection-copy"><h3>{name}</h3><p>{list.length} vị trí · {done ? 'Đang dùng cả bộ' : `${list.filter(isEquipped).length} đang dùng`}</p><span>{list.slice(0, 3).map(item => CATEGORY_LABELS[item.category]).join(' · ')}{list.length > 3 ? '…' : ''}</span></div>
           <div className="inventory-collection-actions"><Button disabled={Boolean(pending) || done} busy={pending === 'collection:' + name} onClick={() => equipItems(list, 'collection:' + name, 'Đã trang bị bộ ' + name + '.')}><CheckCheck size={15} />{done ? 'Đang dùng' : 'Trang bị cả bộ'}</Button><button type="button" className="text-link" onClick={() => setPreview({ title: name, items: list })}>Xem trước</button></div>
         </article>
       })}</div>
@@ -110,7 +111,7 @@ export function Inventory() {
           })}</div></>}
     </section>
     <Modal open={Boolean(preview)} wide onClose={() => setPreview(null)} title={preview?.title ?? 'Xem trước'} description={preview?.items.length ? 'Phối thử cùng các món đang dùng. Trang bị để lưu diện mạo này.' : 'Diện mạo thực tế với những skin bạn đang trang bị.'}>
-      {preview && <><SkinPreview equipped={previewLoadout} /><div className="modal-actions"><Button variant="secondary" onClick={() => setPreview(null)}>Đóng</Button>{preview.items.length > 0 && <Button busy={pending === 'preview'} disabled={Boolean(pending) || preview.items.every(isEquipped)} onClick={() => equipItems(preview.items, 'preview', 'Đã lưu diện mạo mới.')}>{preview.items.every(isEquipped) ? <><Check size={15} />Đang trang bị</> : preview.items.length > 1 ? 'Trang bị cả bộ' : 'Trang bị'}</Button>}</div>{error && <p className="field-error" role="alert">{error}</p>}</>}
+      {preview && <>{preview.items.some(item => isXiangqiCategory(item.category)) ? <XiangqiSkinPreview skin={resolveXiangqiSkin(previewLoadout)} /> : <SkinPreview equipped={previewLoadout} />}<div className="modal-actions"><Button variant="secondary" onClick={() => setPreview(null)}>Đóng</Button>{preview.items.length > 0 && <Button busy={pending === 'preview'} disabled={Boolean(pending) || preview.items.every(isEquipped)} onClick={() => equipItems(preview.items, 'preview', 'Đã lưu diện mạo mới.')}>{preview.items.every(isEquipped) ? <><Check size={15} />Đang trang bị</> : preview.items.length > 1 ? 'Trang bị cả bộ' : 'Trang bị'}</Button>}</div>{error && <p className="field-error" role="alert">{error}</p>}</>}
     </Modal>
   </div>
 }

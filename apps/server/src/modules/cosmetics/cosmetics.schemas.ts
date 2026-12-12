@@ -1,22 +1,40 @@
 import { z } from 'zod'
 import { mediaPath } from '../media/media.service.js'
 
-export const skinCategory = z.enum(['BOARD', 'PIECES', 'MOVE_EFFECT', 'CAPTURE_EFFECT', 'SOUND', 'BOARD_FRAME', 'PLAYER_FRAME'])
+export const skinCategory = z.enum([
+  'BOARD', 'PIECES', 'MOVE_EFFECT', 'CAPTURE_EFFECT', 'SOUND', 'BOARD_FRAME', 'PLAYER_FRAME',
+  'XQ_BOARD', 'XQ_PIECES', 'XQ_MOVE_EFFECT', 'XQ_CAPTURE_EFFECT', 'XQ_SOUND', 'XQ_BOARD_FRAME', 'XQ_PLAYER_FRAME'
+])
 const color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Màu phải có dạng #RRGGBB.')
 export const assetUrl = z.union([
   mediaPath,
   z.string().max(200).regex(/^\/skins\/[a-zA-Z0-9_/-]+\.(?:png|webp|jpg|jpeg)$/).refine(value => !value.includes('..'))
 ])
+// Sound effects live as static files; Cloudinary audio would need a separate video resource pipeline.
+export const audioAssetUrl = z.string().max(200).regex(/^\/skins\/[a-zA-Z0-9_/-]+\.(?:ogg|mp3|wav)$/).refine(value => !value.includes('..'))
+const xiangqiPiece = z.strictObject({
+  K: assetUrl, A: assetUrl, B: assetUrl, N: assetUrl, R: assetUrl, C: assetUrl, P: assetUrl, HIDDEN: assetUrl
+}).partial()
+const xiangqiPieces = z.strictObject({ red: xiangqiPiece.optional(), black: xiangqiPiece.optional() })
 export const skinTheme = z.strictObject({
   captureEffect: z.enum(['classic', 'sakura-blossom']).optional(),
   finisherEffect: z.enum(['classic', 'sakura-moonfall']).optional(),
   announcementStyle: z.enum(['classic', 'sakura-scroll']).optional(),
   announcementMs: z.number().int().min(2000).max(3000).optional(),
   effectIntensity: z.number().min(0.5).max(1.5).optional(),
-  preset: z.enum(['classic', 'sakura', 'ember', 'aurora']).optional(),
+  preset: z.enum(['classic', 'sakura', 'ember', 'aurora', 'thuy-mac']).optional(),
   sound: z.enum(['classic', 'bamboo', 'soft', 'crystal']).optional(),
   backgroundImage: assetUrl.optional(),
   boardTexture: assetUrl.optional(),
+  boardImage: assetUrl.optional(),
+  gridImage: assetUrl.optional(),
+  pieces: xiangqiPieces.optional(),
+  moveSprite: assetUrl.optional(),
+  captureSprite: assetUrl.optional(),
+  moveSound: audioAssetUrl.optional(),
+  captureSound: audioAssetUrl.optional(),
+  checkSound: audioAssetUrl.optional(),
+  avatarFrame: assetUrl.optional(),
   frameImage: assetUrl.optional(),
   boardLight: color.optional(), boardDark: color.optional(), accent: color.optional(), frame: color.optional(),
   whiteFill: color.optional(), whiteShade: color.optional(), blackFill: color.optional(), blackShade: color.optional()

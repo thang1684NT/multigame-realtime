@@ -47,6 +47,7 @@
 .skin-product-frame { position: absolute; inset: 0; display: block; margin: auto; width: 90%; height: 90%; object-fit: contain; }
 .skin-product-piece { position: relative; width: 82px; height: 96px; }
 .skin-product-checker { position: relative; width: 108px; aspect-ratio: 1; background: conic-gradient(#dacee2 25%, #61546b 0 50%, #dacee2 0 75%, #61546b 0) 0 0 / 27px 27px; transform: perspective(300px) rotateX(24deg) rotateZ(-8deg); border: 3px solid #c6a66e; box-shadow: 0 8px 18px #0005; }
+.skin-product-board { position: relative; z-index: 1; height: 142px; aspect-ratio: 9 / 10; object-fit: cover; border: 2px solid var(--warning); border-radius: 6px; box-shadow: 0 10px 22px #0006; }
 .skin-owned { position: absolute; z-index: 2; right: 8px; top: 8px; display: flex; align-items: center; gap: 3px; background: #121021d9; color: #f7efff; padding: 4px 6px; border-radius: 5px; font-size: .55rem; }
 .skin-product-copy { padding: 13px; display: grid; gap: 6px; }
 .skin-product-copy small { font-size: .56rem; color: var(--muted); }

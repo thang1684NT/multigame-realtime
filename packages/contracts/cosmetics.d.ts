@@ -1,4 +1,7 @@
+export type XiangqiPieceKey = 'K' | 'A' | 'B' | 'N' | 'R' | 'C' | 'P' | 'HIDDEN'
+export type XiangqiPieceImages = Partial<Record<'red' | 'black', Partial<Record<XiangqiPieceKey, string>>>>
 export type SkinCategory = 'BOARD' | 'PIECES' | 'MOVE_EFFECT' | 'CAPTURE_EFFECT' | 'SOUND' | 'BOARD_FRAME' | 'PLAYER_FRAME'
+  | 'XQ_BOARD' | 'XQ_PIECES' | 'XQ_MOVE_EFFECT' | 'XQ_CAPTURE_EFFECT' | 'XQ_SOUND' | 'XQ_BOARD_FRAME' | 'XQ_PLAYER_FRAME'
 export type SkinRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY'
 export type SkinTheme = {
   captureEffect?: 'classic' | 'sakura-blossom'
@@ -6,10 +9,19 @@ export type SkinTheme = {
   announcementStyle?: 'classic' | 'sakura-scroll'
   announcementMs?: number
   effectIntensity?: number
-  preset?: 'classic' | 'sakura' | 'ember' | 'aurora'
+  preset?: 'classic' | 'sakura' | 'ember' | 'aurora' | 'thuy-mac'
   sound?: 'classic' | 'bamboo' | 'soft' | 'crystal'
   backgroundImage?: string
   boardTexture?: string
+  boardImage?: string
+  gridImage?: string
+  pieces?: XiangqiPieceImages
+  moveSprite?: string
+  captureSprite?: string
+  moveSound?: string
+  captureSound?: string
+  checkSound?: string
+  avatarFrame?: string
   frameImage?: string
   boardLight?: string
   boardDark?: string

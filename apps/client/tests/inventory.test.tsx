@@ -36,10 +36,10 @@ function setup() {
 }
 afterEach(() => { clients.splice(0).forEach(client => client.clear()); vi.resetAllMocks(); fail = false; useAppStore.setState({ account: null, sessionReady: false }) })
 
-it('shows all seven types together and equips or removes directly from a card', async () => {
+it('shows all fourteen skin categories together and equips or removes directly from a card', async () => {
   setup()
   const card = await screen.findByRole('article', { name: 'Sakura PLAYER_FRAME' })
-  expect(screen.getAllByRole('article', { name: /^Sakura / })).toHaveLength(7)
+  expect(screen.getAllByRole('article', { name: /^Sakura / })).toHaveLength(14)
   expect(screen.queryByText('Board preview')).not.toBeInTheDocument()
   fireEvent.click(within(card).getByRole('button', { name: 'Trang bị', exact: true }))
   await waitFor(() => expect(within(card).getByRole('button', { name: 'Tháo' })).toBeEnabled())
@@ -54,12 +54,12 @@ it('equips a whole collection in one request even with a category filter, then r
   fireEvent.click(screen.getByRole('button', { name: 'Quân cờ 1' }))
   expect(screen.queryByRole('article', { name: 'Sakura BOARD' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Trang bị cả bộ' }))
-  await waitFor(() => expect(screen.getByText('7/7')).toBeInTheDocument())
+  await waitFor(() => expect(screen.getByText('14/14')).toBeInTheDocument())
   const mutations = vi.mocked(platformApi).mock.calls.filter(call => call[0] === '/cosmetics/loadout')
   expect(mutations).toHaveLength(1)
   expect(mutations[0][1]).toEqual({ items: data.items.map(entry => ({ category: entry.skin.category, skinId: entry.skin.id })) })
   fireEvent.click(screen.getByRole('button', { name: 'Về mặc định' }))
-  await waitFor(() => expect(screen.getByText('0/7')).toBeInTheDocument())
+  await waitFor(() => expect(screen.getByText('0/14')).toBeInTheDocument())
   expect(Object.keys(data.equipped)).toHaveLength(0)
 })
 
@@ -68,7 +68,7 @@ it('keeps the existing loadout on save failure and lets users retry', async () =
   const card = await screen.findByRole('article', { name: 'Sakura BOARD' })
   fireEvent.click(within(card).getByRole('button', { name: 'Trang bị', exact: true }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Không lưu được trang bị')
-  expect(screen.getByText('0/7')).toBeInTheDocument()
+  expect(screen.getByText('0/14')).toBeInTheDocument()
   fail = false
   fireEvent.click(within(card).getByRole('button', { name: 'Trang bị', exact: true }))
   await waitFor(() => expect(within(card).getByRole('button', { name: 'Tháo' })).toBeEnabled())
@@ -77,9 +77,9 @@ it('keeps the existing loadout on save failure and lets users retry', async () =
 it('searches across categories and clears filters to recover the full inventory', async () => {
   setup()
   await screen.findByRole('article', { name: 'Sakura BOARD' })
-  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong túi đồ' }), { target: { value: 'PLAYER_FRAME' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong túi đồ' }), { target: { value: 'Sakura PLAYER_FRAME' } })
   expect(screen.getAllByRole('article', { name: /^Sakura / })).toHaveLength(1)
   fireEvent.change(screen.getByRole('textbox', { name: 'Tìm trong túi đồ' }), { target: { value: 'not-found' } })
   fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }))
-  expect(screen.getAllByRole('article', { name: /^Sakura / })).toHaveLength(7)
+  expect(screen.getAllByRole('article', { name: /^Sakura / })).toHaveLength(14)
 })

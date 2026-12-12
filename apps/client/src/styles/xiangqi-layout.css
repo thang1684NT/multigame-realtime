@@ -61,7 +61,7 @@
   .xq-playing-screen .xq-player-arena .xq-avatar { grid-column: 1; grid-row: 1; width: var(--space-12); height: var(--space-12); padding: var(--space-1); align-self: center; }
   .xq-playing-screen .xq-player-arena .xq-player-identity { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: var(--space-5) var(--space-4) var(--space-6); gap: var(--space-1); align-self: center; padding: 0; }
   .xq-playing-screen .xq-player-arena .xq-player-name { align-items: center; gap: var(--space-1); }
-  .xq-playing-screen .xq-player-arena .xq-side { top: var(--space-1); right: var(--space-2); }
+  .xq-playing-screen .xq-player-arena .xq-side { position: static; }
   .xq-playing-screen .xq-player-arena .xq-player-rank,
   .xq-playing-screen .xq-player-arena .xq-player-account { margin: 0; font-size: var(--font-size-xs); }
   .xq-playing-screen .xq-player-arena .xq-player-rank > span:last-child:not(.xq-rank-badge) { display: none; }

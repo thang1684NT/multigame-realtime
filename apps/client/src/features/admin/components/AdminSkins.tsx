@@ -507,7 +507,7 @@ export default function AdminSkins() {
                     }
                     <input
                       type="color"
-                      value={draft.theme[key as keyof SkinTheme] || '#c9a76a'}
+                      value={(draft.theme as Record<string, string | number | undefined>)[key] ?? '#c9a76a'}
                       onChange={(e) => patchTheme({ [key]: e.target.value })}
                     />
                   </label>

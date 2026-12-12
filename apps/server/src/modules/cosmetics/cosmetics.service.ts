@@ -85,7 +85,7 @@ export class CosmeticsService {
   async equipLoadout(accountId: string, body: unknown) {
     const { items } = z.strictObject({ items: z.array(z.strictObject({
       category: skinCategory, skinId: z.string().uuid().nullable()
-    })).min(1).max(7).refine(items => new Set(items.map(item => item.category)).size === items.length, 'Mỗi vị trí chỉ được chọn một skin.') }).parse(body)
+    })).min(1).max(14).refine(items => new Set(items.map(item => item.category)).size === items.length, 'Mỗi vị trí chỉ được chọn một skin.') }).parse(body)
     return serialTransaction(this.db, async tx => {
       const skinIds = items.flatMap(item => item.skinId ? [item.skinId] : [])
       const owned = await tx.ownedSkin.findMany({ where: { accountId, skinId: { in: skinIds } }, include: { skin: true } })

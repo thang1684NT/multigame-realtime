@@ -1,4 +1,4 @@
-import { Coins, Crown, Frame, Grid2X2, Package, ShoppingBag, Sparkles, Volume2, Check, ArrowUpRight } from 'lucide-react'
+import { Coins, Crown, Frame, Grid2X2, Package, ShoppingBag, Sparkles, Volume2, Check, ArrowUpRight, CircleDot } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { SkinCatalog, SkinCategory, SkinItem, SkinLoadout, WalletEntry } from '@multigame/contracts/cosmetics'
@@ -13,6 +13,7 @@ import { Loading, ErrorState, EmptyState } from '../../components/feedback/Feedb
 import { CATEGORY_LABELS, RARITY_LABELS, CATEGORIES, formatCoins } from './constants'
 import { useInventory } from './hooks/useCosmetics'
 import { SkinPreview } from './components/SkinPreview'
+import { isXiangqiCategory, resolveXiangqiSkin, XiangqiSkinPreview } from '../xiangqi-skins'
 import { mediaUrl } from '../../utils/media'
 import { ChessPiece } from '../../games/chess/components/ChessPiece'
 import { Inventory } from './components/Inventory'
@@ -20,7 +21,8 @@ import { Inventory } from './components/Inventory'
 const GROUPS = [
   { label: 'Bàn cờ', icon: Grid2X2, categories: ['BOARD'] }, { label: 'Quân cờ', icon: Crown, categories: ['PIECES'] },
   { label: 'Hiệu ứng', icon: Sparkles, categories: ['MOVE_EFFECT', 'CAPTURE_EFFECT', 'SOUND'] },
-  { label: 'Khung', icon: Frame, categories: ['BOARD_FRAME', 'PLAYER_FRAME'] }
+  { label: 'Khung', icon: Frame, categories: ['BOARD_FRAME', 'PLAYER_FRAME'] },
+  { label: 'Cờ tướng', icon: CircleDot, categories: ['XQ_BOARD', 'XQ_PIECES', 'XQ_MOVE_EFFECT', 'XQ_CAPTURE_EFFECT', 'XQ_SOUND', 'XQ_BOARD_FRAME', 'XQ_PLAYER_FRAME'] }
 ]
 export default function CosmeticsPage() {
   const [params, setParams] = useSearchParams(), account = useAppStore(state => state.account)
@@ -33,7 +35,8 @@ export default function CosmeticsPage() {
   const all = library ? inventory.data?.items.map(entry => entry.skin) ?? [] : catalog.data?.items ?? []
   const items = all.filter(item => item.category === category)
   const selected = items.find(item => item.id === selectedId) ?? items[0]
-  const sample = useMemo(() => Object.fromEntries((catalog.data?.items ?? []).filter(item => item.collection === 'Sakura Dạ Nguyệt').map(item => [item.category, item])) as SkinLoadout, [catalog.data])
+  const baseCollection = selected?.collection || (isXiangqiCategory(category) ? 'Thủy Mặc Cờ Tướng' : 'Sakura Dạ Nguyệt')
+  const sample = useMemo(() => Object.fromEntries((catalog.data?.items ?? []).filter(item => item.collection === baseCollection).map(item => [item.category, item])) as SkinLoadout, [catalog.data, baseCollection])
   const preview = selected ? { ...sample, [selected.category]: selected } : sample
   const owned = new Set(inventory.data?.items.map(entry => entry.skin.id) ?? [])
   const group = GROUPS.find(entry => entry.categories.includes(category))!
@@ -70,9 +73,9 @@ export default function CosmeticsPage() {
     {library ? <Inventory /> : <><nav className="shop-categories" aria-label="Loại skin">{GROUPS.map(entry => <button key={entry.label} className={group.label === entry.label ? 'active' : ''} onClick={() => change('category', entry.categories[0])}><entry.icon size={19} />{entry.label}</button>)}</nav>
     {group.categories.length > 1 && <div className="shop-subcategories">{group.categories.map(key => <button key={key} className={category === key ? 'active' : ''} onClick={() => change('category', key)}>{CATEGORY_LABELS[key as SkinCategory]}</button>)}</div>}
     {(catalog.isLoading || library && inventory.isLoading) ? <Loading label="Đang mở bộ sưu tập…" /> : catalog.error ? <ErrorState message={catalog.error.message} retry={() => void catalog.refetch()} /> : <>
-      <div className="shop-showcase"><SkinPreview equipped={preview} /><aside className="skin-detail surface">
+      <div className="shop-showcase">{selected && isXiangqiCategory(selected.category) ? <XiangqiSkinPreview skin={resolveXiangqiSkin(preview)} /> : <SkinPreview equipped={preview} />}<aside className="skin-detail surface">
         <span className={`skin-rarity rarity-${selected?.rarity.toLowerCase() ?? 'epic'}`}>{selected ? RARITY_LABELS[selected.rarity] : 'Bộ sưu tập'}</span>
-        <small className="skin-collection">{selected?.collection ?? 'Sakura Dạ Nguyệt'}</small>
+        <small className="skin-collection">{selected?.collection ?? (isXiangqiCategory(category) ? 'Thủy Mặc Cờ Tướng' : 'Sakura Dạ Nguyệt')}</small>
         <h2>{selected?.name ?? 'Sakura Dạ Nguyệt'}</h2><p>{selected?.description ?? 'Bộ sưu tập lấy cảm hứng từ đêm trăng và hoa anh đào.'}</p>
         {selected && <><span className="skin-category-label">{CATEGORY_LABELS[selected.category]}</span><div className="skin-detail-price"><Coins size={22} /><strong>{formatCoins(selected.price)}</strong><span>xu</span></div>
           {!account || account.isGuest ? <Link className="btn primary" to="/login?next=%2Fshop">Đăng nhập để mua skin</Link>
@@ -84,7 +87,7 @@ export default function CosmeticsPage() {
       <header className="shop-section-heading"><div><h2>{library ? 'Bộ sưu tập của bạn' : CATEGORY_LABELS[category]}</h2><p>{items.length} vật phẩm · Chọn để xem trước trên bàn cờ</p></div>{library && <Link to="/shop">Khám phá cửa hàng →</Link>}</header>
       {!items.length ? <EmptyState title={library ? 'Chưa sở hữu skin loại này' : 'Chưa có skin được mở bán'} description={library ? 'Mua skin trong cửa hàng để thêm vào kho đồ.' : 'Hãy quay lại sau để xem bộ sưu tập mới.'} /> : <div className="skin-products">{items.map(item => <button key={item.id} className={`skin-product ${selected?.id === item.id ? 'selected' : ''}`} onClick={() => setSelectedId(item.id)}>
         <div className="skin-product-art" style={{ backgroundImage: item.previewImage ? `url("${mediaUrl(item.previewImage)}")` : undefined }}>
-          {item.category.includes('FRAME') && item.theme.frameImage ? <img className="skin-product-frame" src={mediaUrl(item.theme.frameImage)} alt="" /> : item.category === 'PIECES' ? <span className="skin-product-piece"><ChessPiece piece="N" /></span> : item.category === 'SOUND' ? <Volume2 size={42} /> : item.category.includes('EFFECT') ? <Sparkles size={40} /> : <span className="skin-product-checker" />}
+          {item.category.includes('FRAME') && item.theme.frameImage ? <img className="skin-product-frame" src={mediaUrl(item.theme.frameImage)} alt="" /> : item.category === 'PIECES' ? <span className="skin-product-piece"><ChessPiece piece="N" /></span> : item.category === 'XQ_PIECES' ? <img className="skin-product-piece xq-product-piece" src={mediaUrl(item.theme.pieces?.red?.K ?? item.theme.pieces?.black?.K ?? '')} alt="" /> : item.category === 'XQ_BOARD' ? <img className="skin-product-board" src={mediaUrl(item.theme.gridImage ?? item.theme.boardImage ?? item.previewImage ?? '')} alt="" /> : item.category === 'SOUND' || item.category === 'XQ_SOUND' ? <Volume2 size={42} /> : item.category.includes('EFFECT') ? <Sparkles size={40} /> : <span className="skin-product-checker" />}
           {owned.has(item.id) && <span className="skin-owned"><Check size={12} />{inventory.data?.equipped[item.category]?.id === item.id ? 'Đang dùng' : 'Đã sở hữu'}</span>}
         </div><div className="skin-product-copy"><small>{RARITY_LABELS[item.rarity]}</small><strong>{item.name}</strong><span><Coins size={13} />{formatCoins(item.price)} xu</span></div>
       </button>)}</div>}

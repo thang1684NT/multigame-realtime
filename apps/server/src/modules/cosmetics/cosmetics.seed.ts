@@ -17,8 +17,78 @@ export async function seedCosmetics(prisma: PrismaClient) {
   ]
   for (const [index, sample] of samples.entries()) {
     await prisma.skinItem.upsert({
-      where: { slug: sample.slug }, update: {},
+      where: { slug: sample.slug },
+      // Bundle art lives in the repo, so refresh presentation fields on every
+      // boot. Price/active/featured stay admin-editable in the database.
+      update: {
+        name: sample.name, category: sample.category, description: sample.description,
+        previewImage: (sample as { previewImage?: string }).previewImage,
+        theme: sample.theme as Prisma.InputJsonValue
+      },
       create: { ...common, ...sample, sortOrder: index, theme: sample.theme as Prisma.InputJsonValue }
+    })
+  }
+
+  const ink = '/skins/thuy-mac'
+  const art = (name: string) => `${ink}/pieces/${name}.png`
+  const xqCommon = { collection: 'Thủy Mặc Cờ Tướng', rarity: 'LEGENDARY', active: true, featured: true, previewImage: `${ink}/shop/shop-cover.webp` }
+  const xiangqi = [
+    {
+      slug: 'thuy-mac-xq-board', name: 'Bàn cờ Thủy Mặc', category: 'XQ_BOARD', price: 350,
+      description: 'Mặt giấy dầm mực với lưới bút lông, sông楚河漢界 và nền trúc sương núi xa.',
+      theme: { preset: 'thuy-mac', boardImage: `${ink}/board/board-surface.webp`, gridImage: `${ink}/board/board-surface-grid.webp`, backgroundImage: `${ink}/background/page-background.webp`, accent: '#b23a2a' }
+    },
+    {
+      slug: 'thuy-mac-xq-pieces', name: 'Quân cờ Thủy Mặc', category: 'XQ_PIECES', price: 280,
+      description: 'Bộ 16 quân vẽ tay: đỏ chu sa trên đĩa giấy, đen mực tàu, quân úp vòng ensō.',
+      previewImage: `${ink}/shop/pieces-preview.png`,
+      theme: {
+        preset: 'thuy-mac',
+        pieces: {
+          red: { K: art('red-K'), A: art('red-A'), B: art('red-B'), N: art('red-N'), R: art('red-R'), C: art('red-C'), P: art('red-P'), HIDDEN: art('red-HIDDEN') },
+          black: { K: art('black-K'), A: art('black-A'), B: art('black-B'), N: art('black-N'), R: art('black-R'), C: art('black-C'), P: art('black-P'), HIDDEN: art('black-HIDDEN') }
+        }
+      }
+    },
+    {
+      slug: 'thuy-mac-xq-move', name: 'Nước đi Mực Lan', category: 'XQ_MOVE_EFFECT', price: 90,
+      description: 'Vòng mực loang và một nét chu sa khi quân hạ xuống giao điểm.',
+      previewImage: `${ink}/shop/composite-preview.webp`,
+      theme: { preset: 'thuy-mac', moveSprite: `${ink}/effects/move-effect.png`, accent: '#b23a2a' }
+    },
+    {
+      slug: 'thuy-mac-xq-capture', name: 'Ăn quân Thủy Mặc', category: 'XQ_CAPTURE_EFFECT', price: 120,
+      description: 'Mực đen và chu sa nổ tung, thư pháp "Ăn Tốt", "Ăn Xe", "Chiếu Tướng" hiện trên bàn.',
+      previewImage: `${ink}/shop/composite-preview.webp`,
+      theme: { preset: 'thuy-mac', captureSprite: `${ink}/effects/capture-effect.png`, announcementMs: 2600, accent: '#b23a2a' }
+    },
+    {
+      slug: 'thuy-mac-xq-sound', name: 'Âm thanh Thủy Mặc', category: 'XQ_SOUND', price: 70,
+      description: 'Tiếng gỗ gõ, tiếng quân trầm và ba nốt ngũ cung cho chiếu tướng, thắng ván.',
+      previewImage: `${ink}/shop/composite-preview.webp`,
+      theme: { preset: 'thuy-mac', moveSound: `${ink}/audio/move.ogg`, captureSound: `${ink}/audio/capture.ogg`, checkSound: `${ink}/audio/check-win.ogg` }
+    },
+    {
+      slug: 'thuy-mac-xq-board-frame', name: 'Khung bàn Mực Cổ', category: 'XQ_BOARD_FRAME', price: 180,
+      description: 'Viền giấy cũ vấy mực, góc khắc triện và dải tọa độ i–a ở mép dưới.',
+      theme: { preset: 'thuy-mac', frame: '#241f1a', accent: '#c9a86a', frameImage: `${ink}/board/board-frame.png` }
+    },
+    {
+      slug: 'thuy-mac-xq-player-frame', name: 'Khung người chơi Bút Mực', category: 'XQ_PLAYER_FRAME', price: 140,
+      description: 'Khung hồ sơ viền mực vàng cổ, avatar vòng ensō dày 24px.',
+      previewImage: `${ink}/shop/composite-preview.webp`,
+      theme: { preset: 'thuy-mac', frame: '#181512', accent: '#c9a86a', frameImage: `${ink}/panel/player-frame.png`, avatarFrame: `${ink}/panel/avatar-frame.png` }
+    }
+  ]
+  for (const [index, sample] of xiangqi.entries()) {
+    await prisma.skinItem.upsert({
+      where: { slug: sample.slug },
+      update: {
+        name: sample.name, category: sample.category, description: sample.description,
+        previewImage: (sample as { previewImage?: string }).previewImage,
+        theme: sample.theme as Prisma.InputJsonValue
+      },
+      create: { ...xqCommon, ...sample, sortOrder: index + 100, theme: sample.theme as Prisma.InputJsonValue }
     })
   }
 }

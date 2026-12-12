@@ -3,7 +3,7 @@ import { squareIndex } from '@multigame/xiangqi-rules'
 
 export type XiangqiImpact = {
   id: string; square: number; color: XiangqiPiece['color']; role: XiangqiPiece['role'] | null
-  kind: 'capture' | 'check' | 'checkmate'; finishing: boolean; check: boolean
+  kind: 'move' | 'capture' | 'check' | 'checkmate'; finishing: boolean; check: boolean
 }
 export type XiangqiEffectSnapshot = { matchId?: string; state: XiangqiState }
 
@@ -28,5 +28,7 @@ export function xiangqiImpact(previous: XiangqiEffectSnapshot | null, current: X
     const general = after.board[square]
     if (general) return { id: `${current.matchId}:check:${after.moves.length}`, square, color: general.color, role: 'K', kind: 'check', finishing: false, check: true }
   }
+  const destination = squareIndex(move.to), landed = after.board[destination]
+  if (landed) return { id: `${current.matchId}:move:${after.moves.length}`, square: destination, color: landed.color, role: landed.revealed ? landed.role : null, kind: 'move', finishing: false, check: false }
   return null
 }

@@ -5,6 +5,9 @@ import { jieqiLegalMoves } from '@multigame/xiangqi-rules/jieqi'
 import { useAppStore } from '../../stores/app.store'
 import { useRoomActions } from '../../features/room/hooks/useRoomActions'
 import { useCountdown } from '../../features/game/hooks/useCountdown'
+import { useXiangqiCosmetics, XiangqiSkinProvider } from '../../features/xiangqi-skins/context'
+import { playXiangqiSound } from '../../features/xiangqi-skins/audio'
+import { xiangqiSkinClasses, xiangqiSkinStyle } from '../../features/xiangqi-skins/resolve'
 import { playGameSound } from '../shared/hooks/turn-sound'
 import { XiangqiBoard } from './XiangqiBoard'
 import { useXiangqiUi } from './xiangqi-ui.store'
@@ -17,6 +20,7 @@ import { xiangqiImpact, type XiangqiEffectSnapshot, type XiangqiImpact } from '.
 export default function XiangqiGame() {
   const { room, socket, connected } = useAppStore(), state = room?.xiangqiState
   const action = useRoomActions()
+  const { skin } = useXiangqiCosmetics()
   const [selected, setSelected] = useState(-1), [now, setNow] = useState(Date.now())
   const { flipped, sound, flip, toggleSound } = useXiangqiUi()
   const [impact, setImpact] = useState<XiangqiImpact | null>(null)
@@ -56,13 +60,19 @@ export default function XiangqiGame() {
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer) }, [])
   useEffect(() => { setSelected(-1); pending.current = null }, [state?.moves.length, room?.matchId])
   useEffect(() => {
-    if (sound && state && state.moves.length > previousPly.current) playGameSound(state.captures.length > previousCaptures.current ? 'capture' : 'move', 'bamboo')
+    if (sound && state && state.moves.length > previousPly.current) playXiangqiSound(state.captures.length > previousCaptures.current ? 'capture' : 'move', skin)
     previousPly.current = state?.moves.length ?? 0
     previousCaptures.current = state?.captures.length ?? 0
-  }, [state?.moves.length, sound])
+  }, [state?.moves.length, sound, skin])
+  const previousCheck = useRef(state?.check ?? false)
   useEffect(() => {
-    if (sound && state && state.turn === side && !state.winner && !countdown) playGameSound('turn', 'bamboo')
-  }, [state?.turn, state?.winner, side, countdown, sound])
+    if (!state) return
+    if (sound && state.check && !previousCheck.current && !state.winner) playXiangqiSound('check', skin)
+    previousCheck.current = state.check
+  }, [state?.check, state?.winner, sound, skin])
+  useEffect(() => {
+    if (sound && state && state.turn === side && !state.winner && !countdown) playXiangqiSound('turn', skin)
+  }, [state?.turn, state?.winner, side, countdown, sound, skin])
   const activeRemaining = state && state.remaining[state.turn] >= 0 ? state.remaining[state.turn] - Math.max(0, Math.min(now, state.turnDeadlineAt ?? now) - state.lastTick) : Infinity
   const seconds = state ? Math.max(0, Math.min(state.turnDeadlineAt === undefined ? Infinity : Math.ceil((state.turnDeadlineAt - now) / 1000), Math.ceil(activeRemaining / 1000))) : 0
   useEffect(() => {
@@ -95,13 +105,14 @@ export default function XiangqiGame() {
   const viewSide = flipped ? side === 'b' ? 'r' : 'b' : side ?? 'r'
   const player = (color: 'r' | 'b') => room.players.find(player => player.socketId === state.players[color].socketId)
   const ownColor = side ?? 'r', top = ownColor === 'r' ? 'b' : 'r'
-  return <section className="xq-stage xq-skin-wood" aria-label="Ván cờ tướng">
+  return <XiangqiSkinProvider skin={skin}>
+  <section className={`xq-stage xq-skin-wood ${xiangqiSkinClasses(skin)}`} style={xiangqiSkinStyle(skin)} aria-label="Ván cờ tướng">
     <header className="xq-stage-heading">
       <span className="xq-turn" role="status">{state.winner ? state.winner === 'DRAW' ? 'Ván hòa' : 'Ván đã kết thúc' : countdown ? `Khai cuộc sau ${countdown}s` : `${state.turn === 'r' ? 'Đỏ' : 'Đen'} đi${state.check ? ' · Chiếu tướng!' : ''}`}</span>
     </header>
     <div className="xq-captures" role="group" aria-label="Quân bị ăn">
     <div className="xq-player-seat xq-seat-opponent"><div className="xq-seat-toolbar xq-opponent-tools"><XiangqiMatchActions room={room} /></div><XiangqiPlayerCard room={room} player={player(top)} color={top} now={now} arena /></div>
-    <div className="xq-player-seat xq-seat-self"><div className="xq-seat-toolbar xq-own-tools"><span>Hoàng Mộc · {state.moves.length} nước</span><button type="button" className="xq-icon-button" aria-label="Đổi hướng bàn cờ" title="Đổi hướng bàn cờ" onClick={flip}><XiangqiIcon name="flip" size={16} /></button><button type="button" className="xq-expand" aria-label={sound ? 'Tắt âm thanh cờ tướng' : 'Bật âm thanh cờ tướng'} aria-pressed={sound} onClick={toggleSound}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</span></button></div><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
+    <div className="xq-player-seat xq-seat-self"><div className="xq-seat-toolbar xq-own-tools"><span>{skin.active ? 'Thủy Mặc' : 'Hoàng Mộc'} · {state.moves.length} nước</span><button type="button" className="xq-icon-button" aria-label="Đổi hướng bàn cờ" title="Đổi hướng bàn cờ" onClick={flip}><XiangqiIcon name="flip" size={16} /></button><button type="button" className="xq-expand" aria-label={sound ? 'Tắt âm thanh cờ tướng' : 'Bật âm thanh cờ tướng'} aria-pressed={sound} onClick={toggleSound}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</span></button></div><XiangqiPlayerCard room={room} player={player(ownColor)} color={ownColor} now={now} arena /></div>
     </div>
     <div className="xq-board-surround">
       <XiangqiBoard board={state.board} side={viewSide} selected={selected} legal={legal}
@@ -111,4 +122,5 @@ export default function XiangqiGame() {
     <XiangqiResult key={room.matchId} room={room} />
     {action.error && <p className="field-error xq-stage-error" role="alert">{action.error}</p>}
   </section>
+  </XiangqiSkinProvider>
 }

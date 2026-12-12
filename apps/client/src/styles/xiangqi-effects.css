@@ -1,5 +1,11 @@
-/* All effects sit above public board snapshots and never intercept input. */
-.xq-impact-layer { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+/* All effects sit above public board snapshots and never intercept input.
+   Classic shards run below the pieces; ink sprites play above them in
+   multiply blend, and calligraphy stays above everything. */
+.xq-effect-layer, .xq-announce-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.xq-effect-layer { z-index: 1; }
+.xq-effect-layer.xq-sprite-layer { z-index: 5; }
+.xq-announce-layer { z-index: 8; }
+.xq-board .xq-point { z-index: 2; }
 .xq-move-title { position: absolute; inset: 42% 0 auto; z-index: 1; display: grid; place-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2); background: linear-gradient(90deg, transparent, var(--xq-fx-surface) 20% 80%, transparent); color: var(--xq-fx-edge); text-shadow: 0 0 var(--space-4) var(--xq-fx-glow); animation: xq-move-banner 1500ms ease both; }
 .xq-move-title strong { font-family: var(--font-family-xiangqi); font-size: clamp(var(--font-size-h2), 3vw, var(--font-size-h1)); font-weight: 800; letter-spacing: .12em; line-height: 1.5; }
 .xq-move-title span { color: var(--xq-fx-gold); font-size: var(--font-size-sm); font-weight: 700; letter-spacing: .12em; }
