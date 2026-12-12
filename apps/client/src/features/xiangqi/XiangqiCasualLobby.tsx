@@ -1,12 +1,12 @@
-import { XIANGQI_CLOCKS, XIANGQI_RANKS, XIANGQI_VARIANTS, xiangqiRank, type XiangqiCasualClock, type XiangqiClockPreset, type XiangqiVariant } from '@multigame/contracts/xiangqi'
-import { Bot, Plus, ScanLine, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { XIANGQI_RANKS, XIANGQI_VARIANTS, xiangqiRank, type XiangqiCasualClock, type XiangqiVariant } from '@multigame/contracts/xiangqi'
+import { Bot, Plus, ScanLine, Search, UsersRound } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Select } from '../../components/ui/Field'
 import { XiangqiPiece } from '../../games/xiangqi/XiangqiPiece'
 import { useAppStore } from '../../stores/app.store'
 import { XiangqiBotMascot } from './XiangqiBotMascot'
 import { XiangqiClockPicker } from './XiangqiClockPicker'
+import { useCasualClock } from '../game-hub/hooks/useCasualClock'
 import PublicRoomList from '../lobby/components/PublicRoomList'
 import { useLobbyStore } from '../lobby/stores/lobby.store'
 import { useRoomActions } from '../room/hooks/useRoomActions'
@@ -16,20 +16,8 @@ export function XiangqiCasualLobby({ canStart, busy, variant, onVariantChange, o
   onVariantChange: (variant: XiangqiVariant) => void
   onQueue: (clock: XiangqiCasualClock) => void
 }) {
-  const [params, setParams] = useSearchParams(), action = useRoomActions()
+  const { params, set, selectedClock, custom, clock, validClock } = useCasualClock(), action = useRoomActions()
   const { account, rooms, connected, connectionError } = useAppStore()
-  const set = (key: string, value: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); return next }, { replace: true })
-  const requestedClock = params.get('clock') ?? 'LONG'
-  const selectedClock: XiangqiClockPreset | 'CUSTOM' = requestedClock === 'CUSTOM' ? 'CUSTOM' : requestedClock in XIANGQI_CLOCKS ? requestedClock as XiangqiClockPreset : 'LONG'
-  const custom = selectedClock === 'CUSTOM', preset = XIANGQI_CLOCKS[selectedClock as XiangqiClockPreset] ?? XIANGQI_CLOCKS.LONG
-  const clock: XiangqiCasualClock = {
-    timeSeconds: custom ? Number(params.get('minutes') ?? 20) * 60 : preset.seconds,
-    increment: custom ? Number(params.get('increment') ?? 0) : preset.increment,
-    turnSeconds: Number(params.get('turn') ?? 60)
-  }
-  const validClock = Number.isInteger(clock.timeSeconds) && clock.timeSeconds >= 30 && clock.timeSeconds <= 3600 &&
-    Number.isInteger(clock.increment) && clock.increment >= 0 && clock.increment <= 60 &&
-    Number.isInteger(clock.turnSeconds) && clock.turnSeconds >= 10 && clock.turnSeconds <= 300
   const botKey = params.get('bot') ?? 'xq-expert'
   const selectedRank = XIANGQI_RANKS.find(rank => rank.key === botKey) ?? XIANGQI_RANKS[2]
   const botElo = botKey === 'custom' ? Number(params.get('elo') ?? 1000) : Math.max(500, selectedRank.min)
@@ -56,15 +44,13 @@ export function XiangqiCasualLobby({ canStart, busy, variant, onVariantChange, o
         </label>)}</div>
       </fieldset>
       <XiangqiClockPicker value={selectedClock} onChange={value => set('clock', value)} />
-      <div className="xq-casual-options">
-        <Field id="xq-casual-turn" label="Giây mỗi lượt"><Input id="xq-casual-turn" type="number" min={10} max={300} value={params.get('turn') ?? '60'} onChange={event => set('turn', event.target.value)} /></Field>
-        <Button variant="secondary" className="xq-casual-custom" aria-expanded={custom} aria-controls="xq-casual-clock-settings" onClick={() => set('clock', custom ? 'LONG' : 'CUSTOM')}><SlidersHorizontal size={16} />Tùy chỉnh</Button>
-      </div>
       {custom && <div className="xq-casual-clock-settings" id="xq-casual-clock-settings">
-        <Field id="xq-casual-minutes" label="Phút mỗi bên"><Input id="xq-casual-minutes" type="number" min={0.5} max={60} step={0.5} value={params.get('minutes') ?? '20'} onChange={event => set('minutes', event.target.value)} /></Field>
+        <Field id="xq-casual-minutes" label="Phút mỗi bên"><Input id="xq-casual-minutes" type="number" min={0.5} max={90} step={0.5} value={params.get('minutes') ?? '20'} onChange={event => set('minutes', event.target.value)} /></Field>
         <Field id="xq-casual-increment" label="Cộng giây"><Input id="xq-casual-increment" type="number" min={0} max={60} value={params.get('increment') ?? '0'} onChange={event => set('increment', event.target.value)} /></Field>
+        <Field id="xq-casual-turn" label="Giới hạn mỗi nước (giây, 0 = tắt)"><Input id="xq-casual-turn" type="number" min={0} max={300} value={params.get('turn') ?? '0'} onChange={event => set('turn', event.target.value)} /></Field>
       </div>}
-      {!validClock && <p className="field-error" role="alert">Chọn 0,5–60 phút, cộng 0–60 giây và 10–300 giây mỗi lượt.</p>}
+      {!validClock && <p className="field-error" role="alert">Chọn 0,5–90 phút, cộng 0–60 giây; giới hạn mỗi nước là 0 (tắt) hoặc 10–300 giây.</p>}
+      <p className="xq-casual-summary">Không tính Elo · {clock.turnSeconds > 0 ? `Tối đa ${clock.turnSeconds} giây/nước` : 'Không giới hạn mỗi nước'}</p>
       <div className="xq-casual-actions">
         <Button className="xq-casual-primary" busy={busy} disabled={!available} onClick={() => onQueue(clock)}><Search size={16} />Chơi ngay</Button>
         <Button variant="secondary" disabled={!validClock} onClick={create}><Plus size={16} />Tạo phòng</Button>
@@ -80,7 +66,7 @@ export function XiangqiCasualLobby({ canStart, busy, variant, onVariantChange, o
       </Select></Field>
       {botKey === 'custom' && <Field id="xq-casual-elo" label="Elo đối thủ (500–3000)"><Input id="xq-casual-elo" type="number" min={500} max={3000} step={100} value={params.get('elo') ?? '1000'} onChange={event => set('elo', event.target.value)} /></Field>}
       {!validBot && <p className="field-error" role="alert">Elo đối thủ cần nằm trong khoảng 500–3000.</p>}
-      <p className="xq-casual-summary">{XIANGQI_VARIANTS[variant].label} · {clock.timeSeconds / 60}+{clock.increment} · {clock.turnSeconds}s / lượt</p>
+      <p className="xq-casual-summary">{XIANGQI_VARIANTS[variant].label} · {clock.timeSeconds / 60}+{clock.increment}{clock.turnSeconds > 0 ? ` · ${clock.turnSeconds} giây/nước` : ''}</p>
       <Button className="xq-casual-primary" busy={action.busy} disabled={!available || !validBot} onClick={practice}><Bot size={18} />Đấu AI</Button>
       {action.error && <p className="field-error" role="alert">{action.error}</p>}
     </section>

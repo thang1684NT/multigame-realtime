@@ -19,6 +19,6 @@ export type ChessRating = {
   losses: number
   draws: number
 }
-export const CHESS_POOLS: Record<ChessPool, { label: string; clock: string; seconds: number; increment: number }>
+export const CHESS_POOLS: Record<ChessPool, { label: string; clock: string; seconds: number; increment: number; turnSeconds: number }>
 export const CHESS_RANKS: ChessRank[]
 export function chessRank(rating: number): ChessRank

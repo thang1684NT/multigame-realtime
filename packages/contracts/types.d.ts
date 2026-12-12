@@ -49,6 +49,7 @@ export type PictionaryPublicState = {
 
 export type ChessState = {
   startsAt?: number
+  turnTimeout?: 'LOSS' | 'SKIP'
   lastSkippedTurn?: { socketId: string; nickname: string; at: number; automaticMove?: string }
   turnDeadlineAt?: number
   turnSeconds?: number

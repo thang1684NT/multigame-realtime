@@ -45,7 +45,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     : room.chessState && room.chessState.remaining[room.chessState.turn] >= 0
       ? room.chessState.remaining[room.chessState.turn] - Math.max(0, Math.min(now, room.chessState.turnDeadlineAt ?? now) - room.chessState.lastTick)
       : room.xiangqiState && room.xiangqiState.remaining[room.xiangqiState.turn] >= 0
-        ? room.xiangqiState.remaining[room.xiangqiState.turn] - Math.max(0, Math.min(now, room.xiangqiState.turnDeadlineAt) - room.xiangqiState.lastTick)
+        ? room.xiangqiState.remaining[room.xiangqiState.turn] - Math.max(0, Math.min(now, room.xiangqiState.turnDeadlineAt ?? now) - room.xiangqiState.lastTick)
         : Infinity
   const warningSeconds = Math.min(turnSeconds ?? Infinity, Math.ceil(totalRemaining / 1000))
   useEffect(() => {
@@ -87,7 +87,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
       : chess && chess.remaining[mark as 'w' | 'b'] >= 0
         ? chess.remaining[mark as 'w' | 'b'] - (active ? Math.max(0, Math.min(now, chess.turnDeadlineAt ?? now) - chess.lastTick) : 0)
         : xiangqi && xiangqi.remaining[mark as 'r' | 'b'] >= 0
-          ? xiangqi.remaining[mark as 'r' | 'b'] - (active ? Math.max(0, Math.min(now, xiangqi.turnDeadlineAt) - xiangqi.lastTick) : 0)
+          ? xiangqi.remaining[mark as 'r' | 'b'] - (active ? Math.max(0, Math.min(now, xiangqi.turnDeadlineAt ?? now) - xiangqi.lastTick) : 0)
           : null
     const seconds = state?.turnDeadlineAt
       ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000))
@@ -263,7 +263,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
               <span className="player-turn-label">{finished ? 'Ván đã kết thúc' : countdown ? 'Sắp bắt đầu' : active ? mine ? 'Lượt của bạn' : 'Đang đi cờ' : 'Đang chờ lượt'}</span>
               {urgent && (
                 <p className="time-warning" role="status"><TriangleAlert size={13} />
-                  {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · ${room.game === 'XIANGQI' ? 'Hết giờ xử thua' : 'Hết giờ sẽ chuyển lượt'}` : 'Sắp hết tổng thời gian!' }
+                  {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · ${room.xiangqiState || room.chessState?.turnTimeout === 'LOSS' ? 'Hết giờ xử thua' : 'Hết giờ sẽ chuyển lượt'}` : 'Sắp hết tổng thời gian!' }
                 </p>
               )}
               </div>}

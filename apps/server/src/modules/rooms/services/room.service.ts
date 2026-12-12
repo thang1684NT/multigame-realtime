@@ -1,6 +1,6 @@
 import type { ChatMessage, GameKey, MatchScore, PlayerInfo, RoomSettings } from '@multigame/contracts'
-import { CHESS_POOLS } from '@multigame/contracts/chess'
-import { XIANGQI_RANKED, type XiangqiState } from '@multigame/contracts/xiangqi'
+import { CHESS_POOLS, CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
+import { XIANGQI_RANKED, XIANGQI_CASUAL_DEFAULT, type XiangqiState } from '@multigame/contracts/xiangqi'
 import { startXiangqi, moveXiangqi, tickXiangqi, xiangqiView, xiangqiBotPosition, type XiangqiVault } from '../../../game-engines/xiangqi/xiangqi.engine.js'
 import { updateMatchScore } from '../../games/services/match-score.service.js'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
@@ -109,6 +109,12 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
 
+function setBoardClockDefault(room: ActiveRoom, settings: Partial<RoomSettings> = {}) {
+  if (!['CHESS', 'XIANGQI'].includes(room.game) || !room.settings || settings.turnSeconds !== undefined) return
+  if (settings.timeSeconds !== undefined || settings.increment !== undefined)
+    room.settings.turnSeconds = room.settings.timeSeconds === CHESS_CASUAL_DEFAULT.timeSeconds && room.settings.increment === CHESS_CASUAL_DEFAULT.increment ? CHESS_CASUAL_DEFAULT.turnSeconds : 0
+}
+
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): PublicActiveRoom {
@@ -195,6 +201,7 @@ export class LobbyStore {
     password?: string
     settings?: Partial<RoomSettings>
   }): { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null } {
+    if (input.game === 'CARO' && input.settings?.turnSeconds === 0) throw new Error('Caro cần thời gian mỗi lượt.')
     if (this.rooms.size >= MAX_ACTIVE_ROOMS) {
       throw new Error('Hệ thống đang đạt giới hạn số phòng hoạt động. Vui lòng thử lại sau.')
     }
@@ -213,7 +220,8 @@ export class LobbyStore {
         timeSeconds: 300,
         increment: 0,
         mode: 'CASUAL',
-        ...(input.game === 'XIANGQI' ? { timeSeconds: 1200, turnSeconds: 60, xiangqiVariant: 'OPEN' as const } : {}),
+        ...(input.game === 'CHESS' ? CHESS_CASUAL_DEFAULT : {}),
+        ...(input.game === 'XIANGQI' ? { ...XIANGQI_CASUAL_DEFAULT, xiangqiVariant: 'OPEN' as const } : {}),
         ...input.settings
       },
       passwordHash: input.password ? hashRoomPassword(input.password) : undefined,
@@ -238,6 +246,7 @@ export class LobbyStore {
       pictionaryState: null,
       createdAt: now
     }
+    setBoardClockDefault(room, input.settings)
     if (room.game !== 'CHESS' || room.settings?.mode !== 'RANKED') delete room.settings?.chessPool
     if (room.game !== 'XIANGQI') delete room.settings?.xiangqiVariant
     if (room.game === 'XIANGQI' && room.settings?.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: XIANGQI_RANKED.seconds, increment: 0, turnSeconds: 60 })
@@ -438,7 +447,7 @@ export class LobbyStore {
       const red = randomInt(2), black = 1 - red
       const { state, vault } = startXiangqi(
         { r: room.players[red], b: room.players[black] }, room.settings?.xiangqiVariant ?? 'OPEN',
-        room.settings?.timeSeconds ?? 1200, room.settings?.increment ?? 0, room.settings?.turnSeconds ?? 60, startsAt)
+        room.settings?.timeSeconds ?? 1200, room.settings?.increment ?? 0, room.settings?.turnSeconds ?? XIANGQI_CASUAL_DEFAULT.turnSeconds, startsAt)
       room.xiangqiState = state
       xiangqiVaults.set(room, vault)
       room.chessState = null; room.caroState = null; room.pictionaryState = null
@@ -451,16 +460,17 @@ export class LobbyStore {
       if (preset && room.settings) {
         room.settings.timeSeconds = preset.seconds
         room.settings.increment = preset.increment
-        room.settings.turnSeconds = 0
+        room.settings.turnSeconds = preset.turnSeconds
       }
       if (room.players.length !== 2)
         return { ok: false, error: 'Cần đủ 2 người chơi để bắt đầu cờ vua.' }
       room.chessState = startChess(
         { w: room.players[0], b: room.players[1] },
-        preset?.seconds ?? room.settings?.timeSeconds ?? 300,
+        preset?.seconds ?? room.settings?.timeSeconds ?? CHESS_CASUAL_DEFAULT.timeSeconds,
         preset?.increment ?? room.settings?.increment ?? 0,
-        preset ? 0 : room.settings?.turnSeconds ?? 30,
-        startsAt
+        preset?.turnSeconds ?? room.settings?.turnSeconds ?? CHESS_CASUAL_DEFAULT.turnSeconds,
+        startsAt,
+        'LOSS'
       )
       room.caroState = null
       room.pictionaryState = null
@@ -928,6 +938,7 @@ export class LobbyStore {
     if (!room || room.hostSocketId !== socketId)
       throw new Error('Chỉ chủ phòng được thay đổi cấu hình.')
     if (room.matchmakingManaged) throw new Error('Không thay đổi cấu hình phòng ghép trận.')
+    if (game === 'CARO' && settings.turnSeconds === 0) throw new Error('Caro cần thời gian mỗi lượt.')
     if (['CHESS', 'CARO'].includes(game) && (settings.mode ?? room.settings?.mode) === 'RANKED')
       throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
     if (
@@ -955,11 +966,16 @@ export class LobbyStore {
       timeSeconds: 300,
       increment: 0,
       mode: 'CASUAL',
-      ...(game === 'XIANGQI' ? { turnSeconds: 60, timeSeconds: 1200, xiangqiVariant: 'OPEN' as const } : {}),
+      turnSeconds: 30,
+      ...(game === 'CHESS' ? CHESS_CASUAL_DEFAULT : {}),
+      ...(game === 'XIANGQI' ? { ...XIANGQI_CASUAL_DEFAULT, xiangqiVariant: 'OPEN' as const } : {}),
       ...room.settings,
-      ...(game === 'XIANGQI' && previousGame !== 'XIANGQI' ? { timeSeconds: 1200, turnSeconds: 60, increment: 0, xiangqiVariant: 'OPEN' as const } : {}),
+      ...(game === 'CHESS' && previousGame !== 'CHESS' ? CHESS_CASUAL_DEFAULT : {}),
+      ...(game === 'XIANGQI' && previousGame !== 'XIANGQI' ? { ...XIANGQI_CASUAL_DEFAULT, xiangqiVariant: 'OPEN' as const } : {}),
+      ...(game === 'CARO' && previousGame !== 'CARO' ? { turnSeconds: 30 } : {}),
       ...settings
     }
+    setBoardClockDefault(room, settings)
     if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool
     if (game !== 'XIANGQI') delete room.settings.xiangqiVariant
     if (game === 'XIANGQI' && room.settings.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })

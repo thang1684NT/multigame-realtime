@@ -29,7 +29,7 @@ export function startXiangqi(players: XiangqiState['players'], variant: XiangqiV
       b: { socketId: players.b.socketId, nickname: players.b.nickname }
     },
     remaining: { r: seconds < 0 ? -1 : seconds * 1000, b: seconds < 0 ? -1 : seconds * 1000 },
-    incrementMs: increment * 1000, turnSeconds, turnDeadlineAt: startsAt + turnSeconds * 1000,
+    incrementMs: seconds < 0 ? 0 : increment * 1000, turnSeconds, turnDeadlineAt: turnSeconds > 0 ? startsAt + turnSeconds * 1000 : undefined,
     startsAt, lastTick: startsAt, drawOffer: null
   }
   return { state, vault }
@@ -39,13 +39,14 @@ export function tickXiangqi(state: XiangqiState, now = Date.now()) {
   if (state.winner || now < state.startsAt) return
   const side = state.turn
   const totalDeadline = state.remaining[side] < 0 ? Infinity : state.lastTick + state.remaining[side]
-  const deadline = Math.min(totalDeadline, state.turnDeadlineAt)
+  const turnDeadline = state.turnDeadlineAt ?? Infinity
+  const deadline = Math.min(totalDeadline, turnDeadline)
   if (state.remaining[side] >= 0)
     state.remaining[side] = Math.max(0, state.remaining[side] - Math.max(0, Math.min(now, deadline) - state.lastTick))
   state.lastTick = Math.max(state.lastTick, now)
   if (now >= deadline) {
     state.winner = side === 'r' ? 'b' : 'r'
-    state.reason = totalDeadline <= state.turnDeadlineAt ? 'TIMEOUT' : 'TURN_TIMEOUT'
+    state.reason = totalDeadline <= turnDeadline ? 'TIMEOUT' : 'TURN_TIMEOUT'
   }
 }
 
@@ -82,7 +83,7 @@ export function moveXiangqi(state: XiangqiState, vault: XiangqiVault, actor: str
   state.drawOffer = null
   if (state.remaining[side] >= 0) state.remaining[side] += state.incrementMs
   state.lastTick = now
-  state.turnDeadlineAt = now + state.turnSeconds * 1000
+  state.turnDeadlineAt = state.turnSeconds > 0 ? now + state.turnSeconds * 1000 : undefined
   state.check = state.variant === 'HIDDEN' ? jieqiInCheck(position) : inCheck(rolePosition(position))
   const result = state.variant === 'HIDDEN' ? jieqiOutcome(position) : outcome(rolePosition(position))
   state.winner = result.winner; state.reason = result.reason

@@ -18,9 +18,12 @@
 @keyframes chess-bot-sparkle { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
 .chess-casual-card .field { margin: 0; min-width: 0; }
 .chess-casual-card .input, .chess-casual-card .select-trigger { min-height: var(--space-10); height: var(--space-10); font-size: var(--font-size-sm); }
-.casual-human-options { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
-.casual-custom-clock[aria-expanded='true'] { color: var(--ranked-blue); background: color-mix(in srgb, var(--ranked-blue) 10%, var(--ranked-surface-strong)); }
+.casual-clock-options .ranked-pool-card { min-height: calc(var(--space-12) * 2 + var(--space-6)); text-align: center; }
+.casual-clock-options .ranked-pool-name { text-transform: none; letter-spacing: normal; }
+.casual-clock-options .ranked-pool-clock { font-size: var(--font-size-h2); }
+.casual-clock-art { width: var(--space-6); height: var(--space-6); margin-bottom: var(--space-1); }
 .casual-clock-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.casual-clock-settings > .field:last-child { grid-column: 1 / -1; }
 .casual-clock-settings input { min-width: 0; }
 .casual-room-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); margin-top: auto; }
 .chess-casual-card .btn { min-height: var(--space-10); padding: var(--space-2) var(--space-3); gap: var(--space-1); font-size: var(--font-size-sm); white-space: nowrap; }

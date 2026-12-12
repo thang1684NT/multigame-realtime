@@ -13,6 +13,7 @@ import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { XiangqiVariantPicker } from '../../xiangqi/XiangqiRank'
 import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
+import { RoomClockSettings } from './RoomClockSettings'
 
 export function QueueStatus() {
   const queue = useLobbyStore((state) => state.queue),
@@ -52,6 +53,7 @@ export function QueueStatus() {
         {queue.pool && ` · ${CHESS_POOLS[queue.pool].label} ${CHESS_POOLS[queue.pool].clock}`}
         {queue.variant && ` · ${XIANGQI_VARIANTS[queue.variant].label}${queue.clock ? '' : ' · 20+0'}`}
         {queue.clock && ` · ${queue.clock.timeSeconds < 0 ? 'Không giới hạn' : queue.clock.timeSeconds / 60 + '+' + queue.clock.increment}`}
+        {queue.clock && queue.clock.turnSeconds > 0 && ` · ${queue.clock.turnSeconds} giây/nước`}
       </p>
       {error && <p className="field-error" role="alert">{error}</p>}
       <Button
@@ -198,7 +200,7 @@ export function RoomDialogs() {
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
                       settings: { mode: ['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED',
-                        ...(['CHESS', 'XIANGQI'].includes(createGame) && createGame === dialog.game ? dialog.clock : {}),
+                        ...(['CHESS', 'XIANGQI'].includes(createGame) ? { timeSeconds: Number(data.get('seconds')), increment: Number(data.get('increment')), turnSeconds: Number(data.get('turnSeconds')) } : {}),
                         ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}) }
                     })
                     setDialog(null)
@@ -240,6 +242,7 @@ export function RoomDialogs() {
                     </Select>
                   </Field>
                   {createGame === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="create-xiangqi-variant" />}
+                  {['CHESS', 'XIANGQI'].includes(createGame) && <RoomClockSettings key={createGame} clock={createGame === dialog.game ? dialog.clock : undefined} />}
                   <Field id="room-name" label="Tên phòng">
                     <Input
                       id="room-name"

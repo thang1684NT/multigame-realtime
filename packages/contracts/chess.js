@@ -1,9 +1,9 @@
 export const CHESS_POOLS = {
-  BLITZ: { label: 'Blitz', clock: '3+2', seconds: 180, increment: 2 },
-  RAPID: { label: 'Rapid', clock: '10+5', seconds: 600, increment: 5 },
-  LONG: { label: 'Long', clock: '20+0', seconds: 1200, increment: 0 }
+  BLITZ: { label: 'Blitz', clock: '3+2', seconds: 180, increment: 2, turnSeconds: 0 },
+  RAPID: { label: 'Rapid', clock: '10+5', seconds: 600, increment: 5, turnSeconds: 0 },
+  LONG: { label: 'Long', clock: '20+0', seconds: 1200, increment: 0, turnSeconds: 60 }
 }
-export const CHESS_CASUAL_DEFAULT = { timeSeconds: 300, increment: 0, turnSeconds: 30 }
+export { CASUAL_CLOCK_DEFAULT as CHESS_CASUAL_DEFAULT } from './clocks.js'
 
 export const CHESS_RANKS = [
   { key: 'bronze', name: 'Bronze', label: 'Đồng', min: 0, max: 799 },

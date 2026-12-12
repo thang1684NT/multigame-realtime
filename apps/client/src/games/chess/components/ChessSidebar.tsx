@@ -61,8 +61,7 @@ export function ChessSidebar({
         <div className="chess-side-actions">
           <Button
             variant="secondary"
-            busy={busy}
-            disabled={!socket}
+            disabled={!socket || busy}
             aria-label={drawLabel}
             title={compact ? drawLabel : undefined}
             className={incomingDraw ? 'has-draw-offer' : undefined}
@@ -73,8 +72,7 @@ export function ChessSidebar({
           </Button>
           <Button
             variant="danger"
-            busy={busy}
-            disabled={!socket}
+            disabled={!socket || busy}
             aria-label="Đầu hàng"
             title={compact ? 'Đầu hàng' : undefined}
             onClick={() =>

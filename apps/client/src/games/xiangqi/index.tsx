@@ -63,8 +63,8 @@ export default function XiangqiGame() {
   useEffect(() => {
     if (sound && state && state.turn === side && !state.winner && !countdown) playGameSound('turn', 'bamboo')
   }, [state?.turn, state?.winner, side, countdown, sound])
-  const activeRemaining = state && state.remaining[state.turn] >= 0 ? state.remaining[state.turn] - Math.max(0, Math.min(now, state.turnDeadlineAt) - state.lastTick) : Infinity
-  const seconds = state ? Math.max(0, Math.min(Math.ceil((state.turnDeadlineAt - now) / 1000), Math.ceil(activeRemaining / 1000))) : 0
+  const activeRemaining = state && state.remaining[state.turn] >= 0 ? state.remaining[state.turn] - Math.max(0, Math.min(now, state.turnDeadlineAt ?? now) - state.lastTick) : Infinity
+  const seconds = state ? Math.max(0, Math.min(state.turnDeadlineAt === undefined ? Infinity : Math.ceil((state.turnDeadlineAt - now) / 1000), Math.ceil(activeRemaining / 1000))) : 0
   useEffect(() => {
     if (!sound || !state || state.winner || countdown || state.turn !== side || seconds < 1 || seconds > 5) return
     const key = `${state.turnDeadlineAt}:${seconds}`

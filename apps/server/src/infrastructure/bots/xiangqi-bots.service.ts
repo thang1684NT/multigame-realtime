@@ -49,7 +49,7 @@ export class XiangqiBots {
       if (!valid()) return
       uci.send('position fen ' + position.fen)
       const remaining = state.remaining[state.turn]
-      const turnRemaining = state.turnDeadlineAt - Date.now()
+      const turnRemaining = (state.turnDeadlineAt ?? Infinity) - Date.now()
       const budget = Math.floor(Math.min(strength.movetime, remaining < 0 ? Infinity : remaining / 10, Math.max(1, turnRemaining - 100), 60000))
       if (budget < 1) return
       let best: string | undefined

@@ -8,6 +8,7 @@ import { useApiQuery } from '../../../hooks/useApiQuery'
 import { toast } from '../../../stores/feedback.store'
 import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { useRoomActions } from '../hooks/useRoomActions'
+import { RoomClockSettings } from './RoomClockSettings'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
     [selectedGame, setSelectedGame] = useState(room.game),
@@ -135,7 +136,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             {selectedGame === 'XIANGQI' && <Field id="settings-xiangqi-variant" label="Biến thể cờ tướng"><Select id="settings-xiangqi-variant" name="xiangqiVariant" defaultValue={room.settings?.xiangqiVariant ?? 'OPEN'}>
               {Object.entries(XIANGQI_VARIANTS).map(([key, variant]) => <option value={key} key={key}>{variant.label}</option>)}
             </Select></Field>}
-            <div className="form-grid">
+            <div className="form-grid" key={`general-${selectedGame}`}>
               <Field id="settings-mode" label="Chế độ">
                 <Select
                   id="settings-mode"
@@ -147,11 +148,11 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   {['PICTIONARY', 'XIANGQI'].includes(selectedGame) && <option value="RANKED">Xếp hạng</option>}
                 </Select>
               </Field>
-              <Field id="settings-time" label="Đồng hồ">
+              {!['CHESS', 'XIANGQI'].includes(selectedGame) && <><Field id="settings-time" label="Đồng hồ">
                 <Select
                   id="settings-time"
                   name="seconds"
-                  defaultValue={room.settings?.timeSeconds ?? 300}
+                  defaultValue={selectedGame === room.game ? room.settings?.timeSeconds ?? 300 : 300}
                 >
                   <option value={-1}>Không đồng hồ</option>
                   <option value={60}>1 phút</option>
@@ -165,7 +166,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 <Select
                   id="settings-turn"
                   name="turnSeconds"
-                  defaultValue={room.settings?.turnSeconds ?? 30}
+                  defaultValue={selectedGame === room.game ? room.settings?.turnSeconds || 30 : 30}
                 >
                   <option value={15}>15 giây</option>
                   <option value={30}>30 giây</option>
@@ -177,16 +178,16 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 <Select
                   id="settings-increment"
                   name="increment"
-                  defaultValue={room.settings?.increment ?? 0}
+                  defaultValue={selectedGame === room.game ? room.settings?.increment ?? 0 : 0}
                 >
                   <option value={0}>0 giây</option>
                   <option value={2}>2 giây</option>
                   <option value={5}>5 giây</option>
                 </Select>
-              </Field>
+              </Field></>}
             </div>
-            {selectedGame === 'CHESS' && <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>}
-            {selectedGame === 'XIANGQI' && <p className="hint">Cờ tướng xếp hạng cố định 20 phút/người, không cộng giờ, tối đa 60 giây/lượt. Hết một trong hai đồng hồ là thua.</p>}
+            {['CHESS', 'XIANGQI'].includes(selectedGame) && <RoomClockSettings key={selectedGame} clock={selectedGame === room.game ? room.settings : undefined} />}
+            {['CHESS', 'XIANGQI'].includes(selectedGame) && <p className="hint">Cờ nhanh 20+0 dùng luật hệ thống: tối đa 60 giây/nước. Siêu chớp, cờ chớp và cờ tiêu chuẩn không giới hạn mỗi nước. Có thể đặt giới hạn riêng trong Tùy chỉnh.</p>}
             <label className="check-label">
               <input type="checkbox" name="ready" defaultChecked={room.settings?.readyRequired} />
               Yêu cầu sẵn sàng

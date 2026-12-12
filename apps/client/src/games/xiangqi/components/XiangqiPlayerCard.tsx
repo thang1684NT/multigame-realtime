@@ -18,9 +18,9 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const mine = Boolean(player && player.socketId === self), state = room.xiangqiState
   const countdown = Boolean(state && now < state.startsAt)
   const active = Boolean(state && !state.winner && !countdown && state.turn === color)
-  const elapsed = active && state ? Math.max(0, Math.min(now, state.turnDeadlineAt) - state.lastTick) : 0
+  const elapsed = active && state ? Math.max(0, Math.min(now, state.turnDeadlineAt ?? now) - state.lastTick) : 0
   const remaining = state && state.remaining[color] >= 0 ? state.remaining[color] - elapsed : null
-  const seconds = active && state ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
+  const seconds = active && state?.turnDeadlineAt !== undefined ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
   const urgent = active && ((seconds !== null && seconds <= 10) || (remaining !== null && remaining <= 10000))
   const ratingRow = profile.data?.xiangqiRatings?.find(row => row.variant === (state?.variant ?? room.settings?.xiangqiVariant ?? 'OPEN'))
   const rating = player?.rating ?? ratingRow?.rating ?? player?.botElo
@@ -43,10 +43,10 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
     </div>
     <div className="xq-player-clock">
       <strong className={urgent ? 'urgent' : ''} aria-label={player ? 'Thời gian còn lại của ' + name : undefined}>{state ? remaining === null ? '∞' : xiangqiTime(remaining) : '—:—'}</strong>
-      <span role={seconds !== null ? 'timer' : undefined} aria-label={seconds !== null ? `Lượt của ${name} còn ${seconds} giây` : undefined}>{seconds !== null ? <><Timer size={12} />{seconds}s / lượt</> : result ?? (countdown ? 'Sắp khai cuộc' : player?.ready && !state ? 'Đã sẵn sàng' : 'Chờ lượt')}</span>
+      <span role={seconds !== null ? 'timer' : undefined} aria-label={seconds !== null ? `Lượt của ${name} còn ${seconds} giây` : undefined}>{seconds !== null ? <><Timer size={12} />{seconds}s / lượt</> : result ?? (countdown ? 'Sắp khai cuộc' : active ? 'Đang suy nghĩ' : player?.ready && !state ? 'Đã sẵn sàng' : 'Chờ lượt')}</span>
     </div>
     <div className="xq-player-state" aria-live="polite">{active ? <><Hourglass size={12} /><span>{mine ? 'Lượt của bạn' : 'Đang suy nghĩ'}</span><span className="xq-thinking" aria-hidden="true"><i /><i /><i /></span></> : <><Circle size={9} /><span>{result ?? (player ? mine ? 'Kỳ thủ của bạn' : 'Đối thủ' : 'Đang chờ')}</span></>}</div>
-    {active && state && <div className="xq-player-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, (seconds ?? 0) / state.turnSeconds * 100))}%` }} /></div>}
+    {active && state && seconds !== null && state.turnSeconds > 0 && <div className="xq-player-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, seconds / state.turnSeconds * 100))}%` }} /></div>}
     {arena && state && <div className="xq-capture-rail xq-card-captures">
       <small>Quân đã ăn <strong>{captures.length}</strong></small>
       <span>{captures.map((capture, index) => <span key={index} className={`xq-captured xq-${capture.color}`} role="img"

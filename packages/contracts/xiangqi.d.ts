@@ -1,7 +1,7 @@
 export type XiangqiVariant = 'OPEN' | 'HIDDEN'
-export type XiangqiClockPreset = 'BLITZ' | 'RAPID' | 'LONG'
+export type XiangqiClockPreset = import('./clocks.js').CasualClockPreset
 export type XiangqiCasualClock = { timeSeconds: number; increment: number; turnSeconds: number }
-export const XIANGQI_CLOCKS: Record<XiangqiClockPreset, { label: string; clock: string; seconds: number; increment: number }>
+export const XIANGQI_CLOCKS: typeof import('./clocks.js').CASUAL_CLOCKS
 export const XIANGQI_CASUAL_DEFAULT: XiangqiCasualClock
 export type XiangqiColor = 'r' | 'b'
 export type XiangqiPieceType = 'K' | 'A' | 'B' | 'N' | 'R' | 'C' | 'P'
@@ -21,7 +21,7 @@ export type XiangqiState = {
   remaining: Record<XiangqiColor, number>
   incrementMs: number
   turnSeconds: number
-  turnDeadlineAt: number
+  turnDeadlineAt?: number
   startsAt: number
   lastTick: number
   drawOffer: string | null

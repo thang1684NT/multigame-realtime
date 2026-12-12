@@ -27,7 +27,7 @@ Elo bot 500–3000 là thang sức mạnh mục tiêu của ứng dụng. Nó d�
 
 Ưu tiên người thật trong cùng pool: cửa sổ ban đầu ±100 Elo, mở thêm 50 mỗi 10 giây, tối đa ±500. Sau 30 giây, nếu engine khả dụng, chọn bot chưa đang chơi và gần Elo. Không có bot phù hợp thì tiếp tục chờ. Nhãn BOT luôn hiện rõ. Trận hệ thống ghép được tính điểm; bot tự chọn ở phòng luyện tập không tính điểm.
 
-Hủy, disconnect, đổi phòng và rejoin không được hồi sinh queue cũ. Lệnh tìm trận giới hạn 10 lần mỗi 10 giây theo socket trước khi truy vấn database; hủy tìm trận vẫn được phép khi chạm giới hạn. Người chặn nhau không được ghép. Trận hệ thống bắt đầu tự động và khóa cấu hình; kết thúc phải tìm trận mới để ghép theo Elo hiện tại. ChessRatingChange có khóa match/owner và transaction chỉ chốt một lần. Trận ABORTED không tính điểm. Preset Ranked chỉ có đồng hồ tổng và increment, không tự bỏ lượt/tự giải chiếu.
+Hủy, disconnect, đổi phòng và rejoin không được hồi sinh queue cũ. Lệnh tìm trận giới hạn 10 lần mỗi 10 giây theo socket trước khi truy vấn database; hủy tìm trận vẫn được phép khi chạm giới hạn. Người chặn nhau không được ghép. Trận hệ thống bắt đầu tự động và khóa cấu hình; kết thúc phải tìm trận mới để ghép theo Elo hiện tại. ChessRatingChange có khóa match/owner và transaction chỉ chốt một lần. Trận ABORTED không tính điểm. Blitz 3+2 và Rapid 10+5 không giới hạn mỗi nước. Long 20+0 có tối đa 60 giây/nước; hết tổng thời gian hoặc thời gian nước là thua, không tự bỏ lượt/tự giải chiếu.
 
 ## Database và kiểm thử
 

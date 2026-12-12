@@ -120,7 +120,7 @@ export class ChessMatchmaking {
     // Reservation and room membership are synchronous: cancel cannot split a pairing.
     const { room } = store.createRoom({ socketId: leader.id, nickname: leader.data.session.account.displayName,
       name: `${preset.label} ${preset.clock} · Xếp hạng`, game: 'CHESS', visibility: 'PRIVATE',
-      settings: { mode: 'RANKED', chessPool: pool, timeSeconds: preset.seconds, increment: preset.increment, turnSeconds: 0 } })
+      settings: { mode: 'RANKED', chessPool: pool, timeSeconds: preset.seconds, increment: preset.increment, turnSeconds: preset.turnSeconds } })
     room.matchmakingManaged = true
     for (let i = 0; i < groups.length; i++) {
       const [accountId, entry] = groups[i], socket = io.sockets.sockets.get(entry.members[0])!

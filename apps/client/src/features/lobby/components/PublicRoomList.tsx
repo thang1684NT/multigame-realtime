@@ -1,5 +1,6 @@
 import type { PublicRoomSummary } from '@multigame/contracts'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
+import { CASUAL_CLOCKS } from '@multigame/contracts/clocks'
 import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { ArrowRight, Eye, KeyRound, LockKeyhole, UsersRound } from 'lucide-react'
 import { GAME_META } from '../../../constants/games'
@@ -21,7 +22,8 @@ function roomFormat(room: PublicRoomSummary) {
       ? 'Không giới hạn'
       : `${Number((room.timeSeconds / 60).toFixed(2))}+${room.increment ?? 0}`
     if (room.game === 'CHESS') {
-      const pool = Object.values(CHESS_POOLS).find(preset => preset.seconds === room.timeSeconds && preset.increment === (room.increment ?? 0))
+      const presets = room.mode === 'RANKED' ? Object.values(CHESS_POOLS) : [...Object.values(CASUAL_CLOCKS), ...Object.values(CHESS_POOLS)]
+      const pool = presets.find(preset => preset.seconds === room.timeSeconds && preset.increment === (room.increment ?? 0))
       if (clock) parts.push(pool ? `${pool.label} · ${clock}` : `Tùy chỉnh · ${clock}`)
     } else {
       parts.push(XIANGQI_VARIANTS[room.xiangqiVariant ?? 'OPEN'].label)

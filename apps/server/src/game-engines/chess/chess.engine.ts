@@ -8,12 +8,14 @@ export function startChess(
   seconds = 300,
   increment = 0,
   turnSeconds = 30,
-  startsAt = Date.now()
+  startsAt = Date.now(),
+  turnTimeout: ChessState['turnTimeout'] = 'SKIP'
 ): ChessState {
   const chess = new Chess()
   return {
     startsAt,
     turnSeconds,
+    turnTimeout,
     turnDeadlineAt: turnSeconds > 0 ? startsAt + turnSeconds * 1000 : undefined,
     fen: chess.fen(),
     pgn: '',
@@ -61,6 +63,11 @@ export function tickChess(state: ChessState, now = Date.now()) {
     state.remaining[state.turn] = Math.max(0, state.remaining[state.turn] - elapsed)
   state.lastTick = now
   if (now >= turnDeadline) {
+    if (state.turnTimeout === 'LOSS') {
+      state.winner = state.turn === 'w' ? 'b' : 'w'
+      state.reason = 'TURN_TIMEOUT'
+      return
+    }
     const player = state.players[state.turn], chess = chessPosition(state)
     // A null move preserves PGN/replay. In check, play a legal defense so a king
     // is never left exposed or allowed to be captured after a skipped turn.

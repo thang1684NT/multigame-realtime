@@ -4,7 +4,7 @@ import { Hourglass, Timer, Zap } from 'lucide-react'
 const poolDetails = {
   BLITZ: { icon: Zap, tagline: 'Chớp nhoáng', description: '3 phút mỗi bên, cộng 2 giây sau mỗi nước đi' },
   RAPID: { icon: Timer, tagline: 'Cân bằng', description: '10 phút mỗi bên, cộng 5 giây sau mỗi nước đi' },
-  LONG: { icon: Hourglass, tagline: 'Tính sâu', description: '20 phút mỗi bên, không cộng giờ' }
+  LONG: { icon: Hourglass, tagline: '60 giây/nước', description: '20 phút mỗi bên, không cộng giờ, tối đa 60 giây mỗi nước' }
 }
 
 export function ChessPoolPicker({ value, onChange, prefix }: {

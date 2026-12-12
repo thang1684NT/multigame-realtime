@@ -17,7 +17,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       mode: z.enum(['CASUAL', 'RANKED']),
       pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
       variant: z.enum(['OPEN', 'HIDDEN']).optional(),
-      clock: z.strictObject({ timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(3600)]), increment: z.number().int().min(0).max(60), turnSeconds: z.number().int().min(10).max(300) }).optional(),
+      clock: z.strictObject({ timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(5400)]), increment: z.number().int().min(0).max(60), turnSeconds: z.union([z.literal(0), z.number().int().min(10).max(300)]) }).optional(),
       partyCode: z
         .string()
         .regex(/^[0-9A-F]{8}$/)

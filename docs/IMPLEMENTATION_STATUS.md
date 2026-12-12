@@ -30,6 +30,24 @@ Hai ứng dụng đã chuyển vào `apps/client` và `apps/server`; routes/feat
 | P2 contract/anti-cheat | Hoàn thành | GameDefinition, shared DTO/Zod, luật/quyền/lượt server, rate limit Redis, action ID cache và bảo vệ Ranked |
 | P3 | Roadmap | Chưa triển khai tournament/team/voice/PWA/analysis/bot Pictionary/economy-cosmetic |
 
+## Đồng hồ đấu thường Chess/Xiangqi ngày 12/12/2026
+
+Triển khai trên `development`: cả hai game dùng năm lựa chọn Siêu chớp 2+1, Cờ chớp 5+2, Cờ nhanh 20+0, Cờ tiêu chuẩn 60+30 và Tùy chỉnh. Mặc định 20 phút/người, không cộng giờ, tối đa 60 giây/nước; hết giới hạn nước xử thua. Ba preset còn lại không giới hạn mỗi nước. Tùy chỉnh mặc định tắt giới hạn, hỗ trợ 0,5–90 phút, cộng 0–60 giây và giới hạn 0 hoặc 10–300 giây. Ô giới hạn chỉ xuất hiện trong Tùy chỉnh. Tạo phòng, cài đặt phòng, ghép trận và chơi AI dùng cùng cấu hình; Casual không tính Elo. Chess Ranked Long 20+0 có giới hạn 60 giây/nước, Blitz/Rapid giữ đồng hồ riêng không giới hạn nước.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Test client liên quan | PASS: 15/15, gồm 11 ca mới về preset/queue/tạo phòng/validation/form và 4 ca danh sách phòng |
+| Test server sau rà soát cuối | PASS: 41/41 ca đồng hồ, socket và lượt/rematch; kiểm tra hết tổng giờ, hết giờ nước, cộng giờ, không tạo deadline khi tắt giới hạn, ghép khác đồng hồ riêng, không ghi Elo và đổi game/Caro |
+| Full client | 58/59 PASS; một lỗi có trước thay đổi tại `game-hub.test.tsx`, assertion cũ không chấp nhận trường `clock` mà UI đã gửi |
+| Full server trước khi thêm năm ca mặc định/đổi game cuối | 163/165 PASS; hai lỗi có trước thay đổi trong `xiangqi-room-config.unit.test.ts`: cố định tên bot cũ và yêu cầu đổi phòng Chess sang Ranked hiện bị cấm |
+| Lint và production build | PASS: ESLint, TypeScript server/client, Vite |
+| Playwright đồng hồ | PASS: 6/6 ca, gồm hai sảnh/tạo và lưu phòng; AI 20+0 và 2+1 của cả hai game nhận nước trả lời, reload giữ đồng hồ và đầu hàng không có delta Elo |
+| Responsive | Sảnh hai game ở 1440px/375px, sáng/tối; tùy chỉnh, dialog phòng và phòng AI 375px không tràn ngang, không lỗi JavaScript |
+
+Test server dùng SQLite riêng; E2E dùng `LOCAL_TEST_DATABASE=1`, hai cổng local 3011/5181 và Chrome đã cài qua `PLAYWRIGHT_CHANNEL=chrome`. Chưa chạy lại toàn bộ E2E của mọi game. Ba assertion lỗi cũ giữ nguyên; không sửa hay skip để làm suite đạt. Ván Chess được tạo mới dùng timeout xử thua; snapshot/caller engine cũ không có policy này giữ hành vi chuyển lượt cũ. E2E bắt cả lỗi JavaScript và console; chỉ loại request 404 `/favicon.ico` có sẵn vì ứng dụng chưa khai báo favicon.
+
+Regression: `apps/client/tests/casual-clock-presets.test.tsx`, `apps/server/src/tests/unit/board-clock-presets.unit.test.ts`, `apps/server/src/tests/board-clocks.test.ts`, `e2e/casual-clocks.spec.ts`. Ảnh local: `artifacts/{chess,xiangqi}-casual-clocks-{1440,375}-{dark,light}.png`.
+
 ## Kiểm chứng Xiangqi ngày 12/12/2026
 
 Chi tiết luật, engine, privacy, vận hành và thay đổi so với kế hoạch vendoring: [XIANGQI.md](XIANGQI.md). Quy trình hiệu chỉnh có thể đối chiếu lại: [XIANGQI_CALIBRATION.md](XIANGQI_CALIBRATION.md). Bộ cài và CI dùng Windows x64; Linux/macOS cần binary tự build và đường dẫn cấu hình, chưa kiểm chứng trong lần này.
