@@ -63,6 +63,7 @@ export async function createSnapshotAdapter(context: {
         room.status = 'WAITING'
         room.caroState = null
         room.chessState = null
+        room.xiangqiState = null
         room.pictionaryState = null
         room.matchId = undefined
       }

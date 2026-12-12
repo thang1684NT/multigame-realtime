@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 680" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="1440" y2="680" gradientUnits="userSpaceOnUse"><stop stop-color="#242622"/><stop offset=".55" stop-color="#6e7667"/><stop offset="1" stop-color="#d7c8a6"/></linearGradient>
+    <linearGradient id="shade"><stop stop-color="#171b18"/><stop offset=".5" stop-color="#171b18" stop-opacity=".85"/><stop offset="1" stop-color="#171b18" stop-opacity="0"/></linearGradient>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#745239"/><stop offset="1" stop-color="#2b211d"/></linearGradient>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#e4cf9d"/><stop offset="1" stop-color="#b99560"/></linearGradient>
+    <radialGradient id="ivory" cx=".35" cy=".25" r=".8"><stop stop-color="#fff3d3"/><stop offset=".75" stop-color="#dfc38d"/><stop offset="1" stop-color="#ae834b"/></radialGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".6" numOctaves="3" seed="8"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".07"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+    <g id="pine"><path d="M0 140L8 0L16 140" fill="#343c31"/><path d="M8 12L-32 48H-10L-47 78H-17L-60 111H70L30 78H54L22 48H44Z" fill="#384236"/></g>
+    <g id="disc"><ellipse cy="9" rx="42" ry="23" fill="#775431"/><ellipse rx="42" ry="23" fill="url(#ivory)" stroke="#c09a60" stroke-width="2"/><ellipse rx="34" ry="18" stroke="#9c7544"/><path d="M-25 -8Q0 -19 24 -8" stroke="#fff1d0" stroke-opacity=".65"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1440V680H0z"/>
+  <circle cx="1125" cy="136" r="71" fill="#eee0bb" opacity=".46"/>
+  <path d="M360 376L520 178L590 268L703 117L779 225L897 87L970 222L1079 156L1170 280L1293 130L1440 316V580H360Z" fill="#848c79" opacity=".66"/>
+  <path d="M397 412L597 307L682 342L826 216L928 330L1036 269L1177 368L1293 262L1440 384V601H397Z" fill="#596658" opacity=".7"/>
+  <path d="M570 448Q788 334 965 386T1440 354V536H570Z" fill="#d4d2b2" opacity=".24"/>
+  <path d="M719 480L872 389L971 417L1107 347L1254 422L1440 319V680H719Z" fill="#3b4a3d"/>
+  <g opacity=".7"><use href="#pine" x="1362" y="292"/><use href="#pine" x="1290" y="337" transform="translate(258 65) scale(.8)"/></g>
+  <g stroke="#ac956b" stroke-width="3" opacity=".55"><path d="M1230 324V230H1355V324M1253 234V318M1329 234V318"/><path d="M1203 236Q1288 214 1292 179Q1301 214 1383 236Z" fill="#3c4035"/><path d="M1219 253H1369M1268 319V271H1315V319"/></g>
+  <g fill="#242d27"><path d="M1128 332L1141 312L1149 334L1144 356L1157 397H1117L1129 357Z"/><circle cx="1140" cy="304" r="8"/><path d="M1128 309Q1138 293 1155 303L1140 299Z"/><path d="M1138 333L1100 373L1097 370L1129 328Z"/></g>
+  <path d="M0 550Q560 461 1440 480V680H0Z" fill="#29261f"/>
+  <path d="M599 475L1146 366L1440 508V625L880 680L588 553Z" fill="#211e19"/>
+  <path d="M585 464L1149 358L1467 500L874 638L585 529Z" fill="url(#wood)" stroke="#987144" stroke-width="3"/>
+  <path d="M633 466L1146 375L1395 492L881 604Z" fill="url(#paper)" stroke="#b99057" stroke-width="5"/>
+  <g stroke="#765c39" stroke-width="1.6" opacity=".85">
+    <path d="M671 467L1139 390L1355 491L887 588ZM695 480L1163 402M719 493L1187 414M743 506L1211 426M767 519L1235 438M791 532L1259 450M815 545L1283 462M839 558L1307 474M863 571L1331 486"/>
+    <path d="M723 458L939 579M775 450L991 567M827 441L1043 555M879 432L1095 542M931 424L1147 530M983 415L1199 518M1035 407L1251 506M1087 398L1303 494"/>
+  </g>
+  <path d="M770 514L1239 435L1255 443L786 523Z" fill="#dbc08b"/>
+  <g font-family="KaiTi, STKaiti, SimSun, serif" font-size="29" font-weight="700" text-anchor="middle">
+    <g transform="translate(1055 410)"><use href="#disc"/><text y="9" fill="#812d27">將</text></g>
+    <g transform="translate(1218 472)"><use href="#disc"/><text y="9" fill="#263e33">車</text></g>
+    <g transform="translate(928 510)"><use href="#disc"/><text y="9" fill="#263e33">馬</text></g>
+    <g transform="translate(1125 537)"><use href="#disc"/><text y="9" fill="#812d27">炮</text></g>
+    <g transform="translate(844 566)"><use href="#disc"/><text y="9" fill="#812d27">帥</text></g>
+  </g>
+  <path d="M1279 615Q1303 579 1440 561V680H1207Z" fill="#6f2c28"/><path d="M1298 644Q1361 584 1440 604M1316 673Q1388 620 1440 637" stroke="#9b4d3b" stroke-width="2"/>
+  <g stroke="#bca16b" stroke-width="2" opacity=".45"><path d="M1389 0V165M1369 53H1409M1369 93H1409M1373 53V93M1404 53V93"/><path d="M1355 166Q1389 140 1423 166V205Q1389 230 1355 205Z" fill="#81392e"/><path d="M1372 166V208M1406 166V208M1389 220V245"/></g>
+  <path fill="url(#shade)" d="M0 0H1050V680H0Z"/>
+  <g stroke="#a38b5b" opacity=".35"><path d="M28 130V28H130M1310 28H1412V130M28 550V652H130M1310 652H1412V550"/><path d="M40 96V40H96M1344 40H1400V96M40 584V640H96M1344 640H1400V584"/></g>
+  <path fill="transparent" filter="url(#grain)" d="M0 0H1440V680H0Z"/>
+</svg>

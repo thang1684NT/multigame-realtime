@@ -20,6 +20,7 @@ export function RoomSidebar({
       (move) => `${move.mark} · Hàng ${move.row + 1}, cột ${move.col + 1}`
     ) ??
     room.chessState?.moves.map(move => move === '--' ? 'Hết giờ · Bỏ lượt' : move) ??
+    room.xiangqiState?.moves.map(move => `${move.from} → ${move.to}`) ??
     []
   return (
     <div className="desktop-chat surface room-conversation">

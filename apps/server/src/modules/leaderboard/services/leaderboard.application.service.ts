@@ -13,6 +13,16 @@ export function createLeaderboardService(
   return {
     getLeaderboards: (async (req) => {
       const game = z.enum(Game).parse(req.query.game ?? 'CARO')
+      if (game === 'XIANGQI') {
+        const input = z.strictObject({ game: z.literal('XIANGQI'), variant: z.enum(['OPEN', 'HIDDEN']).default('OPEN') }).parse(req.query)
+        const rows = await repository.xiangqiRating_findMany({
+          where: { variant: input.variant, placementPlayed: { gte: 10 }, accountId: { not: null }, account: { isGuest: false } },
+          select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true,
+            account: { select: { id: true, displayName: true, username: true, avatarUrl: true } } },
+          orderBy: [{ rating: 'desc' }, { id: 'asc' }], take: 50
+        })
+        return rows.map(({ account, ...row }) => ({ ...row, player: account, isBot: false }))
+      }
       if (game === 'CHESS' && req.query.pool !== undefined) {
         const input = z.strictObject({
           game: z.literal('CHESS'), pool: z.enum(['BLITZ', 'RAPID', 'LONG']),

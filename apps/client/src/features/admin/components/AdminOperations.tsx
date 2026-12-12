@@ -39,7 +39,7 @@ type Report = {
   createdAt: string
 }
 const gameLabel = (g: string) =>
-  ({ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ' })[g] ?? g
+  ({ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', XIANGQI: 'Cờ tướng' })[g] ?? g
 function useFilters() {
   const [params, setParams] = useSearchParams()
   return {
@@ -61,7 +61,7 @@ function GameFilter({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <select aria-label="Trò chơi" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Tất cả trò chơi</option>
-      {['CHESS', 'CARO', 'PICTIONARY'].map((g) => (
+      {['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI'].map((g) => (
         <option key={g} value={g}>
           {gameLabel(g)}
         </option>

@@ -8,6 +8,7 @@ import { useRoomActions } from '../../room/hooks/useRoomActions'
 import { useInventory } from '../../cosmetics/hooks/useCosmetics'
 import { resolveSkinEffects } from '../../cosmetics/runtime/registry'
 import { RankBadge } from '../../chess-ranks/RankBadge'
+import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
 import { useNavigate } from 'react-router-dom'
 import { queryClient } from '../../../lib/query-client'
 
@@ -18,8 +19,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
     action = useRoomActions()
   const caro = room.caroState,
     chess = room.chessState,
+    xiangqi = room.xiangqiState,
     pict = room.pictionaryState
-  const completed = Boolean(caro?.winner || chess?.winner || pict?.status === 'FINISHED')
+  const completed = Boolean(caro?.winner || chess?.winner || xiangqi?.winner || pict?.status === 'FINISHED')
   const inventory = useInventory(), sakura = Boolean(chess && resolveSkinEffects(inventory.data?.equipped).finisher === 'sakura-moonfall')
   const [finisherPlaying, setFinisherPlaying] = useState(false)
   const previousWinner = useRef(chess?.winner)
@@ -40,16 +42,16 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   }, [completed, room.ratingResults])
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
-    const state = caro ?? chess
+    const state = caro ?? chess ?? xiangqi
     if (completed && !previousCompleted.current && state?.winner && state.winner !== 'DRAW' &&
         room.players.some(player => player.socketId === socketId) &&
         (state.players as Record<string, { socketId: string }>)[state.winner].socketId !== socketId)
       playGameSound('lost')
     previousCompleted.current = completed
-  }, [completed, caro, chess, room.players, socketId])
+  }, [completed, caro, chess, xiangqi, room.players, socketId])
   if (!completed || finisherPlaying) return null
   const self = room.players.find((player) => player.socketId === socketId)
-  const state = caro ?? chess,
+  const state = caro ?? chess ?? xiangqi,
     winner =
       state?.winner && state.winner !== 'DRAW'
         ? (state.players as Record<string, { socketId: string; nickname: string }>)[state.winner]
@@ -71,7 +73,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       : self
         ? 'Bạn đã thua ván này'
         : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
-  const reason = room.finishReason ?? chess?.reason
+  const reason = room.finishReason ?? chess?.reason ?? xiangqi?.reason
   const subtitle =
     reason === 'TURN_TIMEOUT'
       ? won
@@ -122,7 +124,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         {expanded && <p>{subtitle}</p>}
       </div>
       {ratingResult && <div className="ranked-rating-result">
-        <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />
+        {room.game === 'XIANGQI' ? <XiangqiRankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} /> : <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />}
         <strong>{ratingResult.before} → {ratingResult.after} Elo ({ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before})</strong>
       </div>}
       <div className="rematch-readiness">
@@ -136,7 +138,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
       <div className="result-actions">
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
           await action.leave()
-          navigate('/games/chess?mode=RANKED')
+          navigate(`/games/${room.game.toLowerCase()}?mode=RANKED${room.game === 'XIANGQI' ? `&variant=${room.settings?.xiangqiVariant ?? 'OPEN'}` : ''}`)
         })}>Tìm trận xếp hạng mới</Button> : self && (
           <Button
             variant={self.ready ? 'secondary' : 'primary'}

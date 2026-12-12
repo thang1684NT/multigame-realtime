@@ -1,10 +1,11 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type { ActiveRoom } from '../../rooms/services/room.service.js'
 import { botKey, humanKey, recordChessRatings } from './chess-rating.service.js'
+import { recordXiangqiRatings, restoreXiangqiRatings } from './xiangqi-rating.service.js'
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue
 export function outcome(room: ActiveRoom) {
-  const state = room.caroState ?? room.chessState
+  const state = room.caroState ?? room.chessState ?? room.xiangqiState
   if (state?.winner) {
     const winner =
       state.winner === 'DRAW'
@@ -14,7 +15,7 @@ export function outcome(room: ActiveRoom) {
       winners: winner ? [winner.socketId] : [],
       draw: !winner,
       reason:
-        room.finishReason ?? room.chessState?.reason ?? (winner ? 'FIVE_IN_ROW' : 'BOARD_FULL')
+        room.finishReason ?? room.chessState?.reason ?? room.xiangqiState?.reason ?? (winner ? 'FIVE_IN_ROW' : 'BOARD_FULL')
     }
   }
   if (room.pictionaryState?.status === 'FINISHED') {
@@ -49,6 +50,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       game: room.game,
       mode: room.settings?.mode ?? 'CASUAL',
       chessPool: room.settings?.chessPool,
+      xiangqiVariant: room.game === 'XIANGQI' ? room.settings?.xiangqiVariant ?? 'OPEN' : undefined,
       participants: json(participants),
       config: json({ ...room.settings, visibility: room.visibility })
     }
@@ -72,11 +74,12 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         endedAt: new Date(),
         result: json(result),
         participants: json(participants),
-        finalState: json(room.caroState ?? room.chessState ?? room.pictionaryState),
+        finalState: json(room.caroState ?? room.chessState ?? room.xiangqiState ?? room.pictionaryState),
         actions: json(room.actions ?? [])
       }
     })
     if (!changed.count) {
+      if (room.game === 'XIANGQI') return restoreXiangqiRatings(tx, room)
       if (room.game !== 'CHESS' || !room.settings?.chessPool) return
       // Snapshot persistence may have committed the result on a cloned room first.
       const changes = await tx.chessRatingChange.findMany({ where: { matchId } })
@@ -92,7 +95,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
           after: change.after, placementPlayed: row.placementPlayed }] : []
       })
     }
-    const chessResults = await recordChessRatings(tx, room, result)
+    const chessResults = room.game === 'XIANGQI' ? await recordXiangqiRatings(tx, room, result) : await recordChessRatings(tx, room, result)
     const humans = room.players.filter((player) => player.accountId && !player.isBot)
     const before = await Promise.all(
       humans.map((player) =>
@@ -104,7 +107,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       )
     )
     const ranked =
-      !room.settings?.chessPool && room.settings?.mode === 'RANKED' &&
+      room.game !== 'XIANGQI' && !room.settings?.chessPool && room.settings?.mode === 'RANKED' &&
       room.players.every((player) => player.registered && !player.isBot) &&
       new Set(humans.map((player) => player.accountId)).size === humans.length
     const season = await tx.season.findFirst({

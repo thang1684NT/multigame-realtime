@@ -11,6 +11,7 @@ enum Game {
   CARO
   PICTIONARY
   CHESS
+  XIANGQI
 }
 
 enum Visibility {
@@ -92,6 +93,7 @@ model Account {
   equippedSkins EquippedSkin[]
   walletEntries WalletTransaction[]
   chessRatings ChessRating[]
+  xiangqiRatings XiangqiRating[]
 
   @@index([createdAt, id])
   @@index([isGuest, createdAt])
@@ -123,6 +125,7 @@ model MatchRecord {
   game         Game
   mode         String   @default("CASUAL")
   chessPool    String?
+  xiangqiVariant String?
   status       String   @default("IN_GAME")
   participants Json
   config       Json
@@ -135,6 +138,7 @@ model MatchRecord {
   @@index([game, endedAt])
   @@index([endedAt, id])
   @@index([chessPool, endedAt])
+  @@index([xiangqiVariant, endedAt])
 }
 
 model BotProfile {
@@ -143,6 +147,42 @@ model BotProfile {
   engineElo Int
   enabled   Boolean @default(true)
   ratings   ChessRating[]
+  xiangqiRatings XiangqiRating[]
+}
+
+model XiangqiRating {
+  id              String @id @default(uuid())
+  ownerKey        String
+  accountId       String?
+  account         Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  botId           String?
+  bot             BotProfile? @relation(fields: [botId], references: [id], onDelete: Cascade)
+  variant         String
+  rating          Int @default(800)
+  peakRating      Int @default(800)
+  placementPlayed Int @default(0)
+  played          Int @default(0)
+  wins            Int @default(0)
+  losses          Int @default(0)
+  draws           Int @default(0)
+  updatedAt       DateTime @updatedAt
+  @@unique([ownerKey, variant])
+  @@index([variant, rating])
+  @@index([accountId])
+}
+
+model XiangqiRatingChange {
+  id        String @id @default(uuid())
+  matchId   String
+  ownerKey  String
+  variant   String
+  before    Int
+  after     Int
+  k         Int
+  expected  Float
+  createdAt DateTime @default(now())
+  @@unique([matchId, ownerKey])
+  @@index([ownerKey, variant])
 }
 
 model ChessRating {

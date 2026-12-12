@@ -18,6 +18,8 @@ import { authService } from '../../auth/services/auth.service'
 import { readImageFile } from '../../../utils/media'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { ChessRankGuide, ChessRankProgress } from '../../chess-ranks/ChessRankPanel'
+import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
+import { XiangqiRankGuide, XiangqiRankProgress } from '../../xiangqi/XiangqiRank'
 type Me = Player & { achievements?: Array<{ key: string }> }
 const achievementLabels: Record<string, string> = {
   FIRST_MATCH: 'Trận đầu tiên',
@@ -81,7 +83,7 @@ export default function ProfilePage() {
           <p className="muted">@{account.username}</p>
           <div className="profile-game-stats">
             {Object.entries(GAME_META).map(([game, meta]) => {
-              if (game === 'CHESS') return null
+              if (game === 'CHESS' || game === 'XIANGQI') return null
               const stats = account.ratings?.find((row) => row.game === game)
               return (
                 <div className="stat-line" key={game}>
@@ -102,6 +104,12 @@ export default function ProfilePage() {
             </div>)}
           </div>
           <ChessRankGuide />
+          <div className="chess-profile-ratings"><h3>Xếp hạng cờ tướng</h3>
+            {Object.entries(XIANGQI_VARIANTS).map(([variant, info]) => <div key={variant}><h4>{info.label}</h4>
+              <XiangqiRankProgress rating={account.xiangqiRatings?.find(row => row.variant === variant)} />
+            </div>)}
+          </div>
+          <XiangqiRankGuide />
           <h3>
             <Trophy size={16} />
             Thành tích

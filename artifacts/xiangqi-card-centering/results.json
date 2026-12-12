@@ -1,0 +1,629 @@
+{
+  "result": "PASS",
+  "combinations": 10,
+  "alignment": "Card center matches board center vertically",
+  "gap": 16,
+  "errors": [],
+  "results": [
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 166,
+        "width": 478.796875,
+        "height": 537.875,
+        "right": 770.390625,
+        "bottom": 703.875,
+        "centerY": 434.9375
+      },
+      "self": {
+        "x": 99.59375,
+        "y": 287.3125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 275.59375,
+        "bottom": 582.546875,
+        "centerY": 434.9296875
+      },
+      "opponent": {
+        "x": 786.390625,
+        "y": 277.5625,
+        "width": 176,
+        "height": 314.734375,
+        "right": 962.390625,
+        "bottom": 592.296875,
+        "centerY": 434.9296875
+      },
+      "selfCaptures": {
+        "x": 99.59375,
+        "y": 600.296875,
+        "width": 176,
+        "height": 75.84375,
+        "right": 275.59375,
+        "bottom": 676.140625,
+        "centerY": 638.21875
+      },
+      "opponentCaptures": {
+        "x": 786.390625,
+        "y": 600.296875,
+        "width": 176,
+        "height": 75.84375,
+        "right": 962.390625,
+        "bottom": 676.140625,
+        "centerY": 638.21875
+      },
+      "playArea": {
+        "x": 20,
+        "y": 100,
+        "width": 1022,
+        "height": 668.875,
+        "right": 1042,
+        "bottom": 768.875,
+        "centerY": 434.4375
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "height": 597.875,
+        "right": 797.390625,
+        "bottom": 727.875,
+        "centerY": 428.9375
+      },
+      "self": {
+        "x": 72.59375,
+        "y": 281.3125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 248.59375,
+        "bottom": 576.546875,
+        "centerY": 428.9296875
+      },
+      "opponent": {
+        "x": 813.390625,
+        "y": 271.5625,
+        "width": 176,
+        "height": 314.734375,
+        "right": 989.390625,
+        "bottom": 586.296875,
+        "centerY": 428.9296875
+      },
+      "selfCaptures": {
+        "x": 72.59375,
+        "y": 594.296875,
+        "width": 176,
+        "height": 75.84375,
+        "right": 248.59375,
+        "bottom": 670.140625,
+        "centerY": 632.21875
+      },
+      "opponentCaptures": {
+        "x": 813.390625,
+        "y": 594.296875,
+        "width": 176,
+        "height": 75.84375,
+        "right": 989.390625,
+        "bottom": 670.140625,
+        "centerY": 632.21875
+      },
+      "playArea": {
+        "x": 16,
+        "y": 64,
+        "width": 1030,
+        "height": 728.875,
+        "right": 1046,
+        "bottom": 792.875,
+        "centerY": 428.4375
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "expanded": false,
+      "board": {
+        "x": 473,
+        "y": 209.328125,
+        "width": 670,
+        "height": 750.328125,
+        "right": 1143,
+        "bottom": 959.65625,
+        "centerY": 584.4921875
+      },
+      "self": {
+        "x": 257,
+        "y": 436.875,
+        "width": 200,
+        "height": 295.234375,
+        "right": 457,
+        "bottom": 732.109375,
+        "centerY": 584.4921875
+      },
+      "opponent": {
+        "x": 1159,
+        "y": 436.875,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1359,
+        "bottom": 732.109375,
+        "centerY": 584.4921875
+      },
+      "selfCaptures": {
+        "x": 257,
+        "y": 740.109375,
+        "width": 200,
+        "height": 75.84375,
+        "right": 457,
+        "bottom": 815.953125,
+        "centerY": 778.03125
+      },
+      "opponentCaptures": {
+        "x": 1159,
+        "y": 740.109375,
+        "width": 200,
+        "height": 75.84375,
+        "right": 1359,
+        "bottom": 815.953125,
+        "centerY": 778.03125
+      },
+      "playArea": {
+        "x": 240,
+        "y": 100,
+        "width": 1136,
+        "height": 968,
+        "right": 1376,
+        "bottom": 1068,
+        "centerY": 584
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "height": 909.875,
+        "right": 1214.796875,
+        "bottom": 1039.875,
+        "centerY": 584.9375
+      },
+      "self": {
+        "x": 185.203125,
+        "y": 437.3125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 385.203125,
+        "bottom": 732.546875,
+        "centerY": 584.9296875
+      },
+      "opponent": {
+        "x": 1230.796875,
+        "y": 437.3125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1430.796875,
+        "bottom": 732.546875,
+        "centerY": 584.9296875
+      },
+      "selfCaptures": {
+        "x": 185.203125,
+        "y": 740.546875,
+        "width": 200,
+        "height": 75.84375,
+        "right": 385.203125,
+        "bottom": 816.390625,
+        "centerY": 778.46875
+      },
+      "opponentCaptures": {
+        "x": 1230.796875,
+        "y": 740.546875,
+        "width": 200,
+        "height": 75.84375,
+        "right": 1430.796875,
+        "bottom": 816.390625,
+        "centerY": 778.46875
+      },
+      "playArea": {
+        "x": 16,
+        "y": 64,
+        "width": 1584,
+        "height": 1040.875,
+        "right": 1600,
+        "bottom": 1104.875,
+        "centerY": 584.4375
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "expanded": false,
+      "board": {
+        "x": 229,
+        "y": 237.765625,
+        "width": 338,
+        "height": 381.4375,
+        "right": 567,
+        "bottom": 619.203125,
+        "centerY": 428.484375
+      },
+      "self": {
+        "x": 37,
+        "y": 280.875,
+        "width": 176,
+        "height": 295.234375,
+        "right": 213,
+        "bottom": 576.109375,
+        "centerY": 428.4921875
+      },
+      "opponent": {
+        "x": 583,
+        "y": 271.125,
+        "width": 176,
+        "height": 314.734375,
+        "right": 759,
+        "bottom": 585.859375,
+        "centerY": 428.4921875
+      },
+      "selfCaptures": {
+        "x": 37,
+        "y": 593.859375,
+        "width": 176,
+        "height": 75.84375,
+        "right": 213,
+        "bottom": 669.703125,
+        "centerY": 631.78125
+      },
+      "opponentCaptures": {
+        "x": 583,
+        "y": 593.859375,
+        "width": 176,
+        "height": 75.84375,
+        "right": 759,
+        "bottom": 669.703125,
+        "centerY": 631.78125
+      },
+      "playArea": {
+        "x": 20,
+        "y": 100,
+        "width": 756,
+        "height": 656,
+        "right": 776,
+        "bottom": 756,
+        "centerY": 428
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "expanded": true,
+      "board": {
+        "x": 225,
+        "y": 205.328125,
+        "width": 346,
+        "height": 390.328125,
+        "right": 571,
+        "bottom": 595.65625,
+        "centerY": 400.4921875
+      },
+      "self": {
+        "x": 33,
+        "y": 252.875,
+        "width": 176,
+        "height": 295.234375,
+        "right": 209,
+        "bottom": 548.109375,
+        "centerY": 400.4921875
+      },
+      "opponent": {
+        "x": 587,
+        "y": 243.125,
+        "width": 176,
+        "height": 314.734375,
+        "right": 763,
+        "bottom": 557.859375,
+        "centerY": 400.4921875
+      },
+      "selfCaptures": {
+        "x": 33,
+        "y": 565.859375,
+        "width": 176,
+        "height": 75.84375,
+        "right": 209,
+        "bottom": 641.703125,
+        "centerY": 603.78125
+      },
+      "opponentCaptures": {
+        "x": 587,
+        "y": 565.859375,
+        "width": 176,
+        "height": 75.84375,
+        "right": 763,
+        "bottom": 641.703125,
+        "centerY": 603.78125
+      },
+      "playArea": {
+        "x": 16,
+        "y": 64,
+        "width": 764,
+        "height": 672,
+        "right": 780,
+        "bottom": 736,
+        "centerY": 400
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "expanded": false,
+      "board": {
+        "x": 252,
+        "y": 320.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 828,
+        "bottom": 966.359375,
+        "centerY": 643.421875
+      },
+      "self": {
+        "x": 252,
+        "y": 974.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 828,
+        "bottom": 1070.046875,
+        "centerY": 1022.203125
+      },
+      "opponent": {
+        "x": 252,
+        "y": 166,
+        "width": 576,
+        "height": 95.6875,
+        "right": 828,
+        "bottom": 261.6875,
+        "centerY": 213.84375
+      },
+      "selfCaptures": {
+        "x": 252,
+        "y": 1078.046875,
+        "width": 576,
+        "height": 42.796875,
+        "right": 828,
+        "bottom": 1120.84375,
+        "centerY": 1099.4453125
+      },
+      "opponentCaptures": {
+        "x": 252,
+        "y": 269.6875,
+        "width": 576,
+        "height": 42.796875,
+        "right": 828,
+        "bottom": 312.484375,
+        "centerY": 291.0859375
+      },
+      "playArea": {
+        "x": 20,
+        "y": 100,
+        "width": 1040,
+        "height": 1085.84375,
+        "right": 1060,
+        "bottom": 1185.84375,
+        "centerY": 642.921875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "expanded": true,
+      "board": {
+        "x": 252,
+        "y": 284.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 828,
+        "bottom": 930.359375,
+        "centerY": 607.421875
+      },
+      "self": {
+        "x": 252,
+        "y": 938.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 828,
+        "bottom": 1034.046875,
+        "centerY": 986.203125
+      },
+      "opponent": {
+        "x": 252,
+        "y": 130,
+        "width": 576,
+        "height": 95.6875,
+        "right": 828,
+        "bottom": 225.6875,
+        "centerY": 177.84375
+      },
+      "selfCaptures": {
+        "x": 252,
+        "y": 1042.046875,
+        "width": 576,
+        "height": 42.796875,
+        "right": 828,
+        "bottom": 1084.84375,
+        "centerY": 1063.4453125
+      },
+      "opponentCaptures": {
+        "x": 252,
+        "y": 233.6875,
+        "width": 576,
+        "height": 42.796875,
+        "right": 828,
+        "bottom": 276.484375,
+        "centerY": 255.0859375
+      },
+      "playArea": {
+        "x": 12,
+        "y": 64,
+        "width": 1056,
+        "height": 1085.84375,
+        "right": 1068,
+        "bottom": 1149.84375,
+        "centerY": 606.921875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "height": 384.21875,
+        "right": 356,
+        "bottom": 680.09375,
+        "centerY": 487.984375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 761.96875,
+        "centerY": 725.03125
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 237.875,
+        "centerY": 200.9375
+      },
+      "selfCaptures": {
+        "x": 19,
+        "y": 769.96875,
+        "width": 337,
+        "height": 42,
+        "right": 356,
+        "bottom": 811.96875,
+        "centerY": 790.96875
+      },
+      "opponentCaptures": {
+        "x": 19,
+        "y": 245.875,
+        "width": 337,
+        "height": 42,
+        "right": 356,
+        "bottom": 287.875,
+        "centerY": 266.875
+      },
+      "playArea": {
+        "x": 10,
+        "y": 106,
+        "width": 355,
+        "height": 762.96875,
+        "right": 365,
+        "bottom": 868.96875,
+        "centerY": 487.484375
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "height": 388.65625,
+        "right": 358,
+        "bottom": 646.53125,
+        "centerY": 452.203125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 728.40625,
+        "centerY": 691.46875
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 199.875,
+        "centerY": 162.9375
+      },
+      "selfCaptures": {
+        "x": 17,
+        "y": 736.40625,
+        "width": 341,
+        "height": 42,
+        "right": 358,
+        "bottom": 778.40625,
+        "centerY": 757.40625
+      },
+      "opponentCaptures": {
+        "x": 17,
+        "y": 207.875,
+        "width": 341,
+        "height": 42,
+        "right": 358,
+        "bottom": 249.875,
+        "centerY": 228.875
+      },
+      "playArea": {
+        "x": 8,
+        "y": 68,
+        "width": 359,
+        "height": 767.40625,
+        "right": 367,
+        "bottom": 835.40625,
+        "centerY": 451.703125
+      },
+      "overflow": 0
+    }
+  ]
+}

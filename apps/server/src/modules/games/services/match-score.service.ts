@@ -2,7 +2,7 @@ import type { ActiveRoom } from '../../rooms/services/room.service.js'
 
 export function updateMatchScore(room: ActiveRoom) {
   if (room.game === 'PICTIONARY') return
-  const state = room.caroState ?? room.chessState
+  const state = room.caroState ?? room.chessState ?? room.xiangqiState
   if (!state) return
   const players = Object.values(state.players)
   if (!room.matchScore || room.matchScore.game !== room.game ||

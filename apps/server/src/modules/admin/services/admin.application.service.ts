@@ -173,7 +173,7 @@ export function createAdminService(context: ApplicationContext, repository: Admi
         return { error: 'Chỉ admin được thay đổi game.' }
       }
       const games = z
-        .strictObject({ games: z.array(z.enum(Game)).min(1).max(3) })
+        .strictObject({ games: z.array(z.enum(Game)).min(1).max(Object.values(Game).length) })
         .parse(req.body).games
       await writeConfig(ctx.account.id, 'enabledGames', games, 'GAME_CATALOG_UPDATE')
       return { ok: true }

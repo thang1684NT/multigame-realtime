@@ -1,0 +1,1527 @@
+{
+  "result": "PASS",
+  "combinations": 40,
+  "layouts": [
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 153,
+        "width": 478.796875,
+        "height": 537.875,
+        "right": 770.390625,
+        "bottom": 690.875
+      },
+      "self": {
+        "x": 107.59375,
+        "y": 232.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 283.59375,
+        "bottom": 527.625
+      },
+      "opponent": {
+        "x": 778.390625,
+        "y": 232.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 954.390625,
+        "bottom": 527.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "height": 597.875,
+        "right": 797.390625,
+        "bottom": 727.875
+      },
+      "self": {
+        "x": 80.59375,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 256.59375,
+        "bottom": 534.625
+      },
+      "opponent": {
+        "x": 805.390625,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 981.390625,
+        "bottom": 534.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 166,
+        "width": 478.796875,
+        "height": 537.875,
+        "right": 770.390625,
+        "bottom": 703.875
+      },
+      "self": {
+        "x": 107.59375,
+        "y": 245.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 283.59375,
+        "bottom": 540.625
+      },
+      "opponent": {
+        "x": 778.390625,
+        "y": 245.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 954.390625,
+        "bottom": 540.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "height": 597.875,
+        "right": 797.390625,
+        "bottom": 727.875
+      },
+      "self": {
+        "x": 80.59375,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 256.59375,
+        "bottom": 534.625
+      },
+      "opponent": {
+        "x": 805.390625,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 981.390625,
+        "bottom": 534.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 232.203125,
+        "y": 166,
+        "width": 597.59375,
+        "height": 669.875,
+        "right": 829.796875,
+        "bottom": 835.875
+      },
+      "self": {
+        "x": 48.203125,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 224.203125,
+        "bottom": 606.625
+      },
+      "opponent": {
+        "x": 837.796875,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1013.796875,
+        "bottom": 606.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 217,
+        "y": 130,
+        "width": 628,
+        "height": 703.65625,
+        "right": 845,
+        "bottom": 833.65625
+      },
+      "self": {
+        "x": 33,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 209,
+        "bottom": 587.515625
+      },
+      "opponent": {
+        "x": 853,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1029,
+        "bottom": 587.515625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 232.203125,
+        "y": 166,
+        "width": 597.59375,
+        "height": 669.875,
+        "right": 829.796875,
+        "bottom": 835.875
+      },
+      "self": {
+        "x": 48.203125,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 224.203125,
+        "bottom": 606.625
+      },
+      "opponent": {
+        "x": 837.796875,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1013.796875,
+        "bottom": 606.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 217,
+        "y": 130,
+        "width": 628,
+        "height": 703.65625,
+        "right": 845,
+        "bottom": 833.65625
+      },
+      "self": {
+        "x": 33,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 209,
+        "bottom": 587.515625
+      },
+      "opponent": {
+        "x": 853,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1029,
+        "bottom": 587.515625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 472,
+        "y": 208.21875,
+        "width": 672,
+        "height": 752.546875,
+        "right": 1144,
+        "bottom": 960.765625
+      },
+      "self": {
+        "x": 264,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 464,
+        "bottom": 690.1875
+      },
+      "opponent": {
+        "x": 1152,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1352,
+        "bottom": 690.1875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "height": 909.875,
+        "right": 1214.796875,
+        "bottom": 1039.875
+      },
+      "self": {
+        "x": 193.203125,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 393.203125,
+        "bottom": 690.625
+      },
+      "opponent": {
+        "x": 1222.796875,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1422.796875,
+        "bottom": 690.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 472,
+        "y": 208.21875,
+        "width": 672,
+        "height": 752.546875,
+        "right": 1144,
+        "bottom": 960.765625
+      },
+      "self": {
+        "x": 264,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 464,
+        "bottom": 690.1875
+      },
+      "opponent": {
+        "x": 1152,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1352,
+        "bottom": 690.1875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "height": 909.875,
+        "right": 1214.796875,
+        "bottom": 1039.875
+      },
+      "self": {
+        "x": 193.203125,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 393.203125,
+        "bottom": 690.625
+      },
+      "opponent": {
+        "x": 1222.796875,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1422.796875,
+        "bottom": 690.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 96,
+        "y": 318.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 964.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 972.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1068.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 164,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 259.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 96,
+        "y": 284.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 930.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 938.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1034.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 130,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 225.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 96,
+        "y": 318.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 964.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 972.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1068.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 164,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 259.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 96,
+        "y": 284.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 930.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 938.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1034.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 130,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 225.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "height": 384.21875,
+        "right": 356,
+        "bottom": 680.09375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 761.96875
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 237.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "height": 388.65625,
+        "right": 358,
+        "bottom": 646.53125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 728.40625
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 199.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "height": 384.21875,
+        "right": 356,
+        "bottom": 680.09375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 761.96875
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 237.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "OPEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "height": 388.65625,
+        "right": 358,
+        "bottom": 646.53125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 728.40625
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 199.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 153,
+        "width": 478.796875,
+        "height": 537.875,
+        "right": 770.390625,
+        "bottom": 690.875
+      },
+      "self": {
+        "x": 107.59375,
+        "y": 232.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 283.59375,
+        "bottom": 527.625
+      },
+      "opponent": {
+        "x": 778.390625,
+        "y": 232.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 954.390625,
+        "bottom": 527.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "height": 597.875,
+        "right": 797.390625,
+        "bottom": 727.875
+      },
+      "self": {
+        "x": 80.59375,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 256.59375,
+        "bottom": 534.625
+      },
+      "opponent": {
+        "x": 805.390625,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 981.390625,
+        "bottom": 534.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 166,
+        "width": 478.796875,
+        "height": 537.875,
+        "right": 770.390625,
+        "bottom": 703.875
+      },
+      "self": {
+        "x": 107.59375,
+        "y": 245.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 283.59375,
+        "bottom": 540.625
+      },
+      "opponent": {
+        "x": 778.390625,
+        "y": 245.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 954.390625,
+        "bottom": 540.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "height": 597.875,
+        "right": 797.390625,
+        "bottom": 727.875
+      },
+      "self": {
+        "x": 80.59375,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 256.59375,
+        "bottom": 534.625
+      },
+      "opponent": {
+        "x": 805.390625,
+        "y": 239.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 981.390625,
+        "bottom": 534.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 232.203125,
+        "y": 166,
+        "width": 597.59375,
+        "height": 669.875,
+        "right": 829.796875,
+        "bottom": 835.875
+      },
+      "self": {
+        "x": 48.203125,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 224.203125,
+        "bottom": 606.625
+      },
+      "opponent": {
+        "x": 837.796875,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1013.796875,
+        "bottom": 606.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 217,
+        "y": 130,
+        "width": 628,
+        "height": 703.65625,
+        "right": 845,
+        "bottom": 833.65625
+      },
+      "self": {
+        "x": 33,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 209,
+        "bottom": 587.515625
+      },
+      "opponent": {
+        "x": 853,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1029,
+        "bottom": 587.515625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 232.203125,
+        "y": 166,
+        "width": 597.59375,
+        "height": 669.875,
+        "right": 829.796875,
+        "bottom": 835.875
+      },
+      "self": {
+        "x": 48.203125,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 224.203125,
+        "bottom": 606.625
+      },
+      "opponent": {
+        "x": 837.796875,
+        "y": 311.390625,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1013.796875,
+        "bottom": 606.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 217,
+        "y": 130,
+        "width": 628,
+        "height": 703.65625,
+        "right": 845,
+        "bottom": 833.65625
+      },
+      "self": {
+        "x": 33,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 209,
+        "bottom": 587.515625
+      },
+      "opponent": {
+        "x": 853,
+        "y": 292.28125,
+        "width": 176,
+        "height": 295.234375,
+        "right": 1029,
+        "bottom": 587.515625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 472,
+        "y": 208.21875,
+        "width": 672,
+        "height": 752.546875,
+        "right": 1144,
+        "bottom": 960.765625
+      },
+      "self": {
+        "x": 264,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 464,
+        "bottom": 690.1875
+      },
+      "opponent": {
+        "x": 1152,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1352,
+        "bottom": 690.1875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "height": 909.875,
+        "right": 1214.796875,
+        "bottom": 1039.875
+      },
+      "self": {
+        "x": 193.203125,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 393.203125,
+        "bottom": 690.625
+      },
+      "opponent": {
+        "x": 1222.796875,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1422.796875,
+        "bottom": 690.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 472,
+        "y": 208.21875,
+        "width": 672,
+        "height": 752.546875,
+        "right": 1144,
+        "bottom": 960.765625
+      },
+      "self": {
+        "x": 264,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 464,
+        "bottom": 690.1875
+      },
+      "opponent": {
+        "x": 1152,
+        "y": 394.953125,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1352,
+        "bottom": 690.1875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "height": 909.875,
+        "right": 1214.796875,
+        "bottom": 1039.875
+      },
+      "self": {
+        "x": 193.203125,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 393.203125,
+        "bottom": 690.625
+      },
+      "opponent": {
+        "x": 1222.796875,
+        "y": 395.390625,
+        "width": 200,
+        "height": 295.234375,
+        "right": 1422.796875,
+        "bottom": 690.625
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 96,
+        "y": 318.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 964.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 972.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1068.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 164,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 259.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 96,
+        "y": 284.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 930.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 938.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1034.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 130,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 225.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 96,
+        "y": 318.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 964.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 972.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1068.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 164,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 259.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 96,
+        "y": 284.484375,
+        "width": 576,
+        "height": 645.875,
+        "right": 672,
+        "bottom": 930.359375
+      },
+      "self": {
+        "x": 96,
+        "y": 938.359375,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 1034.046875
+      },
+      "opponent": {
+        "x": 96,
+        "y": 130,
+        "width": 576,
+        "height": 95.6875,
+        "right": 672,
+        "bottom": 225.6875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "height": 384.21875,
+        "right": 356,
+        "bottom": 680.09375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 761.96875
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 237.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "height": 388.65625,
+        "right": 358,
+        "bottom": 646.53125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 728.40625
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 199.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "height": 384.21875,
+        "right": 356,
+        "bottom": 680.09375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 761.96875
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "height": 73.875,
+        "right": 356,
+        "bottom": 237.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    },
+    {
+      "variant": "HIDDEN",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "height": 388.65625,
+        "right": 358,
+        "bottom": 646.53125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 728.40625
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "height": 73.875,
+        "right": 358,
+        "bottom": 199.875
+      },
+      "font": "\"Xiangqi Sans\", \"Segoe UI\", system-ui, sans-serif",
+      "uiFontReady": true,
+      "pieceFontReady": true,
+      "overflow": 0
+    }
+  ],
+  "interactions": [
+    {
+      "variant": "OPEN",
+      "hostSide": "r",
+      "rematchSide": "r",
+      "capture": {
+        "animations": 15,
+        "pointerEvents": "none",
+        "pieces": 2,
+        "concealed": 0
+      },
+      "publicCapturePrivacy": "PASS",
+      "spectator": "PASS",
+      "reconnect": "PASS",
+      "resultPopup": "PASS",
+      "reopen": "PASS",
+      "readyCancel": "PASS",
+      "autoRematch": "PASS",
+      "resign": "PASS"
+    },
+    {
+      "variant": "HIDDEN",
+      "hostSide": "r",
+      "rematchSide": "r",
+      "capture": {
+        "animations": 15,
+        "pointerEvents": "none",
+        "pieces": 0,
+        "concealed": 2
+      },
+      "publicCapturePrivacy": "PASS",
+      "spectator": "PASS",
+      "reconnect": "PASS",
+      "resultPopup": "PASS",
+      "reopen": "PASS",
+      "readyCancel": "PASS",
+      "autoRematch": "PASS",
+      "resign": "PASS"
+    }
+  ],
+  "errors": []
+}

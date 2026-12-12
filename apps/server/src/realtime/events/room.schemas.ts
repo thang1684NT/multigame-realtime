@@ -10,6 +10,7 @@ export const settingsSchema = z.strictObject({
   timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(3600)]).optional(),
   increment: z.number().int().min(0).max(60).optional(),
   mode: z.enum(['CASUAL', 'RANKED']).optional(),
-  chessPool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional()
+  chessPool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
+  xiangqiVariant: z.enum(['OPEN', 'HIDDEN']).optional()
 })
 export const codeSchema = z.strictObject({ code: z.string().regex(/^[A-Z2-9]{6}$/) })

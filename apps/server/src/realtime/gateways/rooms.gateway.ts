@@ -45,6 +45,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     if (
       (room.caroState && !room.caroState.winner) ||
       (room.chessState && !room.chessState.winner) ||
+      (room.xiangqiState && !room.xiangqiState.winner) ||
       room.pictionaryState?.status === 'DRAWING' ||
       room.pictionaryState?.status === 'ROUND_END'
     )
@@ -68,7 +69,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     'room:configure',
     z.strictObject({
       ...codeSchema.shape,
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']),
       settings: settingsSchema
     }),
     (input) => {
@@ -136,7 +137,12 @@ export function registerRoomsGateway(context: GatewayContext) {
     (input) => {
       const room = roomFor(input.code, true)
       if (room.game === 'PICTIONARY' || room.settings?.mode === 'RANKED')
-        throw new Error('Bot chỉ hỗ trợ Caro/cờ vua chơi vui.')
+        throw new Error('Bot chỉ hỗ trợ các trò chơi bàn ở chế độ chơi vui.')
+      if (room.game === 'XIANGQI') {
+        if (!context.xiangqiBots.available(room.settings?.xiangqiVariant ?? 'OPEN')) throw new Error('Bot đang tạm ngưng. Vui lòng thử lại sau.')
+        store.addXiangqiBot(room, input.elo ?? { easy: 500, medium: 1500, hard: 2500 }[input.difficulty ?? 'medium'])
+        return
+      }
       if (room.game === 'CHESS') {
         if (!context.stockfish.available) throw new Error('Bot đang tạm ngưng. Vui lòng thử lại sau.')
         const elo = input.elo ?? { easy: 500, medium: 1500, hard: 2500 }[input.difficulty ?? 'medium']

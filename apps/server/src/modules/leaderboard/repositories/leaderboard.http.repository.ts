@@ -1,6 +1,9 @@
 import { type Prisma, type PrismaClient } from '@prisma/client'
 export class LeaderboardHttpRepository {
   constructor(private readonly db: PrismaClient) {}
+  xiangqiRating_findMany<T extends Prisma.XiangqiRatingFindManyArgs>(args: Prisma.SelectSubset<T, Prisma.XiangqiRatingFindManyArgs>) {
+    return this.db.xiangqiRating.findMany(args)
+  }
   chessRating_findMany<T extends Prisma.ChessRatingFindManyArgs>(args: Prisma.SelectSubset<T, Prisma.ChessRatingFindManyArgs>) {
     return this.db.chessRating.findMany(args)
   }

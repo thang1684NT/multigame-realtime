@@ -1,0 +1,226 @@
+{
+  "result": "PASS",
+  "combinations": 12,
+  "themeSwitchAndReload": "PASS",
+  "keyboardNavigation": "PASS",
+  "otherGameArtwork": "PASS",
+  "errors": [],
+  "results": [
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "card": {
+        "width": 643,
+        "height": 327.828125
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "card": {
+        "width": 643,
+        "height": 327.828125
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "card": {
+        "width": 920,
+        "height": 350
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "card": {
+        "width": 920,
+        "height": 350
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "card": {
+        "width": 352,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "card": {
+        "width": 352,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 600,
+        "height": 900
+      },
+      "theme": "dark",
+      "card": {
+        "width": 270,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 600,
+        "height": 900
+      },
+      "theme": "light",
+      "card": {
+        "width": 270,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 430,
+        "height": 932
+      },
+      "theme": "dark",
+      "card": {
+        "width": 193,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 430,
+        "height": 932
+      },
+      "theme": "light",
+      "card": {
+        "width": 193,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "card": {
+        "width": 343,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "card": {
+        "width": 343,
+        "height": 250
+      },
+      "art": {
+        "width": 1280,
+        "height": 800,
+        "position": "100% 50%",
+        "opacity": "1"
+      },
+      "overflow": 0
+    }
+  ]
+}

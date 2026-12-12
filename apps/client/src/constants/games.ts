@@ -12,6 +12,13 @@ export type GameMeta = {
 }
 
 export const GAME_META: Record<GameKey, GameMeta> = {
+  XIANGQI: {
+    name: 'Cờ tướng', people: '2 người', art: 'xiangqi', eyebrow: 'SỞ HÀ · HÁN GIỚI', minimum: 2,
+    slug: 'xiangqi', tagline: 'Một bàn cờ, vạn thế trận.',
+    rules: ['Chọn cờ ngửa hoặc cờ úp trên bàn 9×10 giao điểm.',
+      'Bí nước cũng xử thua. Hòa sau 120 nước không ăn quân.',
+      'Xếp hạng: 20 phút mỗi bên, tối đa 60 giây mỗi lượt.']
+  },
   CHESS: {
     name: 'Cờ vua',
     people: '2 người',

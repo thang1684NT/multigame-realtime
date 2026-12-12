@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/multigame_test
       LOCAL_TEST_DATABASE: "1"
@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate --schema apps/server/prisma/schema.prisma
       - run: npm run bot:setup
+      - run: npm run bot:setup:xiangqi
       - run: npm run lint --if-present
       - run: npm audit --audit-level=high
       - run: npm test

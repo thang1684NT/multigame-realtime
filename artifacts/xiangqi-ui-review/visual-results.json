@@ -1,0 +1,140 @@
+{
+  "checks": [
+    {
+      "viewport": 1366,
+      "theme": "dark",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 1366,
+      "theme": "dark",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 1366,
+      "theme": "dark",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 1366,
+      "theme": "light",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 1366,
+      "theme": "light",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 1366,
+      "theme": "light",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "dark",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "dark",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "dark",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "light",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "light",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 768,
+      "theme": "light",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "dark",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "dark",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "dark",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(24, 22, 20, 0.32), rgba(24, 22, 20, 0.44) 55%, rgba(24, 22, 20, 0.65)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-dark.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "light",
+      "mode": "CASUAL",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "light",
+      "mode": "RANKED",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "viewport": 375,
+      "theme": "light",
+      "mode": "PARTY",
+      "overflow": 0,
+      "background": "linear-gradient(rgba(246, 237, 215, 0.14), rgba(246, 237, 215, 0.24) 55%, rgba(233, 216, 186, 0.46)), url(\"http://127.0.0.1:5179/artwork/xiangqi/courtyard-light.png\")"
+    },
+    {
+      "homepage": true,
+      "background": "url(\"http://127.0.0.1:5179/artwork/ambient.svg\")",
+      "panel": "#fffafc"
+    },
+    {
+      "chess": true,
+      "background": "linear-gradient(rgba(245, 239, 255, 0.2), rgba(245, 239, 255, 0.1) 55%, rgba(245, 239, 255, 0.35)), url(\"http://127.0.0.1:5179/artwork/chess-lobby-light.png\")"
+    }
+  ],
+  "errors": []
+}

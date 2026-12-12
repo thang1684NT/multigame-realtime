@@ -10,9 +10,10 @@ export function registerMatchmakingGateway(context: GatewayContext) {
   handle(
     'matchmaking:join',
     z.strictObject({
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']),
       mode: z.enum(['CASUAL', 'RANKED']),
       pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
+      variant: z.enum(['OPEN', 'HIDDEN']).optional(),
       partyCode: z
         .string()
         .regex(/^[0-9A-F]{8}$/)
@@ -47,6 +48,13 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         throw new Error('Hãy rời phòng hiện tại trước khi tìm trận.')
       if (input.pool && (input.game !== 'CHESS' || input.mode !== 'RANKED'))
         throw new Error('Thể thức chỉ dành cho cờ vua xếp hạng.')
+      if (input.variant && input.game !== 'XIANGQI') throw new Error('Biến thể chỉ dành cho cờ tướng.')
+      if (input.game === 'XIANGQI' && input.mode === 'RANKED') {
+        if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
+        if (members.length !== 1) throw new Error('Cờ tướng xếp hạng chỉ tìm trận đơn.')
+        for (const [key, group] of queued) if (group.members.some(id => members.includes(id))) queued.delete(key)
+        return context.xiangqiMatchmaking.join(session.accountId, socket.id, input.variant ?? 'OPEN')
+      }
       if (input.game === 'CHESS' && input.mode === 'RANKED') {
         if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
         if (members.length !== 1) throw new Error('Cờ vua xếp hạng chỉ tìm trận đơn.')
@@ -61,12 +69,13 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         throw new Error('Ranked cần tài khoản đăng ký.')
       for (const [key, group] of queued)
         if (group.members.some((id) => members.includes(id))) queued.delete(key)
-      queued.set(session.accountId, { ...input, members })
+      queued.set(session.accountId, { ...input, members, ...(input.game === 'XIANGQI' ? { variant: input.variant ?? 'OPEN' } : {}) })
       const groups = [...queued.entries()]
         .filter(
           ([, group]) =>
             group.game === input.game &&
             group.mode === input.mode &&
+            (input.game !== 'XIANGQI' || (group.variant ?? 'OPEN') === (input.variant ?? 'OPEN')) &&
             group.members.every((id) => io.sockets.sockets.has(id))
         )
         .sort((a, b) => b[1].members.length - a[1].members.length)
@@ -87,6 +96,9 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         where: { status: 'BLOCKED', lowId: { in: identities }, highId: { in: identities } }
       })
       if (blocked.length) throw new Error('Không thể ghép các người chơi đang chặn nhau.')
+      if (selected.some(([key, group]) => queued.get(key) !== group || group.members.some(id =>
+        !io.sockets.sockets.get(id)?.connected || store.getSocketRoomCode(id))))
+        return { waiting: false, cancelled: true }
       const leader = io.sockets.sockets.get(ids[0])!
       const { room } = store.createRoom({
         socketId: leader.id,
@@ -94,13 +106,17 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         name: 'Ghép trận ' + input.game,
         game: input.game,
         visibility: 'PRIVATE',
-        settings: { mode: input.mode }
+        settings: { mode: input.mode, ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN' } : {}) }
       })
       for (const id of ids.slice(1)) {
         const candidate = io.sockets.sockets.get(id)!
+        const displayName: string = candidate.data.session.account.displayName
+        let nickname = displayName
+        for (let suffix = 2; room.players.some(player => player.nickname.toLocaleLowerCase('vi-VN') === nickname.toLocaleLowerCase('vi-VN')); suffix++)
+          nickname = displayName.slice(0, 19) + ' · ' + suffix
         const result = store.joinRoom({
           socketId: id,
-          nickname: candidate.data.session.account.displayName,
+          nickname,
           code: room.code
         })
         if (!result.ok) throw new Error(result.error)

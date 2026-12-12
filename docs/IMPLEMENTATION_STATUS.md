@@ -1,6 +1,6 @@
 # Trạng thái triển khai P0–P2
 
-> Cập nhật 12/12/2026. Phạm vi người dùng xác nhận: hoàn chỉnh P0–P2, giữ P3 trong roadmap; bổ sung Chess Elo/Stockfish trên `feat/chess-elo-stockfish`. Mã/cấu hình chỉ thay đổi trong thư mục dự án hiện hành.
+> Cập nhật 12/12/2026. Phạm vi người dùng xác nhận: hoàn chỉnh P0–P2, giữ P3 trong roadmap; bổ sung Chess Elo/Stockfish và Xiangqi OPEN/HIDDEN. Cờ tướng triển khai tại worktree `feat/xiangqi` từ `development` (`5154fa5`), cache/tải xuống/temp của dự án trên ổ D; chưa push/merge hoặc deploy phần cờ tướng.
 
 ## Quyết định đã áp dụng
 
@@ -21,6 +21,7 @@ Hai ứng dụng đã chuyển vào `apps/client` và `apps/server`; routes/feat
 | P0 chat/reconnect | Hoàn thành | Chat commit trước ack, idempotency, history cursor/quyền phòng; grace 60s, account identity và room/state snapshot |
 | P1 account | Hoàn thành | Register/login/logout, mật khẩu băm, revoke socket/session, profile/avatar URL/settings, cooldown đổi tên, role server |
 | P1 Chess | Hoàn thành | Legal move/castling/en passant/promotion, checkmate/draw, clock/increment, resign/offer draw, rematch/PGN |
+| Xiangqi OPEN/HIDDEN | Hoàn thành local | Luật cờ ngửa/cờ úp, bàn Hoàng Mộc chính diện/mở rộng, bốc màu mỗi ván, popup kết quả/chơi lại, hiệu ứng ăn quân/chiếu hết, font local, privacy/reconnect/replay, Pikafish/AB-JChess, Casual/AI/Ranked, hai bộ Elo và chín bậc; migration chưa deploy, sức mạnh bot chưa calibration |
 | P1 kết quả/rank/replay | Hoàn thành | Match/action/result persistence, stats/Elo transaction một lần; Caro/Chess replay theo move, Pictionary canvas/kết quả vòng cuối |
 | P1 social/moderation | Hoàn thành | Bạn bè/accept/block/invite, spectator, reaction, host mute, client hide, report, moderator hide/ban, admin catalog/words/audit |
 | P2 bot | Hoàn thành | Caro easy/medium/hard; Chess Stockfish 19 với Elo luyện tập 500–3000 và bot do hệ thống ghép Ranked sau 30 giây |
@@ -28,6 +29,78 @@ Hai ứng dụng đã chuyển vào `apps/client` và `apps/server`; routes/feat
 | P2 party/matchmaking | Hoàn thành | Party create/join/leave, giữ nhóm cùng trận, Casual/Ranked, chặn account trùng/guest Ranked/người block nhau |
 | P2 contract/anti-cheat | Hoàn thành | GameDefinition, shared DTO/Zod, luật/quyền/lượt server, rate limit Redis, action ID cache và bảo vệ Ranked |
 | P3 | Roadmap | Chưa triển khai tournament/team/voice/PWA/analysis/bot Pictionary/economy-cosmetic |
+
+## Kiểm chứng Xiangqi ngày 12/12/2026
+
+Chi tiết luật, engine, privacy, vận hành và thay đổi so với kế hoạch vendoring: [XIANGQI.md](XIANGQI.md). Quy trình hiệu chỉnh có thể đối chiếu lại: [XIANGQI_CALIBRATION.md](XIANGQI_CALIBRATION.md). Bộ cài và CI dùng Windows x64; Linux/macOS cần binary tự build và đường dẫn cấu hình, chưa kiểm chứng trong lần này.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Full `npm test` | PASS: server 123 test / 31 file; client 33 test / 14 file |
+| Quản trị sau review cuối | PASS: 1 test mới bật/tắt Xiangqi cùng bốn game, role và audit; chạy lại 9 regression quản trị đều đạt. Tổng 157 test khác nhau đã đạt; full suite chưa chạy lại sau bổ sung này |
+| ESLint và production build | PASS: lint, TypeScript server/client, Vite |
+| Dependency audit | PASS: `npm audit --workspaces --audit-level=high`, 0 vulnerabilities |
+| Official engines | PASS: Pikafish/AB-JChess mỗi engine chơi bốn nước hợp lệ; HIDDEN có capture pool sau bắt quân úp |
+| Bộ cài engine | PASS: cài lại từ archive đã ghim, SHA-256 đúng, binary/NNUE/license/notices/metadata giữ trong worktree trên D |
+| Prisma PostgreSQL | PASS schema validation bằng URL local giả, không kết nối DB; migration thêm enum/bảng/cột/index đã review; chưa áp dụng hoặc thử migration trên PostgreSQL |
+| Full Playwright trước redesign | 10/12 PASS; cả 4 ca Xiangqi đạt ở UI lúc đó |
+| Playwright Xiangqi sau review lifecycle, trước redesign | 4/4 PASS: HIDDEN privacy/reconnect/spectator/replay; OPEN AI; HIDDEN AI; Ranked fallback/rating/results/profile |
+| Responsive/visual trước redesign | Desktop và 375px, hai theme, Hoàng Mộc/Thanh Ngọc, xoay/reduced motion, không cuộn ngang, không lỗi JavaScript trong ca Xiangqi; ảnh này không đại diện UI mới |
+| OPEN rules reference | 4.607 thế / 173.557 nước so với `xiangqi.js`, không mismatch; perft depth 1–4 = 44 / 1.920 / 79.666 / 3.290.240 |
+
+Tests dùng SQLite riêng, `LOCAL_TEST_DATABASE=1` cho E2E, không Supabase/Redis cloud. Full unit suite cuối chạy với `STOCKFISH_PATH` tới engine đã có trên D. Một lần chạy trước thiếu biến này thất bại ở Stockfish và các ca Chess phụ thuộc; đã chạy lại toàn bộ và đạt số test ở bảng trên. Sau bổ sung quản trị đã chạy test mới, regression quản trị, lint và build; không chạy trùng full suite.
+
+Các regression mới kiểm chứng: phục hồi vault/capture riêng qua restart backend và reconnect; replay/finalState/actions không chứa danh tính úp; rematch tạo lại 30 quân úp và đồng hồ; rời phòng/disconnect xử thua, điểm chốt một lần; restart hủy Ranked đang dở không Elo; variant tách biệt, đồng hồ cố định; trùng tên account vẫn ghép được; hủy khi block-check DB đang chờ không tạo phòng; move/draw flood bị giới hạn khi không có Redis; mass assignment danh tính bị từ chối; bot gần Elo chỉ ghép sau 30 giây và không chơi trùng trận. Bộ lọc phòng/trận/dashboard và danh mục game trong UI quản trị có Xiangqi; API danh mục nhận cả bốn game, moderator không được thay đổi và thao tác thành công có audit.
+
+Hai E2E cờ vua còn thất bại: `e2e/chess-ui.spec.ts:21` yêu cầu bàn rộng >580px nhưng đo được 468px; `e2e/platform-flow.spec.ts:41` yêu cầu heading “Hẹn gỡ ván sau!” còn UI dùng “Bạn đã thua ván này”. Các file test và CSS sizing cờ vua/skin/board-experience được giữ nguyên so với `development`; không sửa assertion hoặc thêm skip để đạt test. Chưa chạy cả hai ca độc lập trên baseline nên chưa kết luận cả hai lỗi đã có trên baseline. Báo cáo full run này là 10/12, không coi toàn bộ E2E đã đạt.
+
+Ảnh Xiangqi trước redesign: `artifacts/xiangqi-hidden-desktop-dark.png`, `artifacts/xiangqi-hidden-desktop-light.png`, `artifacts/xiangqi-hidden-375-dark.png`, `artifacts/xiangqi-hidden-375-light.png`, `artifacts/xiangqi-ai-open-375.png`, `artifacts/xiangqi-ai-hidden-375.png`. Report/trace của Playwright được ghi lại theo từng lần chạy trong các thư mục local đã ignore; lần Xiangqi chạy lại có thể thay report của full run.
+
+### Giao diện Cờ Tướng sau redesign ngày 12/12/2026
+
+- Homepage giữ palette hệ thống, bốn game theo lưới cân đối; theme Cờ Tướng chỉ scope sảnh/phòng/dialog tại route Cờ Tướng. Hai ảnh courtyard tối/sáng của người dùng làm background, thẻ dùng gỗ trầm/giấy ngà/đồng cổ và CTA đỏ son. Cỡ chữ UI dùng token chung, font Cờ Tướng hiện đóng gói local Noto Sans/Noto Sans SC như phần nâng cấp bên dưới.
+- Giải trí chia Đấu với người/Đấu với máy, danh sách phòng ở dưới. Xếp hạng có component/CSS riêng theo cấu trúc Chess; radio chọn Cờ ngửa/Cờ úp, giữ biến thể khi đổi tab bằng chuột/bàn phím. Tổ đội giữ create/join/queue.
+- Chín rank dùng bộ icon người dùng cung cấp trong `icon-only`, bản WebP trong `public/artwork/xiangqi/ranks/`; biểu tượng phân hạng giữ riêng. Bảng hạng dùng lưới responsive. Bộ chọn bot hiển thị chín bậc thay số Elo; thẻ bot, danh sách thành viên, tỉ số và kết quả dùng nhãn `BOT · <bậc>`.
+- Phòng và player card Cờ Tướng độc lập; bàn luôn chính diện 9×10, đảo tọa độ khi xoay, không transform nghiêng. Theo yêu cầu dùng layout Chess: desktop có thẻ mình/bàn/thẻ đối thủ và cột sidebar bên phải; quân đã ăn ở dưới thẻ tương ứng. Từ 1080px trở xuống, đối thủ trên/mình dưới. Giữ dữ liệu tài khoản, đồng hồ, legal/selected/last move/capture, nước đi/chat/người xem/hòa/đầu hàng/báo cáo/cài đặt/reconnect. Sidebar mobile giãn đủ chiều ngang.
+- Header Cờ Tướng dùng nền trong suốt như Chess. Quân ngửa có mặt sáng, viền kép, bóng nhẹ và chữ SVG co theo mặt quân; quân úp để trống, chỉ dùng viền đỏ/đen. Kiểu quân đồng bộ ở bàn/replay/quân đã ăn/kỳ phổ/hình chọn biến thể; quân úp bị ăn vẫn che danh tính với đối thủ và khán giả. Hiện chỉ giữ Hoàng Mộc; sidebar giãn khi mở tùy chỉnh/hướng dẫn để controls không bị khuất trên laptop.
+
+Kiểm chứng giao diện mới dùng Playwright trực tiếp qua các script local trong `.cache/qa`, API local với SQLite E2E, browser và ảnh trên D. Đã đạt lint, full server/client production build và 33/33 client test (14 file). Lượt visual gồm 18 tổ hợp ba tab × hai theme × 1366/768/375px, cộng Homepage và Chess: không tràn ngang, không có lỗi JavaScript. Kết quả có cấu trúc ở `artifacts/xiangqi-ui-review/visual-results.json`.
+
+Lượt tương tác đã đạt OPEN AI và HIDDEN AI với bot Kỳ Vương, nhận nước trả lời thật từ hai engine, đổi skin, xoay chính diện, reload/reconnect và đầu hàng không xuất hiện delta Elo. Ván HIDDEN ba browser kiểm tra capture riêng tư, reload giữ danh tính cho người bắt, đối thủ/khán giả thấy `?`, gửi/nhận chat, đồng thuận hòa và reduced motion. Phòng chơi được chụp cả hai theme ở 1366/768/375px, không tràn ngang. Evidence ở `artifacts/xiangqi-ui-review/interaction-results.json`; ảnh hiện hành trong cùng thư mục, gồm `casual-{dark,light}-{1366,768,375}.png`, `ranked-{dark,light}-{1366,768,375}.png` và `room-{open,hidden}-{dark,light}-*.png`.
+
+Lượt Ranked đã đạt với tài khoản đăng ký local: điều hướng tab bằng bàn phím, radio Cờ úp, bot fallback, nhãn bậc bot, nước trả lời từ engine, sidebar 375px giãn đủ chiều ngang, hộp xác nhận dùng palette Cờ Tướng, delta Elo sau đầu hàng giữ nguyên khi reload, dữ liệu `/me` ghi đúng một ván HIDDEN, nút tìm trận mới và phân hạng riêng OPEN/HIDDEN. Tên bậc máy ưu tiên rating của hồ sơ để đồng bộ với huy hiệu trong Ranked; luyện tập vẫn dùng mức sức mạnh đã chọn. Kết quả ở `artifacts/xiangqi-ui-review/ranked-results.json`; ảnh có `ranked-room-hidden-dark-375.png`, `ranked-account-hidden-dark-375.png` và `confirm-xiangqi-dark-375.png`.
+
+Lượt bố cục trận theo Chess đạt 32/32 tổ hợp, có ảnh/đo tọa độ riêng tại `artifacts/xiangqi-room-layout/`: OPEN/HIDDEN × hai theme × tám viewport 1366×768, 1366×900, 1920×1080, 1100×768, 1080×768, 1024×768, 768×1024, 375×812. Script `.cache/qa/xiangqi-room-layout-review.mjs` kiểm tra bàn 90 giao điểm, vị trí hai thẻ theo breakpoint, thứ tự thao tác trước chat, footer thẳng hàng với bàn, bàn chính diện, không cuộn ngang, điều hướng tab bằng bàn phím và kết quả hòa. Bố cục mặc định không cuộn dọc ở cả ba viewport desktop từ 1366px; không lỗi JavaScript. Các script Ranked và tương tác được chạy lại với bố cục mới; không sửa component hoặc CSS của Chess để thực hiện yêu cầu này.
+
+Lượt chỉnh quân cờ trước nâng cấp trận đấu đạt 32/32 tổ hợp OPEN/HIDDEN × Hoàng Mộc/Thanh Ngọc × sáng/tối × 1366×768, 1920×1080, 768×1024, 375×812. Script `.cache/qa/xiangqi-piece-review.mjs` đo tỉ lệ/căn giữa chữ so với mặt quân, xác nhận 30 mặt úp không có chữ/SVG glyph và viền hai bên khác màu, không tràn ngang, bàn chính diện, đổi skin qua controls thật ở laptop, chọn bằng bàn phím, gợi ý nước, last move và kỳ phổ. Ván HIDDEN ba browser đạt lật quân sau nước đi, người bắt thấy danh tính, đối thủ/khán giả thấy mặt trống, reload giữ quyền xem và đồng thuận hòa. Không lỗi JavaScript; lint và client production build đạt. Ảnh/JSON/gallery tại `artifacts/xiangqi-pieces/`. Ký tự `?` trong evidence tương tác cũ ở trên là kiểu hiển thị trước lần chỉnh này; mặt úp hiện hành để trống.
+
+Lượt thay icon rank bằng bộ `icon-only` của người dùng đã đạt: chín bậc ở bộ chọn bot, chín huy hiệu lớn, thứ tự/nhãn chín bậc trong bảng hạng và biểu tượng phân hạng riêng. Sáu tổ hợp hai theme × 1366×900, 768×1024, 375×812 không tràn ngang, ảnh 512×512 giữ alpha và tỉ lệ, không lỗi JavaScript; lint/client production build đạt. Huy hiệu lớn dùng fixture chỉ đọc cho response `/api/me` để xem từng bậc, không ghi điểm vào database. Ảnh/JSON ở `artifacts/xiangqi-rank-icons/`, script `.cache/qa/xiangqi-rank-icon-review.mjs`. Bản WebP tổng 799.292 byte; PNG nguồn 10.396.111 byte.
+
+### Nâng cấp trận đấu: popup, Hoàng Mộc, bốc màu và hiệu ứng
+
+Kết quả/lý do kết thúc/Elo và chơi lại nằm trong popup, hỗ trợ đóng/mở lại, xem bàn, sẵn sàng/hủy và tự rematch. Hai thẻ desktop rộng 176–200px, cách bàn 16px sau khi nới từ 8px; nút mở rộng dùng toàn cửa sổ và giữ sidebar, Thu gọn/Escape trở lại. Chỉ còn bàn Hoàng Mộc. UI dùng Noto Sans tiếng Việt; chữ quân dùng tập con Noto Sans SC, cả hai đóng gói local kèm OFL. Máy chủ bốc màu mới bằng `crypto.randomInt(2)` mỗi lần bắt đầu, không đổi thứ tự thành viên; cùng màu hai ván liên tiếp vẫn là kết quả hợp lệ.
+
+Hiệu ứng ăn quân chém tách đôi, vòng xung kích/tia lửa; chiếu hết chém tướng và hiện banner trước popup. Overlay không nhận pointer input. Quân úp giữ mặt trống trong hiệu ứng; không phát lại khi reload, snapshot lặp hoặc catch-up nhiều nước. Reduced motion tắt chuyển động. Đã khép vòng Tab/Shift+Tab trong dialog chung khi browser đưa focus ra ngoài ở nút cuối.
+
+Lượt browser mới đạt **40/40 tổ hợp** OPEN/HIDDEN × sáng/tối × thường/mở rộng × 1366×768, 1366×900, 1920×1080, 768×1024, 375×812. Kiểm tra font tải local, chiều rộng thẻ/khoảng cách bàn, 90 giao điểm, bàn chính diện, không cuộn ngang và Escape thu gọn. 1366×768: bàn rộng khoảng 479px thường và 533px mở rộng. Trận thật ba browser đạt capture OPEN/HIDDEN, privacy người bắt/đối thủ/khán giả, reload không phát lại, popup hòa/thắng/thua, đóng/mở lại, hủy sẵn sàng và tự rematch. Không lỗi JavaScript. Evidence: `artifacts/xiangqi-match-upgrade/results.json` và các PNG cùng thư mục; script `.cache/qa/xiangqi-match-upgrade-review.mjs`.
+
+Chiếu hết đạt cả chủ phòng đỏ và chủ phòng đen: engine xử lý nước hợp lệ `e7e8` trong thế mate một nước trên máy chủ QA local/SQLite riêng, 24 CSS animations, delay popup, reduced motion, focus trap và reload không phát lại. Đây là thế dựng để kiểm tra kết thúc ván qua engine/socket thật, không phải trận khai cuộc đầy đủ. Không lỗi JavaScript; evidence `artifacts/xiangqi-match-upgrade/finish-results.json`, script `.cache/qa/xiangqi-finish-review.mjs` và máy chủ `.cache/qa/xiangqi-finish-server.ts`; không thêm endpoint fixture vào ứng dụng.
+
+Lượt reconnect riêng đạt OPEN/HIDDEN: ngắt socket người đen, người đỏ ăn quân trong lúc đó, nối lại và theo dõi DOM không xuất hiện hiệu ứng bị bỏ lỡ; nước ăn quân trực tiếp tiếp theo vẫn hiện hiệu ứng. Reset snapshot/animation trên connect/disconnect tránh phát lại khi chỉ bỏ lỡ đúng một nước. Popup giữ focus qua cả Tab và Shift+Tab. Evidence `artifacts/xiangqi-match-upgrade/reconnect-results.json`, script `.cache/qa/xiangqi-reconnect-effect-review.mjs`; không lỗi JavaScript.
+
+Được người dùng cho phép cập nhật test đang cố định màu. Test server/E2E đọc màu máy chủ đã bốc để giữ nguyên kiểm tra lượt đi, privacy, reconnect và Elo; E2E đồng thời dùng selectors của UI hiện hành. Không bỏ hoặc skip ca kiểm tra. **4/4 E2E Xiangqi đạt**: HIDDEN capture/privacy/reconnect/spectator/replay/375px, OPEN AI, HIDDEN AI và Ranked fallback/rating/reload/tìm trận mới. **22/22 server test liên quan đạt** (rules/privacy, lifecycle, Ranked và bốc màu); hai hướng bốc màu và bốc lại trong OPEN/HIDDEN được kiểm tra xác định. Client effects **4/4 đạt**. Lint và production build toàn bộ client/server đạt sau thay đổi cuối.
+
+Ảnh chọn lọc và hướng dẫn kiểm chứng tại `artifacts/xiangqi-match-upgrade/gallery.html` và `README.md`. Kết quả 10/12 full Playwright ở bảng trên là evidence lịch sử. Full E2E của mọi game chưa chạy lại sau nâng cấp; hai ca Chess đã nêu giữ nguyên giới hạn.
+
+Card Cờ Tướng ngoài trang chủ dùng ảnh `ada9cc27-e626-4e1b-b40b-4ca662ac2f11.jpg` cho theme sáng và `d29bbbb9-6642-4b1e-b253-df0ca19ec88c.jpg` cho theme tối. Hai bản WebP 1280×800 tổng 268.376 byte, giữ bố cục nguồn; căn phải để ưu tiên bàn cờ khi card hẹp và dùng lớp phủ/chữ riêng theo theme. Browser QA đạt **12/12 tổ hợp** hai theme × 1366×768, 1920×1080, 768×1024, 600×900, 430×932, 375×812; kiểm tra ảnh tải, đổi theme/nhớ sau reload, mở sảnh bằng bàn phím, artwork ba game còn lại và không tràn ngang. Không lỗi JavaScript; lint và client production build đạt. Evidence `artifacts/xiangqi-home-card/results.json` và ảnh cùng thư mục, script `.cache/qa/xiangqi-home-art-review.mjs`.
+
+Đã bỏ lớp bóng cứng tạo thanh đen dưới khung Hoàng Mộc. Banner nước đi hiện tên quân bị ăn (Tốt/Sĩ/Tượng/Mã/Xe/Pháo), “CHIẾU TƯỚNG” và cả hai dòng khi vừa ăn vừa chiếu; chiếu hết giữ banner kết liễu riêng. Quân úp chưa lật chỉ ghi “ĂN QUÂN ÚP”, kể cả khi người bắt được xem danh tính trong dải quân đã ăn. Nước chiếu thường không chém/ẩn tướng. Banner thường hiện 1,5 giây; reduced motion giữ chữ tĩnh và ẩn chuyển động. **11/11 tình huống browser đạt** với engine/socket thật trên máy chủ QA SQLite riêng: sáu loại quân, quân úp chưa lật/đã lật, chiếu không ăn, vừa ăn vừa chiếu và chiếu hết. Mỗi tình huống kiểm tra hai kỳ thủ và khán giả, có cả góc đỏ/đen, desktop tối/mobile 375px sáng với reduced motion, hết hạn banner, reload không phát lại, không tràn ngang và không lỗi JavaScript. Client effects 4/4, lint và client production build đạt sau thay đổi. Thế cờ QA dựng riêng, không thêm fixture vào ứng dụng; evidence/ảnh tại `artifacts/xiangqi-move-notices/`, script `.cache/qa/xiangqi-notices-review.mjs` và máy chủ `.cache/qa/xiangqi-notices-server.ts`. Evidence banner “ĂN QUÂN” chung ở `artifacts/xiangqi-capture-title/` là lượt trước khi bổ sung tên quân.
+
+Lượt nới khoảng cách card kỳ thủ đạt **8/8 tổ hợp** bốn viewport 1366×768, 1920×1080, 1100×768, 375×812 × thường/mở rộng. Desktop đo đủ 16px ở cả hai phía bàn; mobile giữ card đối thủ trên bàn và card mình dưới bàn. Không tràn ngang, đủ 90 giao điểm, Escape thu gọn và không lỗi JavaScript; client production build đạt. Ảnh/JSON ở `artifacts/xiangqi-card-spacing/`, script `.cache/qa/xiangqi-card-spacing-review.mjs`. Evidence 40 tổ hợp ở trên là lượt trước khi tăng khoảng cách.
+
+Đã căn tâm từng card kỳ thủ theo tâm bàn ở chiều dọc, thay cách căn cả cụm card/quân đã ăn khiến card lệch lên trên. Dùng hai hàng grid co giãn đối xứng, không dùng offset cố định. Browser đạt **10/10 tổ hợp** năm viewport 1366×768, 1920×1080, 1100×768, 1080×768, 375×812 × thường/mở rộng; có hai card khác chiều cao do tên dài. Tâm mỗi card desktop lệch tâm bàn dưới 1px, giữ khoảng ngang 16px, quân đã ăn nằm dưới card trong khung chơi; mobile giữ thứ tự dọc và không tràn ngang. Đủ 90 giao điểm, Escape thu gọn, không lỗi JavaScript; client production build đạt. Evidence tại `artifacts/xiangqi-card-centering/`, script `.cache/qa/xiangqi-card-centering-review.mjs`. Bộ `xiangqi-card-spacing` là lượt trước khi căn tâm dọc.
+
+Giới hạn còn lại: migration chưa thử trên PostgreSQL hoặc deploy cloud; chưa hiệu chỉnh Elo bot bằng tập đấu lớn; chưa có kiểm chứng Linux/macOS, nhiều backend hoặc tải production. Quy tắc lặp thế/hòa là policy ứng dụng, chưa phân xử chiếu dai/đuổi quân theo liên đoàn. Các giới hạn này đã ghi trong tài liệu, không gắn nhãn đã kiểm chứng.
 
 ## Kiểm chứng Chess Elo/Stockfish ngày 12/12/2026
 
@@ -75,9 +148,9 @@ Semgrep có workflow CI; chưa chạy lại Semgrep cục bộ trong lần kiể
 
 - Một backend Node; chưa có adapter nhiều instance, worker pool hoặc production load test. Presence/rate limit dùng Redis; room/queue đang xử lý ở RAM và snapshot PostgreSQL.
 - Snapshot gộp theo mutation và chu kỳ tối đa 5 giây. Casual khôi phục từ snapshot; Ranked đang dở khi restart được ABORTED, không Elo vì snapshot có thể trễ. Kết quả đã commit không tính lại.
-- Reconnect giữ chỗ 60 giây. Caro/Chess xử thua khi hết grace và còn đối thủ; Pictionary hoặc ván không còn đối thủ hủy, không Elo. Spectator disconnect không kết thúc ván.
+- Reconnect giữ chỗ 60 giây. Caro/Chess/Xiangqi xử thua khi hết grace và còn đối thủ; Pictionary hoặc ván không còn đối thủ hủy, không Elo. Spectator disconnect không kết thúc ván.
 - Replay Pictionary cơ bản chỉ có canvas/kết quả cuối; chưa có timeline toàn bộ từng nét của mọi vòng.
-- Chess dùng Stockfish 19 trong một tiến trình UCI có giới hạn; Elo 500–3000 là mục tiêu sức mạnh nội bộ, chưa hiệu chỉnh bằng tập đấu lớn. Caro giữ bot cơ bản. Avatar dùng HTTPS URL; không có upload Storage, OAuth hoặc email recovery.
+- Chess dùng Stockfish 19; Xiangqi dùng Pikafish/AB-JChess trong các tiến trình UCI có giới hạn. Elo sức mạnh 500–3000 chưa hiệu chỉnh bằng tập đấu lớn. Caro giữ bot cơ bản. Avatar dùng HTTPS URL; không có upload Storage, OAuth hoặc email recovery.
 - Chat chưa có retention job xóa định kỳ; chỉ thành viên hiện tại của room còn tồn tại đọc history. Soft-delete moderator giữ bằng chứng audit.
 - P3 giữ nguyên roadmap, không đánh dấu hoàn thành.
 

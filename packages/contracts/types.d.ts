@@ -1,4 +1,4 @@
-export type GameKey = 'CARO' | 'CHESS' | 'PICTIONARY'
+export type GameKey = 'CARO' | 'CHESS' | 'PICTIONARY' | 'XIANGQI'
 export type RoomInput = { name: string; game: GameKey; visibility: 'PUBLIC' | 'PRIVATE' }
 export type Stone = 'X' | 'O'
 export type Coord = { row: number; col: number }
@@ -103,6 +103,7 @@ export type ActiveRoom = {
   id?: string
   matchId?: string
   chessState?: ChessState | null
+  xiangqiState?: import('./xiangqi.js').XiangqiState | null
   spectators?: PlayerInfo[]
   settings?: {
     locked: boolean
@@ -113,6 +114,7 @@ export type ActiveRoom = {
     increment: number
     mode: 'CASUAL' | 'RANKED'
     chessPool?: import('./chess.js').ChessPool
+    xiangqiVariant?: import('./xiangqi.js').XiangqiVariant
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number

@@ -1,0 +1,108 @@
+{
+  "result": "PASS",
+  "previews": [
+    {
+      "label": "Tân Thủ",
+      "source": "/artwork/xiangqi/ranks/01-tan-thu.webp"
+    },
+    {
+      "label": "Tập Sự",
+      "source": "/artwork/xiangqi/ranks/02-tap-su.webp"
+    },
+    {
+      "label": "Cao Thủ",
+      "source": "/artwork/xiangqi/ranks/03-cao-thu.webp"
+    },
+    {
+      "label": "Tinh Anh",
+      "source": "/artwork/xiangqi/ranks/04-tinh-anh.webp"
+    },
+    {
+      "label": "Kiện Tướng",
+      "source": "/artwork/xiangqi/ranks/05-kien-tuong.webp"
+    },
+    {
+      "label": "Đại Sư",
+      "source": "/artwork/xiangqi/ranks/06-dai-su.webp"
+    },
+    {
+      "label": "Đặc Cấp Đại Sư",
+      "source": "/artwork/xiangqi/ranks/07-dac-cap-dai-su.webp"
+    },
+    {
+      "label": "Kỳ Tôn",
+      "source": "/artwork/xiangqi/ranks/08-ky-ton.webp"
+    },
+    {
+      "label": "Kỳ Vương",
+      "source": "/artwork/xiangqi/ranks/09-ky-vuong.webp"
+    }
+  ],
+  "featuredRanks": 9,
+  "featuredSource": "Read-only /api/me presentation fixture; no account rating writes",
+  "placement": "PASS",
+  "combinations": 6,
+  "checks": [
+    {
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "rankImages": 9,
+      "transparent": true,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

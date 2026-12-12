@@ -1,0 +1,10 @@
+{
+  "name": "@multigame/xiangqi-rules",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./jieqi": { "types": "./jieqi.d.ts", "import": "./jieqi.js" }
+  }
+}

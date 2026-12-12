@@ -10,7 +10,7 @@ React/Vite TypeScript và Node/Express/Socket.IO chạy bằng npm workspaces. H
 | `src/app/router` | URL, lazy routes và kiểm tra phiên/role |
 | `src/app/layouts` | Main, Auth và Game layouts |
 | `src/features/*` | Auth, lobby, room, chat, friendship, notification, profile, leaderboard, history và admin |
-| `src/games` | Registry ba game và UI riêng của Caro/Chess/Pictionary |
+| `src/games` | Registry bốn game và UI riêng của Caro/Chess/Pictionary/Xiangqi |
 | `src/components` | UI primitives, component chung, loading/error/empty/toast |
 | `src/lib` | Axios, Socket.IO client, QueryClient |
 | `src/stores` | Store gốc kết hợp slice auth/room và trạng thái kết nối; feedback store |
@@ -35,15 +35,18 @@ UNO/Quiz là vị trí mở rộng được yêu cầu trong cây thư mục, ch
 | `src/shared` | Public errors, request/response interfaces và HTTP adapters |
 | `src/jobs` | Clock, bot, timeout/disconnect, cleanup và snapshot tick |
 | `src/tests` | API/socket, security và engine tests |
-| `prisma` | PostgreSQL schema, sáu migration Code First và seed catalog |
+| `prisma` | PostgreSQL schema, migrations Code First và seed catalog |
 
 Module phòng có DTO create/join/update/response, entity, mapper, validator, constants, exceptions, controller, repository/interface, service/interface và module composition. Mẫu phòng CRUD lưu DB qua `RoomRepository`; phòng đang chơi được quản lý bởi room service và snapshot adapter. Auth, party và invitation có repository riêng. Realtime registry điều phối gateway rooms/chat/games/matchmaking; persistence và tick đã được tách khỏi registry.
 
 Một số application service của kết quả/Elo và gateway vẫn phối hợp transaction Prisma trực tiếp. Đây là phần còn cần hoàn thiện nếu nghiệm thu yêu cầu tách mọi truy cập persistence sau interface; không đánh dấu toàn bộ kiến trúc đã đạt 100% chỉ dựa trên việc đổi cây thư mục.
 
+Xiangqi có rules core chung client/server tại `packages/xiangqi-rules`, engine authoritative và vault bí mật trong server. Hai biến thể OPEN/HIDDEN dùng Elo độc lập; Pikafish/AB-JChess chạy trong các process UCI có giới hạn. Snapshot nội bộ chứa vault, serializer theo người xem và replay công khai không chứa danh tính quân úp chưa được phép biết. Xem [XIANGQI.md](XIANGQI.md).
+
 ## Quy tắc thay đổi
 
 - Luật/lượt/quyền/thời hạn do server quyết định. Caro/Chess có tổng thời gian ván và giới hạn mỗi lượt riêng; mặc định 30 giây/lượt.
+- Xiangqi Ranked cố định 20+0 và 60 giây/nước, hết một đồng hồ là thua. Cờ ngửa/cờ úp cùng thang bậc nhưng không chia sẻ điểm.
 - Khi chơi lại, mọi người xác nhận sẵn sàng; server lưu ván cũ trước khi tự tạo ván mới. Không cần host bấm thêm lần nữa.
 - Prisma PostgreSQL Code First là nguồn schema. Migration qua wrapper; không reset/db push/db pull cloud. Schema cloud là `multigame`.
 - Test server/E2E dùng SQLite riêng, không chạy regression suite trên dữ liệu cloud.

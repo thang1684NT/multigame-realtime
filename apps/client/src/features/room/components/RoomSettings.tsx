@@ -7,10 +7,12 @@ import { GAME_META } from '../../../constants/games'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { toast } from '../../../stores/feedback.store'
 import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
+import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { useRoomActions } from '../hooks/useRoomActions'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
     [passwordMode, setPasswordMode] = useState('KEEP'),
+    [selectedGame, setSelectedGame] = useState(room.game),
     action = useRoomActions()
   const catalog = useApiQuery<{ wordSets: Array<{ key: string; count: number }> }>(
     'catalog',
@@ -19,6 +21,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
   const active = Boolean(
     (room.caroState && !room.caroState.winner) ||
     (room.chessState && !room.chessState.winner) ||
+    (room.xiangqiState && !room.xiangqiState.winner) ||
     room.pictionaryState?.status === 'DRAWING'
   )
   if (room.matchmakingManaged) return <p className="hint">Phòng xếp hạng dùng cấu hình cố định của hệ thống. Kết thúc ván để tìm đối thủ mới.</p>
@@ -111,6 +114,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             }
             if (data.get('game') === 'CHESS' && settings.mode === 'RANKED')
               settings.chessPool = String(data.get('chessPool') ?? 'BLITZ') as ChessPool
+            if (data.get('game') === 'XIANGQI') settings.xiangqiVariant = String(data.get('xiangqiVariant') ?? 'OPEN') as XiangqiVariant
             void action.run(async () => {
               await action.command('room:configure', {
                 code: room.code,
@@ -123,7 +127,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
         >
           <fieldset disabled={active || action.busy || room.matchmakingManaged}>
             <Field id="settings-game" label="Trò chơi">
-              <Select id="settings-game" name="game" defaultValue={room.game}>
+              <Select id="settings-game" name="game" value={selectedGame} onChange={event => setSelectedGame(event.target.value as ActiveRoom['game'])}>
                 {Object.entries(GAME_META).map(([key, meta]) => (
                   <option value={key} key={key}>
                     {meta.name}
@@ -131,11 +135,14 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 ))}
               </Select>
             </Field>
-            {room.game === 'CHESS' && <Field id="settings-chess-pool" label="Thể thức xếp hạng cờ vua">
+            {selectedGame === 'CHESS' && <Field id="settings-chess-pool" label="Thể thức xếp hạng cờ vua">
               <Select id="settings-chess-pool" name="chessPool" defaultValue={room.settings?.chessPool ?? 'BLITZ'}>
                 {Object.entries(CHESS_POOLS).map(([key, preset]) => <option value={key} key={key}>{preset.label} {preset.clock}</option>)}
               </Select>
             </Field>}
+            {selectedGame === 'XIANGQI' && <Field id="settings-xiangqi-variant" label="Biến thể cờ tướng"><Select id="settings-xiangqi-variant" name="xiangqiVariant" defaultValue={room.settings?.xiangqiVariant ?? 'OPEN'}>
+              {Object.entries(XIANGQI_VARIANTS).map(([key, variant]) => <option value={key} key={key}>{variant.label}</option>)}
+            </Select></Field>}
             <div className="form-grid">
               <Field id="settings-mode" label="Chế độ">
                 <Select
@@ -185,7 +192,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 </Select>
               </Field>
             </div>
-            <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>
+            {selectedGame === 'CHESS' && <p className="muted">Cờ vua xếp hạng dùng đồng hồ của thể thức đã chọn, không tự bỏ lượt hoặc đi hộ. Chơi vui dùng cài đặt tổng thời gian và thời gian mỗi lượt.</p>}
+            {selectedGame === 'XIANGQI' && <p className="hint">Cờ tướng xếp hạng cố định 20 phút/người, không cộng giờ, tối đa 60 giây/lượt. Hết một trong hai đồng hồ là thua.</p>}
             <label className="check-label">
               <input type="checkbox" name="ready" defaultChecked={room.settings?.readyRequired} />
               Yêu cầu sẵn sàng

@@ -34,6 +34,7 @@ import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
+import { XiangqiRoom } from '../../../games/xiangqi/components/XiangqiRoom'
 export default function RoomPage() {
   const { code = '' } = useParams(),
     { room, socket, connected, account } = useAppStore(),
@@ -69,14 +70,16 @@ export default function RoomPage() {
         <Link to="/">Về khám phá</Link>
       </section>
     )
+  if (room.game === 'XIANGQI') return <XiangqiRoom room={room} />
   const meta = GAME_META[room.game],
     Game = gameRegistry[room.game].Component,
     host = room.hostSocketId === socket?.id,
     self = room.players.find((player) => player.socketId === socket?.id)
-  const started = Boolean(room.caroState || room.chessState || room.pictionaryState),
+  const started = Boolean(room.caroState || room.chessState || room.xiangqiState || room.pictionaryState),
     finished = Boolean(
       room.caroState?.winner ||
       room.chessState?.winner ||
+      room.xiangqiState?.winner ||
       room.pictionaryState?.status === 'FINISHED'
     )
   const canStart = host && !started && room.players.length >= meta.minimum
@@ -166,7 +169,7 @@ export default function RoomPage() {
               <div
                 className="waiting-art"
                 style={
-                  { '--game-art': `url(/artwork/${meta.art}-dark.png)` } as React.CSSProperties
+                    { '--game-art': `url(/artwork/${meta.art}-dark.png)` } as React.CSSProperties
                 }
               />
               <div className="waiting-content">
@@ -226,7 +229,7 @@ export default function RoomPage() {
                       busy={action.busy}
                       onClick={() =>
                         void action.run(() =>
-                          action.command('room:bot', { code: room.code, ...(room.game === 'CHESS' ? { elo: botElo } : { difficulty }) })
+                           action.command('room:bot', { code: room.code, ...(room.game === 'CHESS' ? { elo: botElo } : { difficulty }) })
                         )
                       }
                     >
@@ -239,7 +242,7 @@ export default function RoomPage() {
             </div>
           )}
           <MatchResult room={room} />
-          {!finished && started && <GameStartEffect matchId={room.matchId} startsAt={(room.caroState ?? room.chessState)?.startsAt} />}
+          {!finished && started && <GameStartEffect matchId={room.matchId} startsAt={(room.caroState ?? room.chessState ?? room.xiangqiState)?.startsAt} />}
           {!connected && (
             <p className="connection-banner" role="status">
               Đang kết nối lại. Phòng được giữ chỗ tối đa 60 giây.

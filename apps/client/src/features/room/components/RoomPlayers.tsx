@@ -12,6 +12,8 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { RankBadge } from '../../chess-ranks/RankBadge'
+import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
+import { XIANGQI_GLYPHS } from '@multigame/contracts/xiangqi'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
@@ -24,7 +26,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     const timer = window.setInterval(() => setNow(Date.now()), 200)
     return () => clearInterval(timer)
   }, [])
-  const state = room.caroState ?? room.chessState,
+  const state = room.caroState ?? room.chessState ?? room.xiangqiState,
     finished = Boolean(state?.winner || room.pictionaryState?.status === 'FINISHED'),
     playing = Boolean((state && !state.winner) || room.pictionaryState?.status === 'DRAWING')
   const countdown = Boolean(state?.startsAt && now < state.startsAt)
@@ -33,13 +35,15 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
   const warned = useRef('')
   const activeId = room.caroState
     ? room.caroState.players[room.caroState.currentTurn].socketId
-    : room.chessState?.players[room.chessState.turn].socketId
+    : room.chessState?.players[room.chessState.turn].socketId ?? room.xiangqiState?.players[room.xiangqiState.turn].socketId
   const turnSeconds = state?.turnDeadlineAt ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
   const totalRemaining = room.caroState?.clock
     ? room.caroState.clock.remaining[room.caroState.currentTurn] - Math.max(0, Math.min(now, room.caroState.turnDeadlineAt ?? now) - room.caroState.clock.lastTick)
     : room.chessState && room.chessState.remaining[room.chessState.turn] >= 0
       ? room.chessState.remaining[room.chessState.turn] - Math.max(0, Math.min(now, room.chessState.turnDeadlineAt ?? now) - room.chessState.lastTick)
-      : Infinity
+      : room.xiangqiState && room.xiangqiState.remaining[room.xiangqiState.turn] >= 0
+        ? room.xiangqiState.remaining[room.xiangqiState.turn] - Math.max(0, Math.min(now, room.xiangqiState.turnDeadlineAt) - room.xiangqiState.lastTick)
+        : Infinity
   const warningSeconds = Math.min(turnSeconds ?? Infinity, Math.ceil(totalRemaining / 1000))
   useEffect(() => {
     if (!playing || countdown || activeId !== socketId || warningSeconds < 1 || warningSeconds > 5) return
@@ -57,7 +61,8 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     : room.players
   function clock(player: PlayerInfo) {
     const caro = room.caroState,
-      chess = room.chessState
+      chess = room.chessState,
+      xiangqi = room.xiangqiState
     const mark = caro
       ? caro.players.X.socketId === player.socketId
         ? 'X'
@@ -66,19 +71,21 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
         ? chess.players.w.socketId === player.socketId
           ? 'w'
           : 'b'
-        : ''
+        : xiangqi ? xiangqi.players.r.socketId === player.socketId ? 'r' : 'b' : ''
     const active =
       !finished && !countdown &&
       (caro
         ? caro.currentTurn === mark
         : chess
           ? chess.turn === mark
-          : room.pictionaryState?.drawerSocketId === player.socketId)
+          : xiangqi ? xiangqi.turn === mark : room.pictionaryState?.drawerSocketId === player.socketId)
     const remaining = caro?.clock
       ? caro.clock.remaining[mark as 'X' | 'O'] - (active ? Math.max(0, Math.min(now, caro.turnDeadlineAt ?? now) - caro.clock.lastTick) : 0)
       : chess && chess.remaining[mark as 'w' | 'b'] >= 0
         ? chess.remaining[mark as 'w' | 'b'] - (active ? Math.max(0, Math.min(now, chess.turnDeadlineAt ?? now) - chess.lastTick) : 0)
-        : null
+        : xiangqi && xiangqi.remaining[mark as 'r' | 'b'] >= 0
+          ? xiangqi.remaining[mark as 'r' | 'b'] - (active ? Math.max(0, Math.min(now, xiangqi.turnDeadlineAt) - xiangqi.lastTick) : 0)
+          : null
     const seconds = state?.turnDeadlineAt
       ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000))
       : null
@@ -111,7 +118,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   <div className="player-emblem" aria-hidden="true">
                     {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : room.chessState
                       ? <ChessPiece piece={mark === 'w' ? 'N' : 'n'} />
-                      : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{mark || player.nickname.slice(0, 1)}</span>}
+                      : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{room.xiangqiState ? XIANGQI_GLYPHS[mark as 'r' | 'b'].K : mark || player.nickname.slice(0, 1)}</span>}
                     {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}
                     <i className={player.connected === false ? 'is-offline' : ''} />
                   </div>
@@ -132,9 +139,10 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                           : player.ready && !playing
                             ? 'Sẵn sàng'
                             : 'Người chơi'}
-                    {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark}`}
+                    {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark === 'r' ? 'Đỏ' : mark}`}
                   </small>
                   {room.game === 'CHESS' && player.rating !== undefined && <RankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 10} compact />}
+                  {room.game === 'XIANGQI' && player.rating !== undefined && <XiangqiRankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 0} />}
                 </div>
                 {host && !mine && (
                   <details className="row-menu">
@@ -245,7 +253,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
               {arena && <span className="player-turn-label">{finished ? 'Ván đã kết thúc' : countdown ? 'Sắp bắt đầu' : active ? mine ? 'Lượt của bạn' : 'Đang đi cờ' : 'Đang chờ lượt'}</span>}
               {urgent && (
                 <p className="time-warning" role="status"><TriangleAlert size={13} />
-                  {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · Hết giờ sẽ chuyển lượt` : 'Sắp hết tổng thời gian!' }
+                  {seconds !== null && seconds <= 5 ? `Còn ${seconds} giây · ${room.game === 'XIANGQI' ? 'Hết giờ xử thua' : 'Hết giờ sẽ chuyển lượt'}` : 'Sắp hết tổng thời gian!' }
                 </p>
               )}
               {arena && captured && (mark === 'w' || mark === 'b') && (
@@ -255,7 +263,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
           )
         })}
       </ul>
-      {arena && playing && state?.lastSkippedTurn && now - state.lastSkippedTurn.at < 4000 && (
+      {arena && playing && state && 'lastSkippedTurn' in state && state.lastSkippedTurn && now - state.lastSkippedTurn.at < 4000 && (
         <div className="turn-skipped-notice" role="status" key={state.lastSkippedTurn.at}>
           <Timer size={16} />
           {state.lastSkippedTurn.nickname} hết giờ.{state.lastSkippedTurn.automaticMove

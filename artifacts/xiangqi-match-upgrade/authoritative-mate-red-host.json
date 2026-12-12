@@ -1,0 +1,242 @@
+{
+  "hasPassword": false,
+  "version": 4,
+  "id": "67cd42d0-1211-4621-818d-e025269778a2",
+  "matchId": "af82dab3-9b35-4d76-bd19-2b21ac3120ea",
+  "matchScore": {
+    "game": "XIANGQI",
+    "players": [
+      {
+        "socketId": "5wXviNwaNpNoaTLNAAAD",
+        "nickname": "Kỳ thủ đối diện",
+        "wins": 0
+      },
+      {
+        "socketId": "sWAX5gW4D6-qOn-OAAAC",
+        "nickname": "Khách e8cc98",
+        "wins": 1
+      }
+    ],
+    "draws": 0,
+    "completed": 1,
+    "lastMatchId": "af82dab3-9b35-4d76-bd19-2b21ac3120ea"
+  },
+  "settings": {
+    "locked": false,
+    "allowSpectators": true,
+    "readyRequired": false,
+    "turnSeconds": 60,
+    "timeSeconds": 1200,
+    "increment": 0,
+    "mode": "CASUAL",
+    "xiangqiVariant": "OPEN"
+  },
+  "spectators": [],
+  "chessState": null,
+  "xiangqiState": {
+    "variant": "OPEN",
+    "board": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "color": "r",
+        "role": "K",
+        "revealed": true,
+        "identity": "K"
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "color": "r",
+        "role": "R",
+        "revealed": true,
+        "identity": "R"
+      },
+      {
+        "color": "r",
+        "role": "P",
+        "revealed": true,
+        "identity": "P"
+      },
+      {
+        "color": "r",
+        "role": "R",
+        "revealed": true,
+        "identity": "R"
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "color": "b",
+        "role": "K",
+        "revealed": true,
+        "identity": "K"
+      },
+      null,
+      null,
+      null,
+      null
+    ],
+    "moves": [
+      {
+        "from": "e7",
+        "to": "e8",
+        "piece": {
+          "color": "r",
+          "role": "P",
+          "revealed": true,
+          "identity": "P"
+        }
+      }
+    ],
+    "captures": [],
+    "turn": "b",
+    "check": true,
+    "winner": "r",
+    "reason": "CHECKMATE",
+    "players": {
+      "r": {
+        "socketId": "sWAX5gW4D6-qOn-OAAAC",
+        "nickname": "Khách e8cc98",
+        "joinedAt": "2026-12-12T09:14:03.701Z",
+        "accountId": "b7fe65fd-067e-4517-b3be-b67fc3b38e01",
+        "registered": false,
+        "connected": true,
+        "ready": false
+      },
+      "b": {
+        "socketId": "5wXviNwaNpNoaTLNAAAD",
+        "nickname": "Kỳ thủ đối diện",
+        "joinedAt": "2026-12-12T09:14:04.903Z",
+        "accountId": "bbc18f1f-0119-475a-bca6-583c453ff626",
+        "registered": false,
+        "connected": true,
+        "ready": false
+      }
+    },
+    "remaining": {
+      "r": 1198949,
+      "b": 1200000
+    },
+    "incrementMs": 0,
+    "turnSeconds": 60,
+    "turnDeadlineAt": 1797066906019,
+    "startsAt": 1797066844968,
+    "lastTick": 1797066846019,
+    "drawOffer": null
+  },
+  "code": "DDEJW4",
+  "name": "QA_MATE_RED_HOST",
+  "game": "XIANGQI",
+  "visibility": "PUBLIC",
+  "status": "PLAYING",
+  "maxPlayers": 2,
+  "hostSocketId": "sWAX5gW4D6-qOn-OAAAC",
+  "players": [
+    {
+      "socketId": "sWAX5gW4D6-qOn-OAAAC",
+      "nickname": "Khách e8cc98",
+      "joinedAt": "2026-12-12T09:14:03.701Z",
+      "accountId": "b7fe65fd-067e-4517-b3be-b67fc3b38e01",
+      "registered": false,
+      "connected": true,
+      "ready": false
+    },
+    {
+      "socketId": "5wXviNwaNpNoaTLNAAAD",
+      "nickname": "Kỳ thủ đối diện",
+      "joinedAt": "2026-12-12T09:14:04.903Z",
+      "accountId": "bbc18f1f-0119-475a-bca6-583c453ff626",
+      "registered": false,
+      "connected": true,
+      "ready": false
+    }
+  ],
+  "messages": [
+    {
+      "id": "cabb2de4-485b-4b16-98eb-dba198378110",
+      "senderSocketId": "system",
+      "nickname": "Hệ thống",
+      "text": "Ván XIANGQI đã bắt đầu.",
+      "sentAt": "2026-12-12T09:14:04.968Z"
+    }
+  ],
+  "caroState": null,
+  "pictionaryState": null,
+  "createdAt": "2026-12-12T09:14:03.701Z"
+}
