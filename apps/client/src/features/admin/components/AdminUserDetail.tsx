@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import type { AdminUserDetail as Detail } from '@multigame/contracts/admin'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import type { AdminAudit as Audit, AdminPage, AdminUserDetail as Detail } from '@multigame/contracts/admin'
+import type { Match } from '../../game/types'
 import { ArrowLeft, Pencil, Shield, Ban, KeyRound, LockKeyhole, Wallet } from 'lucide-react'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { useAppStore } from '../../../stores/app.store'
 import { Avatar } from '../../../components/common/Avatar'
 import { Button } from '../../../components/ui/Button'
 import { Loading, ErrorState } from '../../../components/feedback/Feedback'
-import { AdminHeading, dateTime, roleLabel } from './AdminShared'
+import { AdminHeading, Pagination, dateTime, roleLabel } from './AdminShared'
 import { appealStatusLabel, auditActionLabel, gameLabel, matchStatusLabel } from '../labels'
 import {
   actionLabel,
@@ -18,14 +19,47 @@ import {
 } from './AdminUserActions'
 
 const icons = { profile: Pencil, role: Shield, revoke: KeyRound, ban: Ban, password: LockKeyhole }
+const PAGE_SIZE = 5
 
 export default function AdminUserDetail() {
   const { id } = useParams(),
+    [params, setParams] = useSearchParams(),
     query = useApiQuery<Detail>('admin-user-detail', '/admin/users/' + id),
     actor = useAppStore((s) => s.account)
+  const matchesPage = Math.max(1, Number(params.get('matchesPage')) || 1),
+    auditPage = Math.max(1, Number(params.get('auditPage')) || 1),
+    matches = useApiQuery<AdminPage<Match>>(
+      'admin-user-matches',
+      '/admin/matches?' +
+        new URLSearchParams({
+          accountId: id || '',
+          page: String(matchesPage),
+          pageSize: String(PAGE_SIZE)
+        }),
+      !!id
+    ),
+    audit = useApiQuery<AdminPage<Audit>>(
+      'admin-user-audit',
+      '/admin/audit?' +
+        new URLSearchParams({
+          targetId: id || '',
+          page: String(auditPage),
+          pageSize: String(PAGE_SIZE)
+        }),
+      !!id
+    )
   const [mode, setMode] = useState<UserActionMode | null>(null),
     user = query.data?.user,
     isAdmin = actor?.role === 'ADMIN'
+  const setPage = (key: 'matchesPage' | 'auditPage', page: number) =>
+    setParams(
+      (p) => {
+        if (page > 1) p.set(key, String(page))
+        else p.delete(key)
+        return p
+      },
+      { replace: true }
+    )
   if (query.isLoading) return <Loading />
   if (query.error || !user)
     return (
@@ -133,14 +167,26 @@ export default function AdminUserDetail() {
               <h2>Trận đấu gần đây</h2>
               <Link to={'/admin/matches?accountId=' + id}>Tất cả trận</Link>
             </div>
-            {query.data?.recentMatches.length ? (
-              query.data.recentMatches.map((m) => (
-                <Link className="admin-list-row" to={'/admin/matches/' + m.id} key={m.id}>
-                  <strong>{gameLabel(m.game)}</strong>
-                  <span className="admin-status">{matchStatusLabel(m.status)}</span>
-                  <small>{dateTime(m.endedAt)}</small>
-                </Link>
-              ))
+            {matches.isLoading ? (
+              <Loading label="Đang tải trận đấu…" />
+            ) : matches.error ? (
+              <ErrorState message={matches.error.message} retry={() => void matches.refetch()} />
+            ) : matches.data?.items.length ? (
+              <>
+                {matches.data.items.map((m) => (
+                  <Link className="admin-list-row" to={'/admin/matches/' + m.id} key={m.id}>
+                    <strong>{gameLabel(m.game)}</strong>
+                    <span className="admin-status">{matchStatusLabel(m.status)}</span>
+                    <small>{dateTime(m.endedAt)}</small>
+                  </Link>
+                ))}
+                <Pagination
+                  page={matches.data.page}
+                  pageSize={matches.data.pageSize}
+                  total={matches.data.total}
+                  onChange={(page) => setPage('matchesPage', page)}
+                />
+              </>
             ) : (
               <p className="hint">Chưa có trận đấu.</p>
             )}
@@ -150,14 +196,26 @@ export default function AdminUserDetail() {
               <h2>Lịch sử quản trị</h2>
               <Link to={'/admin/audit?targetId=' + id}>Toàn bộ nhật ký</Link>
             </div>
-            {query.data?.audit.length ? (
-              query.data.audit.map((a) => (
-                <div className="admin-list-row" key={a.id}>
-                  <strong>{auditActionLabel(a.action)}</strong>
-                  <span>{a.actorName}</span>
-                  <small>{dateTime(a.createdAt)}</small>
-                </div>
-              ))
+            {audit.isLoading ? (
+              <Loading label="Đang tải lịch sử quản trị…" />
+            ) : audit.error ? (
+              <ErrorState message={audit.error.message} retry={() => void audit.refetch()} />
+            ) : audit.data?.items.length ? (
+              <>
+                {audit.data.items.map((a) => (
+                  <div className="admin-list-row" key={a.id}>
+                    <strong>{auditActionLabel(a.action)}</strong>
+                    <span>{a.actorName}</span>
+                    <small>{dateTime(a.createdAt)}</small>
+                  </div>
+                ))}
+                <Pagination
+                  page={audit.data.page}
+                  pageSize={audit.data.pageSize}
+                  total={audit.data.total}
+                  onChange={(page) => setPage('auditPage', page)}
+                />
+              </>
             ) : (
               <p className="hint">Chưa có hoạt động liên quan.</p>
             )}

@@ -73,7 +73,8 @@ describe('Game hub', () => {
     await waitFor(() =>
       expect(socketApi.command).toHaveBeenCalledWith(expect.anything(), 'matchmaking:join', {
         game: 'CHESS',
-        mode: 'CASUAL'
+        mode: 'CASUAL',
+        clock: { timeSeconds: 1200, increment: 0, turnSeconds: 60 }
       })
     )
     await waitFor(() =>
