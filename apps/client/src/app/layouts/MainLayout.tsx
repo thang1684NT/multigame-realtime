@@ -81,7 +81,7 @@ export default function MainLayout() {
         {!connected && (
           <div className="connection-banner" role="status">
             <span className="pulse-dot" />
-            {room ? 'Đang kết nối lại — phòng được giữ chỗ 60 giây.' : 'Đang kết nối máy chủ…'}
+            {inRoom && room ? 'Đang kết nối lại — phòng được giữ chỗ 60 giây.' : 'Đang kết nối máy chủ…'}
           </div>
         )}
         <GameHubTabsContext.Provider value={Boolean(hubGame)}>

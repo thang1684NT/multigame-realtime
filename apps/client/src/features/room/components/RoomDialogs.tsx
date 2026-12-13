@@ -1,7 +1,7 @@
 import type { GameKey } from '@multigame/contracts'
 import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
 import { ChessPoolPicker } from '../../chess-ranks/ChessRankPanel'
-import { ArrowRight, Plus, Search, UsersRound } from 'lucide-react'
+import { ArrowRight, KeyRound, Plus, Search, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
@@ -87,7 +87,9 @@ export function RoomDialogs() {
     [protect, setProtect] = useState(false)
   useEffect(() => {
     setError('')
-    setProtect(dialog?.kind === 'join' && Boolean(dialog.password))
+    // Never auto-tick the password box when opening a join dialog from a room card:
+    // the password field appears only after the user deliberately asks for it.
+    setProtect(false)
     if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game) }
   }, [dialog, setError])
   const close = () => {
@@ -206,6 +208,10 @@ export function RoomDialogs() {
                     setDialog(null)
                   })
                 } else {
+                  if (dialog.password && !protect) {
+                    setError('Phòng này có mật khẩu. Bấm "Nhập mật khẩu" để tiếp tục.')
+                    return
+                  }
                   void run(async () => {
                     await join({
                       nickname: nick,
@@ -299,14 +305,24 @@ export function RoomDialogs() {
                       className="code-input"
                     />
                   </Field>
-                  <label className="check-label">
-                    <input
-                      type="checkbox"
-                      checked={protect}
-                      onChange={(event) => setProtect(event.target.checked)}
-                    />
-                    Phòng có mật khẩu
-                  </label>
+                  {dialog.password && !protect ? (
+                    <div className="room-password-prompt">
+                      <KeyRound size={17} aria-hidden="true" />
+                      <span>Phòng này có mật khẩu bảo vệ.</span>
+                      <button type="button" className="text-link" onClick={() => setProtect(true)}>
+                        Nhập mật khẩu
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="check-label">
+                      <input
+                        type="checkbox"
+                        checked={protect}
+                        onChange={(event) => setProtect(event.target.checked)}
+                      />
+                      Phòng có mật khẩu
+                    </label>
+                  )}
                 </>
               )}
               {protect && (

@@ -259,7 +259,13 @@
 .xq-public-rooms .section-heading .btn { padding-block: var(--space-2); min-height: var(--space-10); color: var(--xq-brass); }
 .xq-public-rooms .room-preview-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .xq-public-rooms .empty-rooms { grid-column: 1 / -1; min-height: calc(var(--space-12) * 2); border: 1px dashed var(--xq-border-soft); border-radius: var(--radius-sm); background: var(--xq-surface-soft); color: var(--xq-muted); }
-.xq-public-rooms .room-preview { border-color: var(--xq-border-soft); border-radius: var(--radius-sm); background: var(--xq-surface-soft); }
+.xq-public-rooms .room-preview { border-color: var(--xq-border-soft); border-radius: var(--radius); background: linear-gradient(150deg, var(--xq-surface), var(--xq-surface-soft)); }
+.xq-public-rooms .room-preview.room-card-live { border-color: color-mix(in srgb, var(--xq-brass) 65%, var(--xq-border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--xq-brass) 35%, transparent), var(--xq-card-shadow); }
+.xq-public-rooms .room-game-icon { color: var(--xq-brass); border-color: var(--xq-brass); background: color-mix(in srgb, var(--xq-brass) 14%, var(--xq-surface)); box-shadow: inset 0 0 0 3px var(--xq-surface), inset 0 0 0 4px var(--xq-border-soft); }
+.xq-public-rooms .room-medallion { color: var(--xq-brass); border-color: var(--xq-brass); background: color-mix(in srgb, var(--xq-brass) 14%, var(--xq-surface)); box-shadow: inset 0 0 0 3px var(--xq-surface), inset 0 0 0 4px var(--xq-border-soft); }
+.xq-public-rooms .room-host-crown { background: var(--xq-brass); color: var(--xq-surface); border-color: var(--xq-surface); }
+.xq-public-rooms .room-vs-badge { color: var(--xq-brass); border-color: var(--xq-brass); background: var(--xq-surface); }
+.xq-public-rooms .room-elo-chip { background: var(--xq-cta-gradient); color: var(--xq-button-text); }
 .xq-party { max-width: 840px; margin-inline: auto; }
 .xq-party-variant { width: min(100%, 240px); margin-bottom: var(--space-6); }
 .xq-party .party-card { background: transparent; border: 0; box-shadow: none; padding: 0; }

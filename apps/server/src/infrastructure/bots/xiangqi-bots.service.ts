@@ -19,11 +19,40 @@ export function xiangqiEnginePath(variant: XiangqiVariant) {
 export function xiangqiStrength(elo: number) {
   const level = Math.max(0, Math.min(10, Math.round((elo - 500) / 250)))
   return {
+    level,
     movetime: [60, 80, 100, 140, 220, 300, 450, 600, 800, 1000, 1200][level],
     multipv: level < 4 ? 8 : level < 8 ? 4 : 2,
-    blunder: [55, 40, 28, 18, 10, 6, 3, 2, 1, 0, 0][level],
-    tolerance: Math.max(0, 600 - level * 70)
+    // Temperature (win-rate percentage points) for softmax candidate selection:
+    // high Elo => almost always the engine's best move, low Elo => regularly a move
+    // that gives up several points of win rate, like a human of that level.
+    temperature: [16, 12, 9, 7, 5.2, 3.8, 2.7, 1.9, 1.3, 0.8, 0.35][level],
+    // Fallback only when the engine advertises no MultiPV (single candidate):
+    // a small chance of a random legal move at the lowest levels.
+    blindChance: [20, 12, 6, 0, 0, 0, 0, 0, 0, 0, 0][level]
   }
+}
+
+/** Centipawn score -> expected score percentage (0-100), logistic scale as used by Stockfish WDL. */
+export function winRateFromScore(score: number): number {
+  const cp = Math.max(-1500, Math.min(1500, score))
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1)
+}
+
+/**
+ * Picks among MultiPV candidates with probability decaying by win-rate loss.
+ * Returns the candidate index; the best move (index 0 after sorting) dominates at high Elo.
+ */
+export function pickByWinRateLoss(sortedScores: number[], temperature: number, random: () => number): number {
+  if (sortedScores.length <= 1 || temperature <= 0) return 0
+  const bestWin = winRateFromScore(sortedScores[0])
+  const weights = sortedScores.map(score => Math.exp(-Math.max(0, bestWin - winRateFromScore(score)) / temperature))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  let draw = random() * total
+  for (let index = 0; index < weights.length; index++) {
+    draw -= weights[index]
+    if (draw <= 0) return index
+  }
+  return weights.length - 1
 }
 
 export class XiangqiBots {
@@ -52,7 +81,6 @@ export class XiangqiBots {
   private async search(engine: UciProcess, { state, position, elo, valid }: SearchInput) {
     if (!valid()) return
     const strength = xiangqiStrength(elo)
-    if (randomInt(100) < strength.blunder) return position.legal[randomInt(position.legal.length)]
     return engine.run(async uci => {
       if (!valid()) return
       uci.send('ucinewgame')
@@ -61,7 +89,17 @@ export class XiangqiBots {
         uci.option('EvalFile', net)
         uci.option('ChaseRule', 'none')
       }
-      uci.option('MultiPV', String(strength.multipv))
+      // Native Elo limiting when the engine advertises it (Pikafish/Fairy-Stockfish builds):
+      // the engine itself weakens play toward the target Elo. `option()` is a no-op otherwise,
+      // and below the engines' Elo floor we fall back to win-rate-loss selection instead.
+      const nativeElo = uci.options.has('UCI_LimitStrength') && uci.options.has('UCI_Elo') && elo >= 1280
+      if (nativeElo) {
+        uci.option('UCI_LimitStrength', 'true')
+        uci.option('UCI_Elo', String(Math.max(1280, Math.min(3133, Math.round(elo)))))
+        uci.option('MultiPV', '1')
+      } else {
+        uci.option('MultiPV', String(strength.multipv))
+      }
       await uci.until('isready', line => line === 'readyok')
       if (!valid()) return
       uci.send('position fen ' + position.fen)
@@ -80,8 +118,17 @@ export class XiangqiBots {
       })
       if (!valid()) return
       const choices = [...candidates.values()].filter(candidate => position.legal.includes(candidate.move)).sort((a, b) => b.score - a.score)
-      const eligible = choices.filter(candidate => candidate.score >= choices[0].score - strength.tolerance)
-      if (eligible.length > 1) best = eligible[randomInt(eligible.length)].move
+      if (!nativeElo) {
+        if (choices.length > 1) {
+          // Weaken play by expected win-rate loss, not by blind random moves.
+          const picked = pickByWinRateLoss(choices.map(candidate => candidate.score), strength.temperature, () => randomInt(1_000_000) / 1_000_000)
+          best = choices[picked].move
+        } else if (strength.blindChance > 0 && randomInt(100) < strength.blindChance) {
+          // Engine gave no alternatives (e.g. AB-JChess without MultiPV): only the
+          // shortest searches at the lowest levels may still stumble onto a random move.
+          return position.legal[randomInt(position.legal.length)]
+        }
+      }
       if (!best || !position.legal.includes(best)) throw new Error('Engine trả nước đi không hợp lệ.')
       return best
     })

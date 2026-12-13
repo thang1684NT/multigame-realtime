@@ -7,6 +7,7 @@ import { pictionaryEngine } from '../game-engines/pictionary/pictionary.engine.j
 import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
+import { virtualMoveDelayMs } from '../modules/rooms/services/virtual-rooms.service.js'
 import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
@@ -39,6 +40,7 @@ export function startPlatformTick(context: {
   const choices = new Set<Promise<unknown>>()
   const pendingActions = new Map<string, string>()
   const pendingBots = new Set<string>(), failures = new Map<string, number>(), retryAt = new Map<string, number>()
+  const virtualNextMoveAt = new Map<string, number>()
   let stopped = false
   const command = (room: ActiveRoom, event: string, work: () => unknown | Promise<unknown>) => {
     const key = room.code + ':' + event
@@ -89,7 +91,7 @@ export function startPlatformTick(context: {
   const bots = startScheduler({ name: 'bots', intervalMs: 250, work: () => {
     for (const room of store.allRooms()) {
       const state = room.caroState ?? room.chessState ?? room.xiangqiState
-      if (!state || state.winner || Date.now() < (state.startsAt ?? 0) || pendingBots.has(room.code) || (retryAt.get(room.code) ?? 0) > Date.now()) continue
+      if (!state || state.winner || Date.now() < (state.startsAt ?? 0) || pendingBots.has(room.code) || (retryAt.get(room.code) ?? 0) > Date.now() || (room.virtualRoom && (virtualNextMoveAt.get(room.code) ?? 0) > Date.now())) continue
       const turn = room.caroState?.currentTurn ?? room.chessState?.turn ?? room.xiangqiState!.turn
       const actor = (state.players as Record<string, {socketId: string}>)[turn].socketId
       const bot = room.players.find(player => player.isBot && player.socketId === actor)
@@ -109,7 +111,9 @@ export function startPlatformTick(context: {
           if (typeof move === 'object') { const result = store.applyCaroMove({socketId: actor, code, row: move.row, col: move.col}); if (!result.ok) throw new Error(result.error) }
           else if (current.chessState) store.playChess(actor, code, move.slice(0,2), move.slice(2,4), move[4])
           else store.playXiangqi(actor, code, move.slice(0,2), move.slice(2,4))
-          failures.delete(code); retryAt.delete(code); publish(current)
+          failures.delete(code); retryAt.delete(code)
+          if (current.virtualRoom) virtualNextMoveAt.set(code, Date.now() + virtualMoveDelayMs(bot.botElo ?? 1500))
+          publish(current)
         })
       }).catch(() => {
         if (!valid()) return
@@ -128,6 +132,7 @@ export function startPlatformTick(context: {
       choices.add(choice)
     }
     for (const code of failures.keys()) if (!store.getRoom(code)) { failures.delete(code); retryAt.delete(code) }
+    for (const code of virtualNextMoveAt.keys()) if (!store.getRoom(code)) virtualNextMoveAt.delete(code)
   } })
   const config = startScheduler({ name: 'config', intervalMs: 5000, immediate: true, timeoutMs: 1500, work: async signal => {
     const rows = await boundedJob(prisma.platformConfig.findMany(), 1500, signal)

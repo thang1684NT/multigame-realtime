@@ -95,6 +95,14 @@ export function SocketProvider({ children }: PropsWithChildren) {
     })
     socket.on('disconnect', () => { lobbySubscribed = false; lobby.reset(); set({ connected: false }) })
     socket.on('connect_error', (error) => set({ connectionError: error.message, connected: false }))
+    // Watchdog: if the socket ever ends up manually disconnected (e.g. a remount race
+    // while navigating back from a room), reconnect instead of leaving the banner stuck.
+    const reconnectWatchdog = setInterval(() => {
+      if (!socket.connected && document.visibilityState !== 'hidden') socket.connect()
+    }, 5000)
+    const reconnectNow = () => { if (!socket.connected) socket.connect() }
+    window.addEventListener('pageshow', reconnectNow)
+    window.addEventListener('focus', reconnectNow)
     socket.on('session:ready', ({ account, restoredRoomCode: restoredCode }: { account: Player; restoredRoomCode?: string | null }) => {
       restoredRoomCode = restoredCode ?? null
       restoringSession = false
@@ -229,6 +237,9 @@ export function SocketProvider({ children }: PropsWithChildren) {
     }
     window.addEventListener('session-changed', sessionChanged)
     return () => {
+      clearInterval(reconnectWatchdog)
+      window.removeEventListener('pageshow', reconnectNow)
+      window.removeEventListener('focus', reconnectNow)
       controller.abort()
       updateLobbySubscription.current = null
       window.removeEventListener('session-changed', sessionChanged)

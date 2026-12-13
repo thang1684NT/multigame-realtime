@@ -163,7 +163,7 @@ function ClassicGameHubPage() {
                 rooms={gameRooms}
                 connected={connected}
                 connectionError={connectionError}
-                limit={6}
+                limit={16}
                 emptyMessage={'Chưa có phòng ' + meta.name + ' nào đang mở.'}
                 onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
                 onCreate={openCreateRoom}

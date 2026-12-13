@@ -171,6 +171,10 @@ export type PublicRoomSummary = {
   playerCount: number
   maxPlayers: number
   hostNickname: string
+  /** Host bot/rating Elo when known (system-seeded rooms), for the lobby card badge. */
+  hostElo?: number
+  opponentNickname?: string
+  botVsBot?: boolean
   createdAt: string
 }
 

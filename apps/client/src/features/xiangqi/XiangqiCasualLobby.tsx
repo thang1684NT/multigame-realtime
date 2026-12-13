@@ -72,7 +72,7 @@ export function XiangqiCasualLobby({ canStart, busy, variant, onVariantChange, o
     </section>
     <section className="xq-casual-card xq-casual-rooms" aria-labelledby="xq-rooms-title">
       <div className="section-heading"><h2 id="xq-rooms-title">Phòng chung</h2></div>
-      <div className="room-preview-list hub-room-list"><PublicRoomList rooms={rooms.filter(room => room.game === 'XIANGQI' && room.mode !== 'RANKED')} connected={connected} connectionError={connectionError} limit={8} emptyMessage="Chưa có phòng Cờ tướng nào đang mở." onCreate={validClock ? create : undefined} onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })} /></div>
+      <div className="room-preview-list hub-room-list"><PublicRoomList rooms={rooms.filter(room => room.game === 'XIANGQI' && room.mode !== 'RANKED')} connected={connected} connectionError={connectionError} limit={24} emptyMessage="Chưa có phòng Cờ tướng nào đang mở." onCreate={validClock ? create : undefined} onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })} /></div>
     </section>
   </div>
 }

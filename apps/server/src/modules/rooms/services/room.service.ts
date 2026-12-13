@@ -31,6 +31,12 @@ export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
   matchmakingManaged?: boolean
+  /** System-seeded casual room hosted by a bot persona (test/lobby seeding only, never serialized to clients). */
+  virtualRoom?: boolean
+  virtualBotVsBot?: boolean
+  virtualExpiresAt?: number
+  virtualBotReadyAt?: number
+  virtualFinishedAt?: number
   /** Ranked accept window deadline (epoch ms); cleared once the match starts or expires. */
   readyDeadlineAt?: number
   /** Accounts an admin removed from this room; they cannot rejoin it (server-only, never serialized). */
@@ -86,6 +92,9 @@ export type PublicRoomSummary = {
   playerCount: number
   maxPlayers: number
   hostNickname: string
+  hostElo?: number
+  opponentNickname?: string
+  botVsBot?: boolean
   createdAt: string
 }
 
@@ -98,9 +107,9 @@ export const ROOM_CODE_LENGTH = 6
 export const MAX_CHAT_HISTORY = 100
 export const MAX_ACTIVE_ROOMS = 200
 export const MAX_EXPIRED_CODES = 1000
-function randomPlayerName(players: PlayerInfo[]) {
-  const first = ['Minh', 'Hoàng', 'Khánh', 'Hải', 'Anh', 'Ngọc', 'Thanh', 'Quang', 'Gia', 'Bảo', 'Tuấn', 'Mai']
-  const last = ['Anh', 'Nam', 'Linh', 'An', 'Huy', 'Khang', 'Vy', 'Phúc', 'Long', 'Hà', 'Trâm', 'Sơn']
+export function randomPlayerName(players: PlayerInfo[]) {
+  const first = ['Minh', 'Hoàng', 'Khánh', 'Hải', 'Anh', 'Ngọc', 'Thanh', 'Quang', 'Gia', 'Bảo', 'Tuấn', 'Mai', 'Đức', 'Thảo', 'Phương', 'Dũng', 'Hằng', 'Quân', 'Tú', 'Sang']
+  const last = ['Anh', 'Nam', 'Linh', 'An', 'Huy', 'Khang', 'Vy', 'Phúc', 'Long', 'Hà', 'Trâm', 'Sơn', 'Tuấn', 'Minh', 'Quân', 'Thảo', 'Dương', 'Khánh', 'Bảo', 'Ngọc']
   let name: string
   do { name = `${first[randomInt(first.length)]} ${last[randomInt(last.length)]}${randomInt(10, 100)}` }
   while (players.some(player => player.nickname === name))
@@ -188,6 +197,9 @@ export class LobbyStore {
         playerCount: room.players.length,
         maxPlayers: room.maxPlayers,
         hostNickname: host?.nickname ?? 'Chủ phòng',
+        hostElo: host?.botElo ?? host?.rating,
+        opponentNickname: room.players.find(player => player.socketId !== host?.socketId)?.nickname,
+        botVsBot: room.players.length >= 2 && room.players.every(player => player.isBot),
         createdAt: room.createdAt
       })
     }

@@ -31,6 +31,7 @@ import { botResourceBudget } from '../infrastructure/bots/bot-budget.js'
 import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
+import { VirtualRoomsService } from '../modules/rooms/services/virtual-rooms.service.js'
 import type { QueueEntry } from './events/gateway-context.js'
 import { adminBus, type AdminCommand } from '../infrastructure/messaging/admin.bus.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
@@ -116,6 +117,8 @@ export async function installPlatform(
   stopLegacyPictionaryClock(store)
   const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture, runtime })
   const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture, runtime })
+  // Seeded casual lobby rooms (test/lobby seeding); disabled unless VIRTUAL_ROOMS_PER_GAME > 0.
+  const virtualRooms = new VirtualRoomsService({ io, store, publish })
   accountEvents.on('chat-hidden', hideChat)
   // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
   const applyAdminCommand = async (command: AdminCommand) => {
@@ -342,6 +345,7 @@ export async function installPlatform(
       await stopTick()
       chessMatchmaking.stop()
       xiangqiMatchmaking.stop()
+      virtualRooms.stop()
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)
