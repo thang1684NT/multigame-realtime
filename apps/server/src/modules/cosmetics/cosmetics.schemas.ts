@@ -45,6 +45,8 @@ export const skinInput = z.strictObject({
   description: z.string().trim().max(1000).default(''),
   game: z.enum(['CHESS', 'XIANGQI', '']).default(''),
   sellIndividually: z.boolean().default(true),
+  acceptsXu: z.boolean().default(false),
+  xuPrice: z.number().int().min(0).max(10000000).default(0),
   category: skinCategory,
   rarity: z.enum(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']).default('COMMON'),
   price: z.number().int().min(0).max(1000000),

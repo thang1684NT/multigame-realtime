@@ -2,6 +2,7 @@ import type { ChatMessage, GameKey, MatchScore, PlayerInfo, RoomSettings } from 
 import { CHESS_POOLS, CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
 import { XIANGQI_RANKED, XIANGQI_CASUAL_DEFAULT, type XiangqiState } from '@multigame/contracts/xiangqi'
 import { startXiangqi, moveXiangqi, tickXiangqi, xiangqiView, xiangqiBotPosition, type XiangqiVault } from '../../../game-engines/xiangqi/xiangqi.engine.js'
+import { XU_DEFAULT_STAKE, XU_MAX_STAKE, XU_MIN_STAKE, XU_STAKE_GAMES } from '../../xu/xu.constants.js'
 import { updateMatchScore } from '../../games/services/match-score.service.js'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { caroEngine, type CaroGameState } from '../../../game-engines/caro/caro.engine.js'
@@ -49,6 +50,10 @@ export type ActiveRoom = {
   lastActiveAt?: number
   finishReason?: string
   matchId?: string
+  /** Active MatchStake escrow id for the pending/current casual match (server-side bookkeeping). */
+  xuStakeId?: string
+  /** Both players have escrowed the current settings.xuStake; consumed when a match starts. */
+  xuLocked?: boolean
   settings?: RoomSettings
   passwordHash?: string
   spectators?: PlayerInfo[]
@@ -86,6 +91,7 @@ export type PublicRoomSummary = {
   turnSeconds?: number
   chessPool?: RoomSettings['chessPool']
   xiangqiVariant?: RoomSettings['xiangqiVariant']
+  xuStake?: number
   roundSeconds?: number
   code: string
   name: string
@@ -125,6 +131,38 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
   XIANGQI: 2
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
+
+/** Casual PvP rooms in CARO/CHESS/XIANGQI carry a Xu stake; RANKED, Pictionary and bot rooms never do. */
+export function xuStakeApplicable(game: string, mode?: string): boolean {
+  return (XU_STAKE_GAMES as readonly string[]).includes(game) && mode !== 'RANKED'
+}
+
+/**
+ * A stake must be escrowed before start when this is a 2-player casual game between
+ * real accounts. Rooms driven without account sessions (legacy unit harness, bot rooms)
+ * stay exempt so offline engines remain testable; gateway sessions always carry accountId.
+ */
+export function xuStakeRequired(room: Pick<ActiveRoom, 'game' | 'settings' | 'players'>): boolean {
+  return xuStakeApplicable(room.game, room.settings?.mode)
+    && (room.settings?.xuStake ?? 0) > 0
+    && room.players.length === 2
+    && !room.players.some(player => player.isBot)
+    && room.players.every(player => Boolean(player.accountId))
+}
+
+/** Applies the default stake (or removes it) and validates the configured amount. */
+export function normalizeXuStake(room: ActiveRoom): void {
+  if (!room.settings) return
+  if (!xuStakeApplicable(room.game, room.settings.mode)) {
+    delete room.settings.xuStake
+    delete room.settings.xuAcceptedBy
+    return
+  }
+  room.settings.xuStake ??= XU_DEFAULT_STAKE
+  const stake = room.settings.xuStake
+  if (!Number.isInteger(stake) || stake < XU_MIN_STAKE || stake > XU_MAX_STAKE)
+    throw new Error(`Mức đặt Xu phải từ ${XU_MIN_STAKE} đến ${XU_MAX_STAKE} Xu.`)
+}
 
 function setBoardClockDefault(room: ActiveRoom, settings: Partial<RoomSettings> = {}) {
   if (!['CHESS', 'XIANGQI'].includes(room.game) || !room.settings || settings.turnSeconds !== undefined) return
@@ -205,6 +243,7 @@ export class LobbyStore {
         turnSeconds: room.settings?.turnSeconds,
         chessPool: room.settings?.chessPool,
         xiangqiVariant: room.settings?.xiangqiVariant,
+        xuStake: room.settings?.xuStake,
         roundSeconds: room.settings?.roundSeconds,
         code: room.code,
         name: room.name,
@@ -286,6 +325,7 @@ export class LobbyStore {
       createdAt: now
     }
     setBoardClockDefault(room, input.settings)
+    normalizeXuStake(room)
     if (room.game !== 'CHESS' || room.settings?.mode !== 'RANKED') delete room.settings?.chessPool
     if (room.game !== 'XIANGQI') delete room.settings?.xiangqiVariant
     if (room.game === 'XIANGQI' && room.settings?.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: XIANGQI_RANKED.seconds, increment: 0, turnSeconds: 60 })
@@ -475,6 +515,12 @@ export class LobbyStore {
       (room.settings.timeSeconds ?? 300) < 0
     )
       return { ok: false, error: 'Chế độ xếp hạng cần đồng hồ tổng thời gian.' }
+    if (xuStakeRequired(room)) {
+      if (!room.xuLocked)
+        return { ok: false, error: 'Cần cả hai người chơi đặt Xu trước khi bắt đầu ván chơi thường.' }
+      room.xuLocked = false // consumed by this match; a rematch must escrow again
+      if (room.settings) room.settings.xuAcceptedBy = []
+    }
     updateMatchScore(room)
     const startsAt = Date.now() + 3000
     for (const player of room.players) player.ready = Boolean(player.isBot)
@@ -1064,6 +1110,10 @@ export class LobbyStore {
       ...settings
     }
     setBoardClockDefault(room, settings)
+    normalizeXuStake(room)
+    room.settings.xuAcceptedBy = []
+    room.xuLocked = false
+    delete room.xuStakeId
     if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool
     if (game !== 'XIANGQI') delete room.settings.xiangqiVariant
     if (game === 'XIANGQI' && room.settings.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })

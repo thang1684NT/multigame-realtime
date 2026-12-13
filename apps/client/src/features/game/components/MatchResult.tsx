@@ -14,6 +14,7 @@ import { queryClient } from '../../../lib/query-client'
 import { useBoardView } from '../../room/context/BoardViewContext'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { RematchReadiness } from './RematchReadiness'
+import { XuStakePanel } from '../../xu/components/XuStakePanel'
 
 export function MatchResult({ room }: { room: ActiveRoom }) {
   const [expanded, setExpanded] = useState(true),
@@ -119,6 +120,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         <b className={ratingResult.after >= ratingResult.before ? 'positive' : 'negative'}>{ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before}</b>
       </div>}
       {expanded && self && !room.matchmakingManaged && <RematchReadiness room={room} selfSocketId={socketId} />}
+      {expanded && self && !room.matchmakingManaged && <XuStakePanel room={room} />}
       <div className="result-actions">
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
           await action.leave(gameHubPath(room))

@@ -32,6 +32,8 @@ function setupWallet() {
     if (path === '/payments/packages') return { packages: [{ id: 'pkg-1', slug: 'vnd-10000', name: '10.000đ · 80 xu', amountVnd: 10000, coins: 80, version: 1, active: true, sortOrder: 0 }], enabled: true } as never
     if (path.startsWith('/payments/topups?')) return { items: [] } as never
     if (path === '/cosmetics/wallet?pageSize=20') return { items: [] } as never
+    if (path === '/xu/wallet') return { balance: 1000, held: 0, xuPerVang: 1000, newbieGrant: 1000, dailyGrant: 1000 } as never
+    if (path === '/xu/ledger?pageSize=20') return { items: [], total: 0, page: 1, pageSize: 20, pageCount: 0 } as never
     if (path === '/payments/topups') return { id: 'order-1', orderCode: '123', amountVnd: 10000, coins: 80, status: 'PENDING', checkoutUrl: 'http://127.0.0.1:5173/wallet?mockPay=1&orderCode=123', qrCode: null, expiresAt: null, paidAt: null, creditedAt: null, createdAt: '2026-12-12' } as never
     if (path === '/payments/topups/order-1/simulate') { balance = 180; return { result: 'CREDITED', order: { id: 'order-1', orderCode: '123', amountVnd: 10000, coins: 80, status: 'PAID', checkoutUrl: null, qrCode: null, expiresAt: null, paidAt: '2026-12-12', creditedAt: '2026-12-12', createdAt: '2026-12-12' } } as never }
     throw new Error('Unexpected API: ' + path)
@@ -49,6 +51,7 @@ function setupShop() {
     if (path.startsWith('/cosmetics/bundles?')) return { bundles: [bundle] } as never
     if (path === '/cosmetics/bundles/bundle-1/quote') return { bundleId: 'bundle-1', listPrice: 400, discount: 228, payable: 172, alreadyOwnedCount: 4, missingCount: 3, balance: 500, missingCoins: 0, owned: false, expiresInSeconds: 300 } as never
     if (path === '/cosmetics/bundles/bundle-1/purchase') { balance = 328; return { alreadyOwned: false, paid: 172, balance: 328 } as never }
+    if (path === '/cosmetics/catalog?pageSize=100') return { items: [], total: 0, page: 1, pageSize: 100 } as never
     throw new Error('Unexpected API: ' + path + JSON.stringify(body ?? {}))
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -60,18 +63,18 @@ afterEach(() => { clients.splice(0).forEach(c => c.clear()); vi.resetAllMocks();
 
 it('creates a top-up order from a package and shows the pending payment state', async () => {
   setupWallet()
-  fireEvent.click(await screen.findByRole('button', { name: /Nạp 80 xu/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /Nạp 80 Vàng/ }))
   expect(await screen.findByText('Chờ thanh toán')).toBeInTheDocument()
   expect(platformApi).toHaveBeenCalledWith('/payments/topups', expect.objectContaining({ packageId: 'pkg-1' }))
   fireEvent.click(screen.getByRole('button', { name: 'Mô phỏng thanh toán hoàn tất' }))
-  await waitFor(() => expect(screen.getByText('Đã thanh toán và cộng xu')).toBeInTheDocument())
+  await waitFor(() => expect(screen.getByText('Đã thanh toán và cộng Vàng')).toBeInTheDocument())
 })
 
 it('shows bundle shop with completion price and purchases the whole bundle', async () => {
   setupShop()
   expect((await screen.findAllByText('Bộ Kiểm Thử')).length).toBeGreaterThan(0)
   expect(screen.getByText('Bộ này gồm')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /Mua cả bộ · 172 xu/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Mua cả bộ · 172 Vàng/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận mua' }))
   await waitFor(() => expect(platformApi).toHaveBeenCalledWith('/cosmetics/bundles/bundle-1/purchase', expect.objectContaining({ requestId: expect.any(String) })))
 })

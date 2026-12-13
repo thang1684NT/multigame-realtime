@@ -136,6 +136,10 @@ export type ActiveRoom = {
     mode: 'CASUAL' | 'RANKED'
     chessPool?: import('./chess.js').ChessPool
     xiangqiVariant?: import('./xiangqi.js').XiangqiVariant
+    /** Xu stake per player for CASUAL CARO/CHESS/XIANGQI rooms (absent in RANKED/Pictionary). */
+    xuStake?: number
+    /** Account ids that have accepted (escrowed) the current xuStake. */
+    xuAcceptedBy?: string[]
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number
@@ -155,6 +159,7 @@ export type ActiveRoom = {
 }
 
 export type PublicRoomSummary = {
+  xuStake?: number
   status?: 'WAITING' | 'PLAYING'
   allowSpectators?: boolean
   spectatorCount?: number

@@ -268,7 +268,7 @@ export default function AdminUsers() {
                     </td>
                     <td>
                       {user.balance.toLocaleString('vi-VN')}{' '}
-                      <small className="muted">xu · {user.ownedSkins} skin</small>
+                      <small className="muted">Vàng · {user.ownedSkins} skin</small>
                     </td>
                     <td className="muted">
                       {new Date(user.createdAt).toLocaleDateString('vi-VN')}

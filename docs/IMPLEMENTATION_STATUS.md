@@ -191,3 +191,11 @@ Semgrep có workflow CI; chưa chạy lại Semgrep cục bộ trong lần kiể
 - Chat chưa có retention job xóa định kỳ; chỉ thành viên hiện tại của room còn tồn tại đọc history. Soft-delete moderator giữ bằng chứng audit.
 - P3 giữ nguyên roadmap, không đánh dấu hoàn thành.
 
+## Bổ sung: Xu cho phòng chơi thường (nhánh feat/xu-casual-stakes)
+
+- Tiền nạp đổi tên hiển thị toàn site thành **Vàng** (giá trị không đổi: 10.000đ = 80 Vàng). Thêm ví **Xu** (1 Vàng = 1.000 Xu): tặng tân thủ 1.000 Xu lần đầu chạm ví, điểm danh +1.000 Xu/ngày (tài khoản đã đăng ký), đổi Vàng → Xu idempotent.
+- Mọi phòng CASUAL PvP của Caro/Cờ vua/Cờ tướng (phòng riêng và ghép trận thường) bắt buộc cả hai người đặt Xu trước khi bắt đầu: mặc định 200 Xu, gợi ý 200/500/1.000/1.500/2.000, tùy chỉnh 200–20.000. Thắng nhận pot trừ phí nhà cái 5%, hòa/trận hủy hoàn lại. RANKED miễn phí (chỉ Elo), đấu bot miễn phí luyện tập, Pictionary chưa áp dụng.
+- Skin có cờ `acceptsXu` + `xuPrice` (admin đặt trong Admin → Skins) mua được bằng Xu; các skin còn lại chỉ bán bằng Vàng. Bundle vẫn chỉ bán bằng Vàng ở giai đoạn này.
+- Server: `XuWallet`/`XuTransaction`/`MatchStake` (migration `20261213120000_xu_casual_stakes`), khóa Xu tại `room:xu-accept`, thanh toán trong cùng transaction với `persistMatch`, hoàn Xu khi trận bị hủy hệ thống.
+- Bằng chứng: `src/tests/xu-stakes.test.ts` (11 test) pass; full server 324 test và client 97 test pass; E2E main-flow/chess-ui phần Xu pass. Lưu ý: 3 E2E sẵn có fail (`chess-ui` resume-banner, `game-experience` Back) đã xác minh fail cả trên code gốc trước nhánh này.
+

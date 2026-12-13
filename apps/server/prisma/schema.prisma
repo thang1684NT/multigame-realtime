@@ -89,6 +89,10 @@ model Account {
   sentRoomInvites RoomInvite[] @relation("RoomInviteSender")
   receivedRoomInvites RoomInvite[] @relation("RoomInviteRecipient")
   wallet       Wallet?
+  xuWallet     XuWallet?
+  xuEntries    XuTransaction[]
+  xuStakesA    MatchStake[] @relation("MatchStakePlayerA")
+  xuStakesB    MatchStake[] @relation("MatchStakePlayerB")
   ownedSkins   OwnedSkin[]
   equippedSkins EquippedSkin[]
   walletEntries WalletTransaction[]
@@ -356,6 +360,9 @@ model SkinItem {
   featured     Boolean @default(false)
   // Bundle components are sold only as part of a bundle, never individually.
   sellIndividually Boolean @default(true)
+  // Optional second price in Xu (casual-play currency); only skins flagged here can be bought with Xu.
+  acceptsXu    Boolean @default(false)
+  xuPrice      Int     @default(0)
   previewImage String?
   collection   String @default("")
   theme        Json @default("{}")
@@ -393,6 +400,57 @@ model WalletTransaction {
   createdAt      DateTime @default(now())
   @@index([accountId, createdAt, id])
   @@index([kind, createdAt])
+}
+
+/// Xu wallet: casual-play currency (1 Vang = 1000 Xu). Balance is AVAILABLE xu;
+/// xu locked in an active MatchStake is already debited, so it is not part of this balance.
+model XuWallet {
+  accountId String   @id
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model XuTransaction {
+  id             String     @id @default(uuid())
+  accountId      String
+  account        Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String     @unique
+  matchStakeId   String?
+  matchStake     MatchStake? @relation(fields: [matchStakeId], references: [id], onDelete: SetNull)
+  createdAt      DateTime   @default(now())
+
+  @@index([accountId, createdAt, id])
+  @@index([kind, createdAt])
+}
+
+/// One Xu stake escrowed by both players of a casual CARO/CHESS/XIANGQI match.
+/// Status: PENDING (one side held) -> HELD (both held) -> SETTLED | REFUNDED | CANCELLED.
+model MatchStake {
+  id         String   @id @default(uuid())
+  roomCode   String
+  matchId    String?  @unique
+  game       Game
+  stake      Int
+  rakeBps    Int      @default(500)
+  status     String   @default("PENDING")
+  playerAId  String
+  playerA    Account  @relation("MatchStakePlayerA", fields: [playerAId], references: [id], onDelete: Cascade)
+  playerBId  String
+  playerB    Account  @relation("MatchStakePlayerB", fields: [playerBId], references: [id], onDelete: Cascade)
+  winnerId   String?
+  payout     Int?
+  rakeAmount Int      @default(0)
+  entries    XuTransaction[]
+  createdAt  DateTime @default(now())
+  settledAt  DateTime?
+
+  @@index([roomCode, status, createdAt])
+  @@index([status, createdAt])
 }
 
 model TopupPackage {

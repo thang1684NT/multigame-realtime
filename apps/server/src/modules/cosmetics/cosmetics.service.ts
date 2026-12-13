@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { PublicError } from '../../shared/errors/public.error.js'
 import { serialTransaction } from '../../shared/database/transaction.js'
 import { pageQuery, skinCategory, skinInput, skinTheme } from './cosmetics.schemas.js'
+import { ensureXuWallet } from '../xu/xu.service.js'
 
 export type SkinCategoryValue = z.infer<typeof skinCategory>
 export function gameOfCategory(category: string): SkinGame {
@@ -127,8 +128,9 @@ export class CosmeticsService {
 
   async inventory(accountId: string, game?: string) {
     await this.backfillLegacyBundles(accountId)
-    const [wallet, owned, equippedKnown, bundles] = await Promise.all([
+    const [wallet, xuWallet, owned, equippedKnown, bundles] = await Promise.all([
       this.db.wallet.findUnique({ where: { accountId } }),
+      this.db.xuWallet.findUnique({ where: { accountId } }),
       this.db.ownedSkin.findMany({ where: { accountId }, include: { skin: true }, orderBy: [{ acquiredAt: 'desc' }, { id: 'asc' }] }),
       this.appearance(accountId),
       this.listBundles(game || undefined, accountId)
@@ -138,6 +140,7 @@ export class CosmeticsService {
     const items = owned.filter(entry => !game || skinGameOf(entry.skin) === game)
     return {
       balance: wallet?.balance ?? 0,
+      xuBalance: xuWallet?.balance ?? 0,
       items: items.map(entry => ({ skin: skinView(entry.skin), acquiredAt: entry.acquiredAt.toISOString(), paid: entry.paid })),
       equipped: game === 'CHESS' ? equippedChess : game === 'XIANGQI' ? equippedXiangqi : equippedKnown,
       equippedByGame: { CHESS: equippedChess, XIANGQI: equippedXiangqi },
@@ -146,23 +149,56 @@ export class CosmeticsService {
   }
 
   async purchase(accountId: string, body: unknown) {
-    const { skinId } = z.strictObject({ skinId: z.string().uuid() }).parse(body)
+    const { skinId, paymentMethod } = z.strictObject({
+      skinId: z.string().uuid(),
+      paymentMethod: z.enum(['VANG', 'XU']).default('VANG')
+    }).parse(body)
     return serialTransaction(this.db, async tx => {
       const owned = await tx.ownedSkin.findUnique({ where: { accountId_skinId: { accountId, skinId } } })
-      if (owned) return { alreadyOwned: true, balance: (await tx.wallet.findUnique({ where: { accountId } }))?.balance ?? 0 }
+      if (owned) return {
+        alreadyOwned: true,
+        balance: (await tx.wallet.findUnique({ where: { accountId } }))?.balance ?? 0,
+        xuBalance: (await tx.xuWallet.findUnique({ where: { accountId } }))?.balance ?? 0
+      }
       const skin = await tx.skinItem.findUnique({ where: { id: skinId } })
       if (!skin?.active) throw new PublicError(404, 'SKIN_UNAVAILABLE', 'Skin không còn được bán.')
       if (!skin.sellIndividually) throw new PublicError(409, 'BUNDLE_ONLY', 'Vật phẩm này chỉ bán theo bộ trong cửa hàng.')
+      if (paymentMethod === 'XU') {
+        if (!skin.acceptsXu || skin.xuPrice <= 0)
+          throw new PublicError(409, 'XU_NOT_ACCEPTED', 'Skin này chỉ mua được bằng Vàng.')
+        await ensureXuWallet(tx, accountId)
+        const charged = await tx.xuWallet.updateMany({
+          where: { accountId, balance: { gte: skin.xuPrice } },
+          data: { balance: { decrement: skin.xuPrice } }
+        })
+        if (!charged.count) throw new PublicError(409, 'INSUFFICIENT_XU', `Bạn chưa đủ Xu để mua skin này. Cần ${skin.xuPrice} Xu.`)
+        const xuWallet = await tx.xuWallet.findUniqueOrThrow({ where: { accountId } })
+        await tx.ownedSkin.create({ data: { accountId, skinId, paid: skin.xuPrice } })
+        await tx.xuTransaction.create({
+          data: {
+            accountId, amount: -skin.xuPrice, balanceAfter: xuWallet.balance, kind: 'SKIN_PURCHASE_XU',
+            reason: 'Mua skin bằng Xu: ' + skin.name, idempotencyKey: `xu-skin:${accountId}:${skinId}`
+          }
+        })
+        return {
+          alreadyOwned: false,
+          balance: (await tx.wallet.findUnique({ where: { accountId } }))?.balance ?? 0,
+          xuBalance: xuWallet.balance
+        }
+      }
       await tx.wallet.upsert({ where: { accountId }, create: { accountId }, update: {} })
       const paid = await tx.wallet.updateMany({ where: { accountId, balance: { gte: skin.price } }, data: { balance: { decrement: skin.price } } })
-      if (!paid.count) throw new PublicError(409, 'INSUFFICIENT_COINS', 'Bạn chưa đủ xu để mua skin này.')
+      if (!paid.count) throw new PublicError(409, 'INSUFFICIENT_COINS', 'Bạn chưa đủ Vàng để mua skin này.')
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { accountId } })
       await tx.ownedSkin.create({ data: { accountId, skinId, paid: skin.price } })
       await tx.walletTransaction.create({ data: {
         accountId, amount: -skin.price, balanceAfter: wallet.balance, kind: 'PURCHASE',
         reason: 'Mua skin: ' + skin.name, idempotencyKey: `purchase:${accountId}:${skinId}`
       } })
-      return { alreadyOwned: false, balance: wallet.balance }
+      return {
+        alreadyOwned: false, balance: wallet.balance,
+        xuBalance: (await tx.xuWallet.findUnique({ where: { accountId } }))?.balance ?? 0
+      }
     })
   }
 
@@ -279,7 +315,7 @@ export class CosmeticsService {
       }
       const payable = completionPriceFor(bundle.price, bundle.items, ownedIds, bundle.items.map(i => ({ skinId: i.skinId, weight: i.weight })))
       const charged = await tx.wallet.updateMany({ where: { accountId, balance: { gte: payable } }, data: { balance: { decrement: payable } } })
-      if (!charged.count) throw new PublicError(409, 'INSUFFICIENT_COINS', `Bạn chưa đủ xu để mua bộ này. Còn thiếu ${payable - ((await tx.wallet.findUnique({ where: { accountId } }))?.balance ?? 0)} xu.`)
+      if (!charged.count) throw new PublicError(409, 'INSUFFICIENT_COINS', `Bạn chưa đủ Vàng để mua bộ này. Còn thiếu ${payable - ((await tx.wallet.findUnique({ where: { accountId } }))?.balance ?? 0)} Vàng.`)
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { accountId } })
       const purchase = await tx.bundlePurchase.create({
         data: {
@@ -428,10 +464,10 @@ export class CosmeticsService {
         return { balance: (await tx.wallet.findUniqueOrThrow({ where: { accountId } })).balance, replayed: true }
       }
       const account = await tx.account.findUnique({ where: { id: accountId } })
-      if (!account || account.isGuest) throw new PublicError(400, 'REGISTERED_ACCOUNT_REQUIRED', 'Chỉ cấp xu cho tài khoản đã đăng ký.')
+      if (!account || account.isGuest) throw new PublicError(400, 'REGISTERED_ACCOUNT_REQUIRED', 'Chỉ cấp Vàng cho tài khoản đã đăng ký.')
       await tx.wallet.upsert({ where: { accountId }, create: { accountId }, update: {} })
       const changed = await tx.wallet.updateMany({ where: { accountId, balance: { gte: Math.max(0, -input.amount), lte: 2000000000 - Math.max(0, input.amount) } }, data: { balance: { increment: input.amount } } })
-      if (!changed.count) throw new PublicError(409, 'INVALID_BALANCE', 'Số xu sau điều chỉnh không hợp lệ.')
+      if (!changed.count) throw new PublicError(409, 'INVALID_BALANCE', 'Số Vàng sau điều chỉnh không hợp lệ.')
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { accountId } })
       await tx.walletTransaction.create({ data: { accountId, amount: input.amount, balanceAfter: wallet.balance, kind: 'ADMIN_ADJUSTMENT', reason: input.reason, idempotencyKey: key } })
       await tx.auditLog.create({ data: { actorId: actor.id, action: 'WALLET_ADJUST', targetId: accountId, details: { amount: input.amount, reason: input.reason, balanceAfter: wallet.balance } } })

@@ -48,6 +48,7 @@ describe('Xiangqi queue reservations', () => {
     const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
     expect(room.settings).toMatchObject({ mode: 'CASUAL', xiangqiVariant: 'HIDDEN', ...custom })
     const host = users.find(user => user.id === room.hostSocketId)!
+    for (const socket of [a, b]) expect((await ack(socket, 'room:xu-accept', { code: room.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
     expect(room.xiangqiState).toMatchObject({ variant: 'HIDDEN', remaining: { r: 420000, b: 420000 }, turnSeconds: 45, incrementMs: 3000 })
     room.xiangqiState!.winner = 'DRAW'

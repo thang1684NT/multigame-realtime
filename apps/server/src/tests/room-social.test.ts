@@ -160,6 +160,7 @@ describe('Room security and complete friend invitations', () => {
     expect((await ack(b.socket, 'room:join', { code, nickname: 'ignored', password })).ok).toBe(
       true
     )
+    for (const user of [a, b]) expect((await ack(user.socket, 'room:xu-accept', { code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(a.socket, 'game:start', { code })).ok).toBe(true)
     expect((await ack(a.socket, 'room:security', { code, locked: true })).ok).toBe(true)
     expect(

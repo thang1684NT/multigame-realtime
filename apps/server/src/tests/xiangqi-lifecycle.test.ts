@@ -42,6 +42,12 @@ async function create(mode: 'CASUAL' | 'RANKED' = 'CASUAL') {
   const code = response.room.code
   expect((await ack(b.socket, 'room:join', { code, nickname: 'ignored' })).ok).toBe(true)
   if (mode === 'RANKED') expect((await ack(b.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+  if (mode === 'CASUAL') {
+    for (const user of users.slice(0, 2)) {
+      await prisma.xuWallet.upsert({ where: { accountId: user.id }, create: { accountId: user.id, balance: 5000 }, update: { balance: 5000 } })
+      expect((await ack(user.socket, 'room:xu-accept', { code, requestId: randomUUID() })).ok).toBe(true)
+    }
+  }
   expect((await ack(a.socket, 'game:start', { code })).ok).toBe(true)
   const room = server.store.getRoom(code)!
   Object.assign(room.xiangqiState!, { startsAt: Date.now() - 1, lastTick: Date.now(), turnDeadlineAt: Date.now() + 60000 })
@@ -84,6 +90,7 @@ describe('Xiangqi room lifecycle', () => {
     await ack(a.socket, 'xiangqi:draw', { code: room.code })
     await ack(b.socket, 'xiangqi:draw', { code: room.code })
     expect((await ack(a.socket, 'room:ready', { code: room.code, ready: true })).ok).toBe(true)
+    for (const user of [a, b]) expect((await ack(user.socket, 'room:xu-accept', { code: room.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(b.socket, 'room:ready', { code: room.code, ready: true })).ok).toBe(true)
     const rematch = (await ack(a.socket, 'state:sync')).result
     expect(rematch.matchId).not.toBe(previous)

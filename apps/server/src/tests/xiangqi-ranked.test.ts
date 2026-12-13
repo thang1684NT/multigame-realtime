@@ -101,6 +101,7 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     const room = roomFor(a.socket)
     expect((await ack(b.socket, 'room:join', { nickname: 'Black QA', code: room.code })).ok).toBe(true)
     expect((await ack(c.socket, 'room:join', { nickname: 'Observer QA', code: room.code, spectator: true })).ok).toBe(true)
+    for (const user of [a, b]) expect((await ack(user.socket, 'room:xu-accept', { code: room.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(a.socket, 'game:start', { code: room.code })).ok).toBe(true)
     const state = room.xiangqiState!
     const red = state.players.r.socketId === a.socket.id ? a : b, black = red === a ? b : a

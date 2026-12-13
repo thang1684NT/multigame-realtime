@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { joinRoom } from './helpers'
+import { joinRoom, placeXu } from './helpers'
 
 for (const [slug, name] of [['chess', 'Cờ vua'], ['caro', 'Caro']]) {
   test(`${name}: casual room, live spectator skins and perspectives, fullscreen and Back`, async ({ page, browser }) => {
@@ -23,6 +23,7 @@ for (const [slug, name] of [['chess', 'Cờ vua'], ['caro', 'Caro']]) {
       await page.getByRole('dialog').getByRole('button', { name: 'Tạo phòng', exact: true }).click()
       const code = await page.getByTestId('active-room-code').innerText()
       await joinRoom(opponent, code, 'Bình ' + slug)
+      await placeXu(page); await placeXu(opponent)
       await page.getByRole('button', { name: /^Bắt đầu/ }).click()
       const host = await (await page.request.get('/api/me')).json()
       const other = await (await opponent.request.get('/api/me')).json()

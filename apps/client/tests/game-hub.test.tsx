@@ -75,6 +75,7 @@ describe('Game hub', () => {
       expect(socketApi.command).toHaveBeenCalledWith(expect.anything(), 'matchmaking:join', {
         game: 'CHESS',
         mode: 'CASUAL',
+        xuStake: 200,
         clock: CHESS_CASUAL_DEFAULT
       })
     )

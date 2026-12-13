@@ -22,6 +22,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
       variant: z.enum(['OPEN', 'HIDDEN']).optional(),
       clock: z.strictObject({ timeSeconds: z.union([z.literal(-1), z.number().int().min(30).max(5400)]), increment: z.number().int().min(0).max(60), turnSeconds: z.union([z.literal(0), z.number().int().min(10).max(300)]) }).optional(),
+      xuStake: z.number().int().min(200).max(20000).optional(),
       partyCode: z
         .string()
         .regex(/^[0-9A-F]{8}$/)
@@ -58,6 +59,8 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         throw new Error('Thể thức chỉ dành cho cờ vua xếp hạng.')
       if (input.variant && input.game !== 'XIANGQI') throw new Error('Biến thể chỉ dành cho cờ tướng.')
       if (input.clock && (!['CHESS', 'XIANGQI'].includes(input.game) || input.mode !== 'CASUAL')) throw new Error('Đồng hồ tùy chỉnh chỉ dành cho cờ vua và cờ tướng chơi vui.')
+      const xuStake = input.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI'].includes(input.game) ? input.xuStake ?? 200 : undefined
+      if (input.xuStake !== undefined && xuStake === undefined) throw new Error('Đặt Xu chỉ dành cho trận thường Caro, Cờ vua và Cờ tướng.')
       if (input.game === 'XIANGQI' && input.mode === 'RANKED') {
         if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
         if (members.length !== 1) throw new Error('Cờ tướng xếp hạng chỉ tìm trận đơn.')
@@ -87,6 +90,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
             (input.game !== 'XIANGQI' || (group.variant ?? 'OPEN') === (input.variant ?? 'OPEN')) &&
             (input.game !== 'CHESS' || clockKey(group.clock) === clockKey(input.clock)) &&
             (input.game !== 'XIANGQI' || clockKey(group.clock ?? XIANGQI_CASUAL_DEFAULT) === clockKey(input.clock ?? XIANGQI_CASUAL_DEFAULT)) &&
+            (group.xuStake ?? (group.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI'].includes(group.game) ? 200 : undefined)) === xuStake &&
             group.members.every((id) => io.sockets.sockets.has(id))
         )
         .sort((a, b) => b[1].members.length - a[1].members.length)
@@ -121,7 +125,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
           name: 'Ghép trận ' + input.game,
           game: input.game,
           visibility: 'PRIVATE',
-          settings: { mode: input.mode, ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
+          settings: { mode: input.mode, ...(xuStake !== undefined ? { xuStake } : {}), ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
         })
         for (const id of ids.slice(1)) {
           const candidate = io.sockets.sockets.get(id)!

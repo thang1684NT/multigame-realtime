@@ -36,6 +36,8 @@ const initial = {
   category: 'BOARD' as SkinCategory,
   game: '',
   sellIndividually: true,
+  acceptsXu: false,
+  xuPrice: 0,
   rarity: 'COMMON' as SkinRarity,
   price: 100,
   active: false,
@@ -102,7 +104,7 @@ export default function AdminSkins() {
     <>
       <AdminHeading
         title="Skin & cửa hàng"
-        description="Bộ sưu tập, giá xu và diện mạo trong trận đấu."
+        description="Bộ sưu tập, giá Vàng và diện mạo trong trận đấu."
         action={
           <Button onClick={() => setEditing({ draft: { ...initial, theme: {} } })}>
             <Plus size={17} />
@@ -157,7 +159,7 @@ export default function AdminSkins() {
                   <th>Vật phẩm</th>
                   <th>Loại</th>
                   <th>Bộ sưu tập</th>
-                  <th>Giá xu</th>
+                  <th>Giá Vàng</th>
                   <th>Độ hiếm</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
@@ -322,7 +324,7 @@ export default function AdminSkins() {
               </div>
               <div className="admin-form-row">
                 <label>
-                  Giá xu
+                  Giá Vàng
                   <input
                     type="number"
                     min="0"
@@ -340,6 +342,27 @@ export default function AdminSkins() {
                     max="10000"
                     value={draft.sortOrder}
                     onChange={(e) => patch({ sortOrder: Number(e.target.value) })}
+                  />
+                </label>
+              </div>
+              <div className="admin-form-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={draft.acceptsXu}
+                    onChange={(e) => patch({ acceptsXu: e.target.checked, xuPrice: e.target.checked ? Math.max(draft.xuPrice, 1000) : draft.xuPrice })}
+                  />{' '}
+                  Cho mua bằng Xu
+                </label>
+                <label>
+                  Giá Xu
+                  <input
+                    type="number"
+                    min="0"
+                    max="10000000"
+                    disabled={!draft.acceptsXu}
+                    value={draft.xuPrice}
+                    onChange={(e) => patch({ xuPrice: Number(e.target.value) })}
                   />
                 </label>
               </div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { choose, createRoom, joinRoom } from './helpers'
+import { choose, createRoom, joinRoom, placeXu } from './helpers'
 
 async function expectBoardFits(page: Page) {
   const grid = page.getByRole('grid', { name: 'Bàn cờ vua 8 nhân 8' })
@@ -83,6 +83,7 @@ test('large default board and framed fullscreen fit every square; collapsed chat
     await page.setViewportSize({ width: 1366, height: 768 })
     const code = await createRoom(page, 'Cờ vua', 'An', 'Kiểm tra bố cục ' + suffix)
     await joinRoom(opponent, code, 'Bình')
+    await placeXu(page); await placeXu(opponent)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.locator('.game-start-effect')).toHaveCount(0)
     await expect(page.locator('.arena-players .is-self .person-name > strong')).toHaveText('layout' + suffix)

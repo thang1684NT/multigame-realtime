@@ -38,7 +38,7 @@ export default function AdminTopups() {
   }
 
   return <>
-    <AdminHeading title="Đơn nạp PayOS" description="Đối soát giao dịch nạp xu; xu chỉ được cộng sau khi PayOS xác nhận qua webhook hoặc đối soát." />
+    <AdminHeading title="Đơn nạp PayOS" description="Đối soát giao dịch nạp Vàng; Vàng chỉ được cộng sau khi PayOS xác nhận qua webhook hoặc đối soát." />
     <div className="admin-kpi-grid compact">
       <div className="admin-kpi"><div><span>Tiền nạp đã xác nhận</span></div><strong>{orders.data ? orders.data.statsVnd.toLocaleString('vi-VN') + 'đ' : '—'}</strong></div>
       <div className="admin-kpi"><div><span>Xu đã cấp từ nạp</span></div><strong>{orders.data ? formatCoins(orders.data.statsCoinsCredited) : '—'}</strong></div>
@@ -48,7 +48,7 @@ export default function AdminTopups() {
     <section className="surface admin-table-panel">
       <div className="admin-section-heading padded"><h2>Gói nạp</h2></div>
       {packages.isLoading ? <Loading /> : packages.error ? <ErrorState message={packages.error.message} retry={() => void packages.refetch()} /> : <ul className="wallet-list" style={{ padding: '0 20px' }}>
-        {(packages.data?.packages ?? []).map(pkg => <li key={pkg.id}><span><strong>{pkg.name}</strong><small>{pkg.amountVnd.toLocaleString('vi-VN')}đ · {formatCoins(pkg.coins)} xu · v{pkg.version}</small></span><Button variant="secondary" onClick={() => togglePackage(pkg)} disabled={action.busy}>{pkg.active ? 'Đang mở · Tắt' : 'Đang tắt · Mở'}</Button></li>)}
+        {(packages.data?.packages ?? []).map(pkg => <li key={pkg.id}><span><strong>{pkg.name}</strong><small>{pkg.amountVnd.toLocaleString('vi-VN')}đ · {formatCoins(pkg.coins)} Vàng · v{pkg.version}</small></span><Button variant="secondary" onClick={() => togglePackage(pkg)} disabled={action.busy}>{pkg.active ? 'Đang mở · Tắt' : 'Đang tắt · Mở'}</Button></li>)}
       </ul>}
     </section>
     <section className="surface admin-table-panel">

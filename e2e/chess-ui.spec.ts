@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, joinRoom } from './helpers'
+import { createRoom, joinRoom, placeXu } from './helpers'
 import { mkdir } from 'node:fs/promises'
 
 test('large chess board, capture history, check effects and sidebar controls', async ({
@@ -15,6 +15,7 @@ test('large chess board, capture history, check effects and sidebar controls', a
   try {
     const code = await createRoom(page, 'Cờ vua', 'Chess White', 'Chess visual QA')
     await joinRoom(second, code, 'Chess Black')
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.locator('.game-start-effect strong')).toHaveText('3')
     await expect(page.locator('.game-start-effect strong')).toHaveText('2')
@@ -97,6 +98,7 @@ test('large chess board, capture history, check effects and sidebar controls', a
     await expect(page.locator('.scoreboard-score')).toContainText('Chess Black')
     await expect(page.locator('.scoreboard-score strong').last()).toHaveText('1')
     await page.screenshot({ path: 'docs/ui/qa/chess-defeat-1366.png', animations: 'disabled' })
+    await placeXu(page); await placeXu(second)
     await page.locator('.match-result').getByRole('button', { name: 'Sẵn sàng chơi lại', exact: true }).click()
     await second.locator('.match-result').getByRole('button', { name: 'Sẵn sàng chơi lại', exact: true }).click()
     await expect(page.locator('.match-result')).toHaveCount(0)
@@ -124,6 +126,7 @@ test('low turn time warns and forfeits once the authoritative deadline expires',
       })
       if (!result.ok) throw new Error(result.error)
     }, code)
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.locator('.game-start-effect')).toHaveCount(0, { timeout: 6000 })
     await expect(page.locator('.player-tile.is-self .time-warning')).toContainText('Hết giờ xử thua', { timeout: 10000 })

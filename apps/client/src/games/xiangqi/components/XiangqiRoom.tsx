@@ -21,6 +21,8 @@ import { xiangqiSkinStyle } from '../../../features/xiangqi-skins/resolve'
 import { GameBackButton } from '../../../components/common/GameBackButton'
 import { gameHubPath } from '../../../lib/game-navigation'
 import { GameStartEffect } from '../../../features/game/components/GameStartEffect'
+import { XuStakePanel } from '../../../features/xu/components/XuStakePanel'
+import { xuBothAccepted } from '../../../features/xu/hooks'
 
 const XiangqiGame = lazy(() => import('../index'))
 
@@ -41,7 +43,7 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
     return () => clearInterval(timer)
   }, [pendingRanked, room.readyDeadlineAt])
   const readySecondsLeft = pendingRanked ? Math.max(0, Math.ceil(((room.readyDeadlineAt ?? 0) - readyNow) / 1000)) : 0
-  const canStart = host && !pendingRanked && room.players.length === 2
+  const canStart = host && !pendingRanked && room.players.length === 2 && xuBothAccepted(room)
   return <section ref={fullscreen.ref} className={`xq-system xq-room ${state ? 'xq-playing-screen' : ''} ${fullscreen.active ? 'xq-room-expanded' : ''}`} aria-label="Kỳ viện cờ tướng">
     <header className="xq-room-header room-header">
       <div className="xq-room-title">{fullscreen.active && <GameBackButton roomCode={room.code} />}<span className="xq-title-seal" aria-hidden="true">弈</span><div>{room.matchmakingManaged ? <h1>{XIANGQI_VARIANTS[variant].label} · 20+0</h1> : <><span className="xq-eyebrow">{XIANGQI_VARIANTS[variant].label} · {room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}</span><h1>{room.name}</h1></>}</div></div>
@@ -69,6 +71,7 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
           <div className="xq-waiting-art"><h2>Chờ khai cuộc</h2><p>{XIANGQI_VARIANTS[variant].label} · {room.players.length}/2 người chơi</p></div>
           <div className="xq-waiting-body"><XiangqiDivider /><div className="xq-waiting-players" aria-label="Danh sách thành viên">{(['b', 'r'] as const).map((color, index) => <XiangqiPlayerCard key={color} room={room} player={room.players[index === 0 ? 1 : 0]} color={color} now={Date.now()} />)}</div><p className="xq-muted">{room.players.length < 2 ? 'Mời bạn bằng mã phòng, hoặc luyện tập cùng kỳ thủ máy.' : 'Hai kỳ thủ đã nhập cuộc. Cùng sẵn sàng khai cuộc.'} Màu đỏ/đen được bốc ngẫu nhiên mỗi ván; bên đỏ đi trước.</p>
             {pendingRanked && <p className="xq-muted ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : `Bấm Sẵn sàng trong ${readySecondsLeft}s`}</p>}
+            <XuStakePanel room={room} />
             <div className="xq-waiting-actions">{self && <XiangqiButton variant={self.ready ? 'secondary' : 'primary'} busy={action.busy} onClick={() => void action.run(() => action.command('room:ready', { code: room.code, ready: !self.ready }))}><Check size={17} />{self.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'}</XiangqiButton>}{canStart && <XiangqiButton busy={action.busy} onClick={() => void action.run(() => action.command('game:start', { code: room.code }))}>Bắt đầu cờ tướng →</XiangqiButton>}</div>
             {host && room.players.length < 2 && room.settings?.mode !== 'RANKED' && <div className="xq-waiting-bot"><XiangqiBotPicker id="xq-waiting-level" value={botElo} onChange={setBotElo} /><XiangqiButton variant="secondary" busy={action.busy} onClick={() => void action.run(() => action.command('room:bot', { code: room.code, elo: botElo }))}><Bot size={17} />Thêm bot</XiangqiButton></div>}
           </div>

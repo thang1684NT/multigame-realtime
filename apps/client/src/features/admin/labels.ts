@@ -35,8 +35,22 @@ export const appealStatusLabel = pick({
 
 export const walletKindLabel = pick({
   PURCHASE: 'Mua skin',
-  ADMIN_ADJUSTMENT: 'Điều chỉnh xu',
-  SKIN_GIFT: 'Tặng skin'
+  ADMIN_ADJUSTMENT: 'Điều chỉnh Vàng',
+  SKIN_GIFT: 'Tặng skin',
+  TOPUP: 'Nạp Vàng',
+  BUNDLE_PURCHASE: 'Mua bộ skin',
+  EXCHANGE_TO_XU: 'Đổi Vàng sang Xu'
+})
+
+export const xuKindLabel = pick({
+  NEWBIE_GRANT: 'Quà tân thủ',
+  DAILY_GRANT: 'Điểm danh hằng ngày',
+  EXCHANGE_IN: 'Đổi từ Vàng',
+  STAKE_HOLD: 'Đặt Xu',
+  STAKE_WIN: 'Thắng Xu',
+  STAKE_REFUND: 'Hoàn Xu',
+  SKIN_PURCHASE_XU: 'Mua skin bằng Xu',
+  ADMIN_ADJUSTMENT: 'Điều chỉnh Xu'
 })
 
 export const auditActionLabel = pick({
@@ -67,7 +81,7 @@ export const auditActionLabel = pick({
   SKIN_GIFT: 'Tặng skin',
   SKIN_CREATE: 'Tạo skin',
   SKIN_UPDATE: 'Sửa skin',
-  WALLET_ADJUST: 'Điều chỉnh xu',
+  WALLET_ADJUST: 'Điều chỉnh Vàng',
   SKIN_ASSET_UPLOAD: 'Tải ảnh skin',
   USER_PASSWORD_RESET: 'Đặt lại mật khẩu',
   ROOM_KICK: 'Mời khỏi phòng',

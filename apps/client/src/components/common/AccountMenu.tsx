@@ -88,7 +88,7 @@ export function AccountMenu() {
           </div>
           <nav aria-label="Tài khoản">
             <Link to="/shop"><ShoppingBag size={18} /><span>Cửa hàng skin</span></Link>
-            <Link to="/wallet"><ShoppingBag size={18} /><span>Ví xu</span></Link>
+            <Link to="/wallet"><ShoppingBag size={18} /><span>Ví Vàng</span></Link>
             <Link to={account?.isGuest ? '/login' : '/profile'}>
               {account?.isGuest ? <LogIn size={18} /> : <UserRound size={18} />}
               <span>{account?.isGuest ? 'Đăng nhập / Đăng ký' : 'Hồ sơ của bạn'}</span>

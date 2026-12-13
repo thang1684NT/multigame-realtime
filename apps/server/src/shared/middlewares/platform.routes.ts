@@ -5,6 +5,7 @@ import { registerPaymentsModule } from '../../modules/payments/payments.module.j
 import { registerVirtualRoomsModule } from '../../modules/rooms/virtual-rooms.module.js'
 import { registerAuthModule } from '../../modules/auth/auth.module.js'
 import { registerFriendshipsModule } from '../../modules/friendships/friendships.module.js'
+import { registerXuModule } from '../../modules/xu/xu.module.js'
 import { registerGamesModule } from '../../modules/games/games.module.js'
 import { registerLeaderboardModule } from '../../modules/leaderboard/leaderboard.module.js'
 import { registerMatchHistoryModule } from '../../modules/match-history/match-history.module.js'
@@ -22,6 +23,7 @@ export function createPlatformRouter(prisma: PrismaClient, store?: LobbyStore) {
   registerFriendshipsModule(context)
   registerAdminModule(context)
   registerCosmeticsModule(context)
+  registerXuModule(context)
   registerPaymentsModule(context)
   registerVirtualRoomsModule(context)
   registerNotificationsModule(context)

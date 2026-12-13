@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, joinRoom } from './helpers'
+import { createRoom, joinRoom, placeXu } from './helpers'
 
 test('native account, chess checkmate, reload recovery and match history', async ({
   page,
@@ -22,6 +22,7 @@ test('native account, chess checkmate, reload recovery and match history', async
   try {
     await joinRoom(second, code, 'Beta')
     await expect(page.getByRole('list', { name: 'Danh sách thành viên' })).toContainText('Beta')
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.getByRole('grid', { name: 'Bàn cờ vua 8 nhân 8' })).toBeVisible()
     await page.getByRole('button', { name: 'f2 P', exact: true }).click()

@@ -6,6 +6,7 @@ import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.serv
 import { PublicError } from '../shared/errors/public.error.js'
 import { realtimeMetrics } from '../infrastructure/observability/realtime.metrics.js'
 import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
+import { XuService } from '../modules/xu/xu.service.js'
 
 export type RoomState = ReturnType<LobbyStore['exportRoom']>
 export type StatePatch = { path: string[]; value?: unknown; remove?: true }
@@ -49,10 +50,13 @@ function leaveResult(value: unknown): value is LeaveResult {
 export async function persistRoomProjection(prisma: PrismaClient, value: unknown, runtime?: RoomRuntime) {
   if (!leaveResult(value)) return
   await persistMatch(prisma, value.projection.room)
-  if (value.projection.abort) await prisma.matchRecord.updateMany({
-    where: { id: value.projection.room.matchId, status: 'IN_GAME' },
-    data: { status: 'ABORTED', endedAt: new Date(), result: { reason: value.projection.abortReason ?? 'PLAYER_LEFT', winners: [], draw: true } }
-  })
+  if (value.projection.abort) {
+    await prisma.matchRecord.updateMany({
+      where: { id: value.projection.room.matchId, status: 'IN_GAME' },
+      data: { status: 'ABORTED', endedAt: new Date(), result: { reason: value.projection.abortReason ?? 'PLAYER_LEFT', winners: [], draw: true } }
+    })
+    if (value.projection.room.xuStakeId) await new XuService(prisma).refundStake(value.projection.room.xuStakeId)
+  }
   const projected = value.projection.room
   if (runtime && projected.ratingResults?.length) await runtime.run({ codes: [projected.code], actorId: 'projection:' + projected.code, event: 'match:ratings' }, () => {
     const current = runtime.store.getRoom(projected.code)

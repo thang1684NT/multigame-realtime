@@ -102,3 +102,11 @@
 @media (max-width: 480px) {
   .topup-actions .btn, .topup-actions button { width: 100%; }
 }
+
+/* Xu wallet section inside the Vang wallet page */
+.xu-wallet-section { display: grid; gap: 12px; margin-top: 18px; padding: 18px; }
+.xu-wallet-section > header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.xu-wallet-section > header h2, .xu-wallet-section > h3 { margin: 0; }
+.xu-wallet-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.xu-wallet-actions form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.xu-wallet-actions input { width: 150px; }

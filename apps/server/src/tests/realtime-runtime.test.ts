@@ -48,6 +48,10 @@ async function create(game: 'CARO' | 'CHESS' | 'XIANGQI') {
   expect(created.ok).toBe(true)
   const code: string = created.room.code
   expect(await ack(users[1].socket, 'room:join', { nickname: 'Runtime B', code })).toMatchObject({ ok: true })
+  for (const user of users) {
+    await prisma.xuWallet.upsert({ where: { accountId: user.id }, create: { accountId: user.id, balance: 5000 }, update: { balance: 5000 } })
+    expect(await ack(user.socket, 'room:xu-accept', { code, requestId: randomUUID() })).toMatchObject({ ok: true })
+  }
   expect(await ack(users[0].socket, 'game:start', { code })).toMatchObject({ ok: true })
   const room = server.store.getRoom(code)!
   const now = Date.now()

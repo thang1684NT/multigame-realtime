@@ -108,6 +108,7 @@ describe('Lifecycle and moderation durable boundaries', () => {
 
   it('does not evict or abort a match before the admin event commits', async () => {
     const current = await room('CHESS')
+    for (const user of users) expect((await ack(user.socket, 'room:xu-accept', { code: current.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(users[0].socket, 'game:start', { code: current.code })).ok).toBe(true)
     const matchId = current.matchId!, commit = blockNextEventCommit()
     let kicked = false

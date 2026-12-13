@@ -34,6 +34,8 @@ import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
 import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
+import { XuStakePanel } from '../../xu/components/XuStakePanel'
+import { xuBothAccepted } from '../../xu/hooks'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { GameBackButton } from '../../../components/common/GameBackButton'
@@ -100,7 +102,7 @@ export default function RoomPage() {
       room.pictionaryState?.status === 'FINISHED'
     )
   const readySecondsLeft = pendingRanked ? Math.max(0, Math.ceil(((room.readyDeadlineAt ?? 0) - readyNow) / 1000)) : 0
-  const canStart = host && !started && !pendingRanked && room.players.length >= meta.minimum
+  const canStart = host && !started && !pendingRanked && room.players.length >= meta.minimum && xuBothAccepted(room)
   const perspective = room.players.some(player => player.socketId === viewedPlayer) ? viewedPlayer : room.players[0]?.socketId ?? null
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
@@ -240,6 +242,7 @@ export default function RoomPage() {
                     </Button>
                   )}
                 </div>
+                <XuStakePanel room={room} />
                 {host && room.game !== 'PICTIONARY' && room.settings?.mode !== 'RANKED' && room.players.length < room.maxPlayers && (
                   <div className="bot-picker">
                     {room.game === 'CHESS' ? <>

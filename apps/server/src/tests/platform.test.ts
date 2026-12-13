@@ -124,6 +124,7 @@ describe('Accounts, social and persistent sessions', () => {
     const guestCookie = secondGuest.headers['set-cookie'][0].split(';')[0]
     const guest = await socketFor(guestCookie)
     expect((await ack(guest, 'room:join', { nickname: 'Khách', code })).ok).toBe(true)
+    for (const socket of [host, guest]) expect((await ack(socket, 'room:xu-accept', { code, requestId: randomUUID() })).ok).toBe(true)
     const started = await ack(host, 'game:start', { code })
     expect(started.ok).toBe(true)
     await new Promise(resolve => setTimeout(resolve, 3000))

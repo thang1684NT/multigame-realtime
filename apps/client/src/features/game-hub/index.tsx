@@ -1,6 +1,8 @@
 import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, LogIn, Plus, ScanLine, Search, Trophy, UsersRound } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Field, Select } from '../../components/ui/Field'
+import { XU_STAKE_PRESETS } from '../xu/hooks'
 import { CHESS_POOLS, type ChessPool, type ChessCasualClock } from '@multigame/contracts/chess'
 import { ChessCasualLobby } from '../chess-ranks/ChessCasualLobby'
 import { ChessRankedLobby } from '../chess-ranks/ChessRankedLobby'
@@ -56,6 +58,7 @@ function ClassicGameHubPage() {
     game = key in GAME_META ? (key as GameKey) : null,
     meta = game ? GAME_META[game] : null,
     mode = hubModeFrom(searchParams.get('mode'))
+  const [xuStake, setXuStake] = useState(200)
   const pool = (searchParams.get('pool') && searchParams.get('pool')! in CHESS_POOLS ? searchParams.get('pool') : 'BLITZ') as ChessPool
   const setPool = (value: ChessPool) => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('pool', value); return next }, { replace: true })
 
@@ -80,6 +83,7 @@ function ClassicGameHubPage() {
         game,
         mode: matchMode,
         ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}),
+        ...(matchMode === 'CASUAL' && game !== 'PICTIONARY' ? { xuStake } : {}),
         ...(clock ? { clock } : {}),
         ...(withParty && party ? { partyCode: party.code } : {})
       })
@@ -121,6 +125,13 @@ function ClassicGameHubPage() {
             </span>
           </div>
         </div>
+        {game !== 'PICTIONARY' && mode === 'CASUAL' && (
+          <Field id="hub-xu-stake" label="Mức Xu trận thường">
+            <Select id="hub-xu-stake" value={xuStake} onChange={event => setXuStake(Number(event.target.value))}>
+              {XU_STAKE_PRESETS.map(value => <option key={value} value={value}>{value} Xu</option>)}
+            </Select>
+          </Field>
+        )}
         {game !== 'CHESS' && <div className="hub-hero-actions">
           <Button
             busy={busy}

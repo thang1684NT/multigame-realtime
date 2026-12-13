@@ -7,12 +7,12 @@ import { requireAdmin } from '../cosmetics/cosmetics.service.js'
 import { payGateway, resolveWebOrigin, type VerifiedWebhook } from './payos.client.js'
 
 export const TOPUP_PACKAGES_SEED = [
-  { slug: 'vnd-10000', name: '10.000đ · 80 xu', amountVnd: 10000, coins: 80, sortOrder: 0 },
-  { slug: 'vnd-20000', name: '20.000đ · 160 xu', amountVnd: 20000, coins: 160, sortOrder: 1 },
-  { slug: 'vnd-50000', name: '50.000đ · 400 xu', amountVnd: 50000, coins: 400, sortOrder: 2 },
-  { slug: 'vnd-100000', name: '100.000đ · 800 xu', amountVnd: 100000, coins: 800, sortOrder: 3 },
-  { slug: 'vnd-200000', name: '200.000đ · 1.600 xu', amountVnd: 200000, coins: 1600, sortOrder: 4 },
-  { slug: 'vnd-500000', name: '500.000đ · 4.000 xu', amountVnd: 500000, coins: 4000, sortOrder: 5 }
+  { slug: 'vnd-10000', name: '10.000đ · 80 Vàng', amountVnd: 10000, coins: 80, sortOrder: 0 },
+  { slug: 'vnd-20000', name: '20.000đ · 160 Vàng', amountVnd: 20000, coins: 160, sortOrder: 1 },
+  { slug: 'vnd-50000', name: '50.000đ · 400 Vàng', amountVnd: 50000, coins: 400, sortOrder: 2 },
+  { slug: 'vnd-100000', name: '100.000đ · 800 Vàng', amountVnd: 100000, coins: 800, sortOrder: 3 },
+  { slug: 'vnd-200000', name: '200.000đ · 1.600 Vàng', amountVnd: 200000, coins: 1600, sortOrder: 4 },
+  { slug: 'vnd-500000', name: '500.000đ · 4.000 Vàng', amountVnd: 500000, coins: 4000, sortOrder: 5 }
 ]
 export async function seedTopupPackages(db: PrismaClient) {
   for (const pkg of TOPUP_PACKAGES_SEED) {
@@ -100,7 +100,7 @@ export class PaymentsService {
   }
 
   async createTopup(accountId: string, body: unknown) {
-    if (!topupsEnabled()) throw new PublicError(503, 'TOPUPS_DISABLED', 'Nạp xu tạm ngừng. Các đơn đã tạo vẫn được xử lý.')
+    if (!topupsEnabled()) throw new PublicError(503, 'TOPUPS_DISABLED', 'Nạp Vàng tạm ngừng. Các đơn đã tạo vẫn được xử lý.')
     const input = z.strictObject({ packageId: z.string().min(1).max(80), requestId: z.string().uuid() }).parse(body)
     const requestHash = hash(input.packageId)
     let order: TopupOrder | null = await this.db.topupOrder.findUnique({ where: { accountId_requestId: { accountId, requestId: input.requestId } } })
@@ -202,14 +202,14 @@ export class PaymentsService {
         data: { balance: { increment: order.coins } }
       })
       if (!credited.count) {
-        await tx.topupOrder.update({ where: { id: order.id }, data: { status: 'REVIEW_REQUIRED', failureReason: 'Vượt giới hạn số dư xu.' } })
+        await tx.topupOrder.update({ where: { id: order.id }, data: { status: 'REVIEW_REQUIRED', failureReason: 'Vượt giới hạn số dư Vàng.' } })
         return mark('REVIEW_REQUIRED', order.id)
       }
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { accountId: order.accountId } })
       await tx.walletTransaction.create({
         data: {
           accountId: order.accountId, amount: order.coins, balanceAfter: wallet.balance, kind: 'TOPUP',
-          reason: `Nạp xu PayOS ${order.amountVnd.toLocaleString('vi-VN')}đ`, idempotencyKey: `payos:topup:${order.id}`,
+          reason: `Nạp Vàng PayOS ${order.amountVnd.toLocaleString('vi-VN')}đ`, idempotencyKey: `payos:topup:${order.id}`,
           topupOrderId: order.id
         }
       })
@@ -322,7 +322,7 @@ export class PaymentsService {
     })
     const data = schema.parse(body)
     if (!id && (!data.slug || !data.name || data.amountVnd === undefined || data.coins === undefined))
-      throw new PublicError(400, 'VALIDATION', 'Thiếu slug/tên/số tiền/số xu cho gói nạp.')
+      throw new PublicError(400, 'VALIDATION', 'Thiếu slug/tên/số tiền/số Vàng cho gói nạp.')
     if (id) {
       const before = await this.db.topupPackage.findUnique({ where: { id } })
       if (!before) throw new PublicError(404, 'NOT_FOUND', 'Không tìm thấy gói nạp.')

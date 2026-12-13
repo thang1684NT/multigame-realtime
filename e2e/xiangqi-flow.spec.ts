@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { choose, createRoom, joinRoom } from './helpers'
+import { choose, createRoom, joinRoom, placeXu } from './helpers'
 
 async function selectVariant(page: Page, variant: 'Cờ ngửa' | 'Cờ úp') {
   const choice = page.getByRole('radio', { name: new RegExp('^' + variant) })
@@ -22,6 +22,7 @@ test('cờ úp reveals moves, keeps captured identities private through reconnec
     await page.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click()
     await page.keyboard.press('Escape')
     await joinRoom(other, code, 'Kỳ thủ đen')
+    await placeXu(page); await placeXu(other)
     await page.getByRole('button', { name: /^Bắt đầu cờ tướng/ }).click()
     await expect(page.locator('.xq-seat-self .xq-player')).toBeVisible()
     const side = await page.locator('.xq-seat-self .xq-player').getAttribute('data-side')

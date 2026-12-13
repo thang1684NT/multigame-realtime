@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
-import { type RoomSettings } from '../../modules/rooms/services/room.service.js'
+import { xuStakeApplicable, type RoomSettings } from '../../modules/rooms/services/room.service.js'
+import { XuService } from '../../modules/xu/xu.service.js'
+import { XU_DEFAULT_STAKE, XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
 import { tryStartPendingRanked } from '../../modules/rooms/services/ranked-ready.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { codeSchema, settingsSchema } from '../events/room.schemas.js'
@@ -17,6 +19,71 @@ export function registerRoomsGateway(context: GatewayContext) {
       })
       .refine((input) => input.locked !== undefined || input.password !== undefined),
     (input) => store.setSecurity(socket.id, input.code, input)
+  )
+  const xu = new XuService(prisma)
+  const xuActiveGame = (room: ReturnType<typeof roomFor>) =>
+    (room.caroState && !room.caroState.winner) ||
+    (room.chessState && !room.chessState.winner) ||
+    (room.xiangqiState && !room.xiangqiState.winner) ||
+    room.pictionaryState?.status === 'DRAWING'
+  handle(
+    'room:xu-configure',
+    z.strictObject({
+      ...codeSchema.shape,
+      stake: z.number().int().min(XU_MIN_STAKE).max(XU_MAX_STAKE)
+    }),
+    async (input) => {
+      const room = roomFor(input.code, true)
+      if (!xuStakeApplicable(room.game, room.settings?.mode))
+        throw new Error('Phòng này không đặt Xu.')
+      if (xuActiveGame(room)) throw new Error('Không đổi mức Xu giữa ván.')
+      if (room.xuStakeId) await xu.cancelStake(room.xuStakeId)
+      room.settings!.xuStake = input.stake
+      room.settings!.xuAcceptedBy = []
+      delete room.xuStakeId
+      room.xuLocked = false
+      return room
+    }
+  )
+  handle(
+    'room:xu-accept',
+    z.strictObject({ ...codeSchema.shape, requestId: z.string().uuid() }),
+    async (input) => {
+      const room = roomFor(input.code)
+      if (!xuStakeApplicable(room.game, room.settings?.mode))
+        throw new Error('Phòng này không đặt Xu.')
+      if (xuActiveGame(room)) throw new Error('Ván đang diễn ra, không đặt thêm Xu.')
+      const humans = room.players.filter(player => !player.isBot)
+      if (humans.length !== 2 || humans.some(player => !player.accountId))
+        throw new Error('Đặt Xu cần 2 người chơi thật trong phòng.')
+      const actorId = socket.data.session.accountId as string
+      if (!humans.some(player => player.accountId === actorId))
+        throw new Error('Bạn không phải người chơi trong ván này.')
+      const result = await xu.acceptStake({
+        roomCode: room.code,
+        game: room.game as never,
+        stake: room.settings?.xuStake ?? XU_DEFAULT_STAKE,
+        playerIds: [humans[0].accountId!, humans[1].accountId!],
+        actorId
+      })
+      room.xuStakeId = result.stakeId
+      room.settings!.xuAcceptedBy = result.acceptedAccountIds
+      room.xuLocked = result.status === 'HELD'
+      return room
+    }
+  )
+  handle(
+    'room:xu-cancel',
+    z.strictObject({ ...codeSchema.shape }),
+    async (input) => {
+      const room = roomFor(input.code)
+      if (xuActiveGame(room)) throw new Error('Không hủy Xu giữa ván.')
+      if (room.xuStakeId) await xu.cancelStake(room.xuStakeId)
+      delete room.xuStakeId
+      room.xuLocked = false
+      if (room.settings) room.settings.xuAcceptedBy = []
+      return room
+    }
   )
   handle(
     'room:invite:respond',
@@ -80,8 +147,10 @@ export function registerRoomsGateway(context: GatewayContext) {
       game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']),
       settings: settingsSchema
     }),
-    (input) => {
+    async (input) => {
       if (!enabledGames().includes(input.game)) throw new Error('Game đang tạm khóa.')
+      const current = roomFor(input.code, true)
+      if (current.xuStakeId) await xu.cancelStake(current.xuStakeId)
       return store.configureRoom(
         socket.id,
         input.code,

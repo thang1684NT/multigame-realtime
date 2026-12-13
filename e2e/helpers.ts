@@ -17,6 +17,10 @@ export async function createRoom(page: Page, game: string, nickname: string, tit
   await expect(code).toBeVisible()
   return code.innerText()
 }
+/** Escrows this player's Xu in a casual PvP room (both players must do it before start). */
+export async function placeXu(page: Page) {
+  await page.getByRole('button', { name: /^Đặt [\d.]/ }).click()
+}
 export async function joinRoom(page: Page, code: string, nickname: string) {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Chọn một ván. Bật cuộc vui.' })).toBeVisible()
