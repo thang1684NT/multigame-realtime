@@ -80,7 +80,11 @@ export default function PublicRoomList({
           onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
         >
           <span className="room-card-top">
-            <span className={'room-medallion ' + room.game.toLowerCase()} aria-hidden="true">{glyph}</span>
+            <span className="room-medallion-wrap">
+              <span className={'room-medallion ' + room.game.toLowerCase()} aria-hidden="true">{glyph}</span>
+              <span className={`room-live-dot ${room.status === 'PLAYING' ? 'is-playing' : 'is-waiting'}`} title={room.status === 'PLAYING' ? 'Đang chơi' : 'Đang chờ'} aria-hidden="true" />
+              <span className="sr-only">{room.status === 'PLAYING' ? 'Đang chơi' : 'Đang chờ'}{(room.spectatorCount ?? 0) > 0 && ` · ${room.spectatorCount} người xem`}</span>
+            </span>
             <span className="room-capacity">
               <UsersRound size={12} aria-hidden="true" />
               <span>{room.playerCount}/{room.maxPlayers}<span className="sr-only"> người chơi</span></span>
@@ -101,7 +105,6 @@ export default function PublicRoomList({
           <span className="room-preview-copy">
             <span className="room-preview-title">
               <strong>{room.name}</strong>
-              {room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
               {room.locked ? (
                 <LockKeyhole size={13} aria-label="Phòng khóa" />
               ) : room.hasPassword ? (
@@ -110,8 +113,8 @@ export default function PublicRoomList({
             </span>
             <span className="room-preview-meta">{format}</span>
             <span className="room-card-foot">
-              <span className={`room-status-pill ${room.status === 'PLAYING' ? 'is-playing' : 'is-waiting'}`}>{room.status === 'PLAYING' ? (room.botVsBot ? 'Đang đấu trực tiếp' : 'Đang đấu') : 'Chờ chơi'}{(room.spectatorCount ?? 0) > 0 && ` · ${room.spectatorCount} người xem`}</span>
-              <span className="room-code-badge" aria-label={`Mã phòng ${room.code}`}>#{room.code}</span>
+              {room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
+              {(room.spectatorCount ?? 0) > 0 && <span className="room-spectators" title={`${room.spectatorCount} người xem`}><Eye size={12} aria-hidden="true" />{room.spectatorCount}</span>}
               <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
                 {spectate ? <Eye size={14} /> : <ArrowRight size={14} />}
               </span>

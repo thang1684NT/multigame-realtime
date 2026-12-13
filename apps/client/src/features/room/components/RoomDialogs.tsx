@@ -1,7 +1,7 @@
 import type { GameKey } from '@multigame/contracts'
 import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
 import { ChessPoolPicker } from '../../chess-ranks/ChessRankPanel'
-import { ArrowRight, KeyRound, Plus, Search, UsersRound } from 'lucide-react'
+import { ArrowRight, Plus, Search, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
@@ -87,8 +87,8 @@ export function RoomDialogs() {
     [protect, setProtect] = useState(false)
   useEffect(() => {
     setError('')
-    // Never auto-tick the password box when opening a join dialog from a room card:
-    // the password field appears only after the user deliberately asks for it.
+    // The protect tick only applies to creating a room; joining shows the
+    // password field directly when the target room has one.
     setProtect(false)
     if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game) }
   }, [dialog, setError])
@@ -208,15 +208,11 @@ export function RoomDialogs() {
                     setDialog(null)
                   })
                 } else {
-                  if (dialog.password && !protect) {
-                    setError('Phòng này có mật khẩu. Bấm "Nhập mật khẩu" để tiếp tục.')
-                    return
-                  }
                   void run(async () => {
                     await join({
                       nickname: nick,
                       code: String(data.get('code')).trim().toUpperCase(),
-                      password: protect ? String(data.get('password') ?? '') : undefined,
+                      password: dialog.password ? String(data.get('password') ?? '') : undefined,
                       spectator: data.has('spectator')
                     })
                     setDialog(null)
@@ -300,32 +296,27 @@ export function RoomDialogs() {
                       minLength={6}
                       maxLength={6}
                       required
-                      autoFocus
+                      autoFocus={!dialog.password}
                       autoComplete="off"
                       className="code-input"
                     />
                   </Field>
-                  {dialog.password && !protect ? (
-                    <div className="room-password-prompt">
-                      <KeyRound size={17} aria-hidden="true" />
-                      <span>Phòng này có mật khẩu bảo vệ.</span>
-                      <button type="button" className="text-link" onClick={() => setProtect(true)}>
-                        Nhập mật khẩu
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="check-label">
-                      <input
-                        type="checkbox"
-                        checked={protect}
-                        onChange={(event) => setProtect(event.target.checked)}
+                  {dialog.password && (
+                    <Field id="room-password" label="Mật khẩu phòng">
+                      <Input
+                        id="room-password"
+                        name="password"
+                        type="password"
+                        maxLength={64}
+                        required
+                        autoComplete="off"
+                        autoFocus
                       />
-                      Phòng có mật khẩu
-                    </label>
+                    </Field>
                   )}
                 </>
               )}
-              {protect && (
+              {dialog.kind === 'create' && protect && (
                 <Field id="room-password" label="Mật khẩu phòng">
                   <Input
                     id="room-password"

@@ -96,6 +96,10 @@ export default function RoomsPage() {
             ? `${filtered.length} phòng phù hợp · chỉ hiển thị phòng giải trí còn chờ`
             : 'Đang kết nối máy chủ…'}
         </p>
+        <p className="rooms-legend" aria-label="Chú thích trạng thái phòng">
+          <span><i className="room-live-dot is-playing room-legend-dot" aria-hidden="true" />Đang chơi</span>
+          <span><i className="room-live-dot is-waiting room-legend-dot" aria-hidden="true" />Đang chờ</span>
+        </p>
         <div className="room-preview-list rooms-page-list">
           <PublicRoomList
             rooms={filtered}

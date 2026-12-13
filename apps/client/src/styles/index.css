@@ -839,7 +839,7 @@ button.danger,
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-3);
 }
 .room-preview {
@@ -2163,6 +2163,16 @@ details[open] > summary {
 @keyframes breathe {
   50% {
     box-shadow: 0 0 0 20px var(--panel-raised);
+  }
+}
+@media (max-width: 1100px) {
+  .room-preview-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .room-preview-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 1100px) {

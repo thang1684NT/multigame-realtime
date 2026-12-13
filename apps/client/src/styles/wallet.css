@@ -1,15 +1,16 @@
 .ready-countdown { font-weight: 700; color: var(--accent); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); background: var(--panel-soft); }
 /* Lobby room cards: player name + Elo badge + live status pill */
 .room-elo-chip { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: .62rem; font-weight: 800; letter-spacing: .02em; color: var(--accent-text); border-radius: var(--radius-pill); padding: 2px 7px; background: var(--accent-gradient); box-shadow: var(--shadow-small); }
-.room-code-badge { display: inline-flex; align-items: center; flex-shrink: 0; font-family: var(--font-family-mono); font-size: .6rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius-pill); padding: 2px 6px; background: var(--panel-soft); }
 .room-card-foot { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-top: 2px; min-width: 0; }
-.room-status-pill { display: inline-flex; align-items: center; gap: 5px; width: fit-content; min-width: 0; margin-top: 2px; font-size: .62rem; font-weight: 700; color: var(--warning); border: 1px solid var(--line-soft); border-radius: var(--radius-pill); padding: 2px 8px; background: var(--panel-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.room-status-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); flex-shrink: 0; }
-.room-status-pill.is-playing { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, var(--line)); background: color-mix(in srgb, var(--success) 12%, var(--panel)); }
-.room-status-pill.is-playing::before { background: var(--success); box-shadow: 0 0 8px var(--success); animation: room-live-pulse 1.6s ease-in-out infinite; }
+/* Status dot on the host medallion: green = playing, yellow = waiting. */
+.room-medallion-wrap { position: relative; display: inline-grid; flex-shrink: 0; }
+.room-live-dot { position: absolute; right: -3px; bottom: -3px; z-index: 1; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--panel); background: var(--warning); }
+.room-live-dot.is-playing { background: var(--success); box-shadow: 0 0 8px var(--success); animation: room-live-pulse 1.6s ease-in-out infinite; }
+.room-legend-dot { position: static; width: 10px; height: 10px; border: 0; flex: none; }
+.room-spectators { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: .62rem; font-weight: 700; color: var(--muted); }
 @keyframes room-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
-  .room-status-pill.is-playing::before { animation: none; }
+  .room-live-dot.is-playing { animation: none; }
   .room-preview { transition: none; }
 }
 .room-preview { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }

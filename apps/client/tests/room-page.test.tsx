@@ -10,6 +10,22 @@ import { useLobbyStore } from '../src/features/lobby/stores/lobby.store'
 import type { ActiveRoom } from '@multigame/contracts'
 afterEach(() => { useLobbyStore.getState().setDialog(null); vi.restoreAllMocks() })
 const sampleRoom: ActiveRoom = { code: 'K7M4P2', name: 'Phòng thử', game: 'CARO', visibility: 'PUBLIC', status: 'WAITING', maxPlayers: 2, hostSocketId: 's1', players: [{socketId: 's1', nickname: 'An', joinedAt: new Date().toISOString()}], messages: [], caroState: null, pictionaryState: null, createdAt: new Date().toISOString() }
+describe('Join dialog password field', () => {
+  it('hides the password tick and field for a normal room', () => {
+    useAppStore.getState().set({ account: null, nickname: 'An' })
+    useLobbyStore.getState().setDialog({ kind: 'join', code: 'ABC123' })
+    render(<MemoryRouter><DialogProvider><RoomDialogs /></DialogProvider></MemoryRouter>)
+    expect(screen.queryByText('Phòng có mật khẩu')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mật khẩu phòng')).not.toBeInTheDocument()
+  })
+  it('shows the password field directly for a password room', () => {
+    useAppStore.getState().set({ account: null, nickname: 'An' })
+    useLobbyStore.getState().setDialog({ kind: 'join', code: 'ABC123', password: true })
+    render(<MemoryRouter><DialogProvider><RoomDialogs /></DialogProvider></MemoryRouter>)
+    expect(screen.getByLabelText('Mật khẩu phòng')).toBeInTheDocument()
+    expect(screen.queryByText('Phòng có mật khẩu')).not.toBeInTheDocument()
+  })
+})
 describe('New room and chat form validation', () => {
  it('rejects a whitespace room name inline and sends no create command', async () => {
   const emit = vi.fn(); useAppStore.getState().set({socket: { emit } as unknown as Socket, connected: true, account: null, nickname: 'An'})

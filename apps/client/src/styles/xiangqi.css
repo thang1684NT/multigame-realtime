@@ -264,7 +264,7 @@
 .xq-public-rooms .section-heading { align-items: center; margin: 0 0 var(--space-4); }
 .xq-public-rooms .section-heading h2 { margin: 0; font-size: var(--font-size-body); font-weight: 650; }
 .xq-public-rooms .section-heading .btn { padding-block: var(--space-2); min-height: var(--space-10); color: var(--xq-brass); }
-.xq-public-rooms .room-preview-list { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: var(--space-3); }
+.xq-public-rooms .room-preview-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
 .xq-public-rooms .empty-rooms { grid-column: 1 / -1; min-height: calc(var(--space-12) * 2); border: 1px dashed var(--xq-border-soft); border-radius: var(--radius-sm); background: var(--xq-surface-soft); color: var(--xq-muted); }
 .xq-public-rooms .room-preview { border-color: var(--xq-border-soft); border-radius: 14px; }
 .xq-public-rooms .room-preview.room-card-live { border-color: color-mix(in srgb, var(--xq-brass) 65%, var(--xq-border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--xq-brass) 35%, transparent), var(--xq-card-shadow); }
