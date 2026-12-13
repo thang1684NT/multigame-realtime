@@ -21,9 +21,9 @@
 .room-medallion.chess { color: var(--text); }
 .room-player-row { display: flex; align-items: center; gap: 4px; }
 .room-player-logo-wrap { position: relative; display: inline-grid; }
-.room-player-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .68rem; font-weight: 800; }
+.room-player-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .85rem; font-weight: 800; }
 .room-player-logo.is-opponent { opacity: .8; }
-.room-host-crown { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warning); color: var(--panel); border: 2px solid var(--panel); box-shadow: var(--shadow-small); }
+.room-host-crown { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--warning); color: var(--panel); border: 2px solid var(--panel); box-shadow: var(--shadow-small); }
 .room-vs-badge { font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); border: 1.5px solid var(--accent); border-radius: var(--radius-pill); padding: 1px 6px; background: var(--panel); }
 .room-player-logo.is-empty { border-style: dashed; color: var(--muted); background: var(--panel-soft); }
 .room-lock-icon { color: var(--warning); flex-shrink: 0; }
@@ -31,7 +31,7 @@
 .room-password-prompt svg { color: var(--warning); flex-shrink: 0; }
 @media (max-width: 520px) {
   .room-medallion { width: 32px; height: 32px; font-size: 16px; }
-  .room-player-logo { width: 21px; height: 21px; font-size: .6rem; }
+  .room-player-logo { width: 26px; height: 26px; font-size: .72rem; }
   .room-card-top { min-height: 32px; }
 }
 .wallet-page { display: grid; gap: var(--space-5); max-width: 1100px; margin: 0 auto; }

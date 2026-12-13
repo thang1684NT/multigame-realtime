@@ -94,12 +94,12 @@ export default function PublicRoomList({
             <span className="room-player-row">
               <span className="room-player-logo-wrap">
                 <span className="room-player-logo">{room.hostNickname.charAt(0).toUpperCase()}</span>
-                <span className="room-host-crown" title="Chủ phòng"><Crown size={9} /></span>
+                <span className="room-host-crown" title="Chủ phòng"><Crown size={11} /></span>
               </span>
               <span className="room-vs-badge">VS</span>
               {versus
                 ? <span className="room-player-logo is-opponent">{(room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
-                : <span className="room-player-logo is-empty"><UserRound size={12} aria-hidden="true" /></span>}
+                : <span className="room-player-logo is-empty"><UserRound size={16} aria-hidden="true" /></span>}
             </span>
           </span>
           <span className="room-preview-copy">
