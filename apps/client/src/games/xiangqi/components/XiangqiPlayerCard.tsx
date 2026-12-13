@@ -29,7 +29,7 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const rating = player?.rating ?? ratingRow?.rating ?? player?.botElo
   const placement = player?.placementPlayed ?? ratingRow?.placementPlayed ?? (player?.isBot ? 10 : 0)
   const username = profile.data?.username ?? (mine ? account?.username : null)
-  const avatar = profile.data?.avatarUrl ?? (mine ? account?.avatarUrl : undefined)
+  const avatar = profile.data?.avatarUrl ?? (mine ? account?.avatarUrl : undefined) ?? player?.avatarPath
   const result = state?.winner ? state.winner === 'DRAW' ? 'Hòa cờ' : state.winner === color ? 'Chiến thắng' : 'Thất bại' : null
   const name = player ? username || xiangqiPlayerName(player) : 'Chờ người chơi'
   const captures = state?.captures.filter(capture => capture.by === color) ?? []

@@ -6,6 +6,7 @@ import { AuthRepository } from '../repositories/auth.repository.js'
 import { sessionCacheFor } from './session-cache.js'
 
 import { accountEvents } from '../../../infrastructure/messaging/account.events.js'
+import { randomDefaultAvatarPath } from '../../media/default-avatars.js'
 export { accountEvents } from '../../../infrastructure/messaging/account.events.js'
 
 const cookieName = 'multigame_session'
@@ -76,7 +77,7 @@ export class Accounts {
     const current = await this.session(readToken(request.headers))
     if (current) return publicAccount(current.account)
     const account = await this.repository.accountCreate({
-      data: { displayName: 'Khách ' + randomBytes(3).toString('hex') }
+      data: { displayName: 'Khách ' + randomBytes(3).toString('hex'), avatarUrl: randomDefaultAvatarPath() }
     })
     return this.issue(account, response)
   }
@@ -93,7 +94,10 @@ export class Accounts {
       email: input.email.toLowerCase(),
       passwordHash,
       displayName: input.displayName,
-      isGuest: false
+      isGuest: false,
+      // Fixed for the account's lifetime until the user customizes it; a guest
+      // upgrading keeps the avatar assigned when the guest was created.
+      avatarUrl: current?.account.avatarUrl ?? randomDefaultAvatarPath()
     }
     const account = current?.account.isGuest
       ? await this.repository.accountUpdate({ where: { id: current.accountId }, data })

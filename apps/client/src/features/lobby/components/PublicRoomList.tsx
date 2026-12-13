@@ -3,6 +3,7 @@ import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { CASUAL_CLOCKS } from '@multigame/contracts/clocks'
 import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { ArrowRight, Crown, Eye, Gauge, KeyRound, LockKeyhole, UserRound, UsersRound } from 'lucide-react'
+import { mediaUrl } from '../../../utils/media'
 type Props = {
   rooms: PublicRoomSummary[]
   connected: boolean
@@ -93,12 +94,12 @@ export default function PublicRoomList({
           <span className="room-versus" aria-hidden="true">
             <span className="room-player-row">
               <span className="room-player-logo-wrap">
-                <span className="room-player-logo">{room.hostNickname.charAt(0).toUpperCase()}</span>
+                <span className="room-player-logo">{room.hostAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.hostAvatarPath)} alt="" referrerPolicy="no-referrer" /> : room.hostNickname.charAt(0).toUpperCase()}</span>
                 <span className="room-host-crown" title="Chủ phòng"><Crown size={11} /></span>
               </span>
               <span className="room-vs-badge">VS</span>
               {versus
-                ? <span className="room-player-logo is-opponent">{(room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
+                ? <span className="room-player-logo is-opponent">{room.opponentAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.opponentAvatarPath)} alt="" referrerPolicy="no-referrer" /> : (room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
                 : <span className="room-player-logo is-empty"><UserRound size={16} aria-hidden="true" /></span>}
             </span>
           </span>

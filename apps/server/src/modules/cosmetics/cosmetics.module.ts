@@ -5,6 +5,7 @@ import { CosmeticsService, requireAdmin } from './cosmetics.service.js'
 import { PublicError } from '../../shared/errors/public.error.js'
 import { uploadSkinAsset } from './cosmetics.assets.js'
 import { readImage, uploadImage } from '../media/media.service.js'
+import { DEFAULT_AVATARS, defaultAvatarPath } from '../media/default-avatars.js'
 import { publicAccount } from '../auth/services/auth.service.js'
 
 export function registerCosmeticsModule(context: HttpContext) {
@@ -41,6 +42,12 @@ export function registerCosmeticsModule(context: HttpContext) {
     const { buffer, contentType } = readImage(req.body, 2 * 1024 * 1024)
     const asset = await uploadImage(buffer, contentType, 'avatars', ctx.account.id)
     const account = await context.prisma.account.update({ where: { id: ctx.account.id }, data: { avatarUrl: asset.path } })
+    return publicAccount(account)
+  }, true, true))
+  router.get('/avatars/defaults', endpoint(async () => DEFAULT_AVATARS.map(avatar => ({ id: avatar.id, label: avatar.label, path: defaultAvatarPath(avatar) })), false))
+  router.post('/me/avatar/default', endpoint(async (req, _res, ctx) => {
+    const { index } = z.strictObject({ index: z.number().int().min(0).max(DEFAULT_AVATARS.length - 1) }).parse(req.body)
+    const account = await context.prisma.account.update({ where: { id: ctx.account.id }, data: { avatarUrl: defaultAvatarPath(DEFAULT_AVATARS[index]) } })
     return publicAccount(account)
   }, true, true))
   router.get('/admin/skins', endpoint(async (req, _res, ctx) => { requireAdmin(ctx.account); return service.catalog(req.query, true) }, true, true, true))

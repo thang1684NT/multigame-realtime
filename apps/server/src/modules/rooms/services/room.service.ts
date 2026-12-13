@@ -23,6 +23,7 @@ import {
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { getWordPack } from '../../games/repositories/word.repository.js'
+import { defaultAvatarForSeed, defaultAvatarPath, randomDefaultAvatarPath } from '../../media/default-avatars.js'
 export type { ChatMessage, PlayerInfo, RoomSettings } from '@multigame/contracts'
 
 export type GameType = GameKey
@@ -93,7 +94,9 @@ export type PublicRoomSummary = {
   maxPlayers: number
   hostNickname: string
   hostElo?: number
+  hostAvatarPath?: string
   opponentNickname?: string
+  opponentAvatarPath?: string
   botVsBot?: boolean
   createdAt: string
 }
@@ -198,7 +201,9 @@ export class LobbyStore {
         maxPlayers: room.maxPlayers,
         hostNickname: host?.nickname ?? 'Chủ phòng',
         hostElo: host?.botElo ?? host?.rating,
+        hostAvatarPath: host?.avatarPath,
         opponentNickname: room.players.find(player => player.socketId !== host?.socketId)?.nickname,
+        opponentAvatarPath: room.players.find(player => player.socketId !== host?.socketId)?.avatarPath,
         botVsBot: room.players.length >= 2 && room.players.every(player => player.isBot),
         createdAt: room.createdAt
       })
@@ -823,7 +828,8 @@ export class LobbyStore {
       isBot: true,
       difficulty,
       ready: true,
-      connected: true
+      connected: true,
+      avatarPath: randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)
@@ -840,7 +846,8 @@ export class LobbyStore {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo,
       botProfileId: profile?.id, rating: profile?.rating ?? elo,
-      placementPlayed: 10, ready: true, connected: true
+      placementPlayed: 10, ready: true, connected: true,
+      avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)
@@ -854,7 +861,8 @@ export class LobbyStore {
     const bot: PlayerInfo = {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo, botProfileId: profile?.id,
-      rating: profile?.rating ?? elo, placementPlayed: 10, ready: true, connected: true
+      rating: profile?.rating ?? elo, placementPlayed: 10, ready: true, connected: true,
+      avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)

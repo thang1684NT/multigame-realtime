@@ -97,6 +97,8 @@ export type PlayerInfo = {
   socketId: string
   nickname: string
   joinedAt: string
+  /** Cloudinary media path of the assigned default avatar (bots; humans resolve via account appearance). */
+  avatarPath?: string
 }
 
 export type ChatMessage = {
@@ -173,7 +175,9 @@ export type PublicRoomSummary = {
   hostNickname: string
   /** Host bot/rating Elo when known (system-seeded rooms), for the lobby card badge. */
   hostElo?: number
+  hostAvatarPath?: string
   opponentNickname?: string
+  opponentAvatarPath?: string
   botVsBot?: boolean
   createdAt: string
 }

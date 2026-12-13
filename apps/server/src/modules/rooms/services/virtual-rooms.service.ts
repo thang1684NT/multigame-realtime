@@ -4,6 +4,7 @@ import { CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
 import { CASUAL_CLOCKS } from '@multigame/contracts/clocks'
 import { XIANGQI_CASUAL_DEFAULT, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { LobbyStore, randomPlayerName, type ActiveRoom } from './room.service.js'
+import { randomDefaultAvatarPath } from '../../media/default-avatars.js'
 
 /**
  * System-seeded casual rooms hosted by a bot persona (lobby seeding / testing only).
@@ -169,7 +170,7 @@ export class VirtualRoomsService {
     room.virtualBotVsBot = botVsBot
     room.virtualExpiresAt = now + randomInt(60, 121) * 60000
     const host = room.players[0]
-    Object.assign(host, { isBot: true, botElo: elo, connected: true, ready: false })
+    Object.assign(host, { isBot: true, botElo: elo, connected: true, ready: false, avatarPath: randomDefaultAvatarPath() })
     if (botVsBot) {
       // Second persona at a neighbouring Elo tier; spectators can watch the pair play.
       const tier = BOT_ELOS.indexOf(elo)

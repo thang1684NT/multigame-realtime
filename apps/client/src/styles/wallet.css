@@ -21,7 +21,8 @@
 .room-medallion.chess { color: var(--text); }
 .room-player-row { display: flex; align-items: center; gap: 4px; }
 .room-player-logo-wrap { position: relative; display: inline-grid; }
-.room-player-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .85rem; font-weight: 800; }
+.room-player-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .85rem; font-weight: 800; overflow: hidden; }
+.room-player-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .room-player-logo.is-opponent { opacity: .8; }
 .room-host-crown { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--warning); color: var(--panel); border: 2px solid var(--panel); box-shadow: var(--shadow-small); }
 .room-vs-badge { font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); border: 1.5px solid var(--accent); border-radius: var(--radius-pill); padding: 1px 6px; background: var(--panel); }

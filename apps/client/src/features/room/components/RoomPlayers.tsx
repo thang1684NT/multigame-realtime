@@ -120,13 +120,13 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
               <div className="player-identity">
                 {arena ? (
                   <div className="player-emblem" aria-hidden="true">
-                    {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : room.chessState
+                    {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : player.avatarPath ? <img className="player-avatar-image" src={mediaUrl(player.avatarPath)} alt="" referrerPolicy="no-referrer" /> : room.chessState
                       ? <ChessPiece piece={mark === 'w' ? 'N' : 'n'} />
                       : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{room.xiangqiState ? XIANGQI_GLYPHS[mark as 'r' | 'b'].K : mark || player.nickname.slice(0, 1)}</span>}
                     {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}
                     <i className={player.connected === false ? 'is-offline' : ''} />
                   </div>
-                ) : <Avatar name={gameName} online={player.connected !== false} />}
+                ) : <Avatar name={gameName} src={appearance?.avatarPath ?? player.avatarPath} online={player.connected !== false} />}
                 <div className="person-name">
                   <strong title={gameName}>
                     {gameName}
