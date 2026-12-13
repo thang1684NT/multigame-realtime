@@ -175,11 +175,23 @@ export class LobbyStore {
   private readonly baseExpiredCodes = new Set<string>()
   private get expiredCodes() { return this.drafts.getStore()?.expired ?? this.baseExpiredCodes }
 
+  /** Bots restored from checkpoints saved before default avatars existed get one assigned on sight. */
+  private ensureBotAvatars(room: { players: PlayerInfo[] }) {
+    const taken = new Set(room.players.map(player => player.avatarPath).filter(Boolean) as string[])
+    for (const player of room.players) {
+      if (!player.isBot || player.avatarPath) continue
+      const seeded = player.botProfileId ? defaultAvatarPath(defaultAvatarForSeed(player.botProfileId)) : undefined
+      player.avatarPath = seeded && !taken.has(seeded) ? seeded : randomDefaultAvatarPath(taken)
+      taken.add(player.avatarPath)
+    }
+  }
+
   listPublicRooms(): PublicRoomSummary[] {
     const summaries: PublicRoomSummary[] = []
     for (const room of this.rooms.values()) {
       if (room.visibility !== 'PUBLIC') continue
       if (room.status === 'PLAYING' && !room.settings?.allowSpectators) continue
+      this.ensureBotAvatars(room)
       const host = room.players.find((player) => player.socketId === room.hostSocketId)
       summaries.push({
         status: room.status,
@@ -942,6 +954,7 @@ export class LobbyStore {
     }
     this.baseExpiredCodes.delete(code)
     const { xiangqiVault, ...fields } = structuredClone(saved)
+    this.ensureBotAvatars(fields)
     const room = current ?? fields
     if (current) {
       for (const key of Object.keys(current)) delete (current as unknown as Record<string, unknown>)[key]
