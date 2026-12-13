@@ -384,6 +384,12 @@ button.danger,
   align-items: center;
   gap: var(--space-4);
 }
+.header-wallet-chips { display: inline-flex; gap: 6px; text-decoration: none; }
+.header-wallet-chips span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel); color: var(--text); font-size: 0.82rem; white-space: nowrap; }
+.header-wallet-chips span em { font-style: normal; opacity: 0.75; }
+.header-wallet-chips .chip-vang { color: var(--warning); }
+.header-wallet-chips .chip-xu { color: var(--accent); }
+@media (max-width: 640px) { .header-wallet-chips em { display: none; } }
 .theme-switch {
   display: inline-flex;
   align-items: center;

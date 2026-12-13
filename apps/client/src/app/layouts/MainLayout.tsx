@@ -11,6 +11,7 @@ import { GameHubTabsContext } from '../../features/game-hub/context'
 import { HubTabs } from '../../features/game-hub/components/HubTabs'
 import { XiangqiHubTabs } from '../../features/xiangqi/XiangqiHubTabs'
 import { RoomDialogs } from '../../features/room/components/RoomDialogs'
+import { HeaderWalletChips } from '../../features/xu/components/HeaderWalletChips'
 import { useTheme } from '../providers/ThemeProvider'
 type Notice = { id: string; readAt: string | null }
 export default function MainLayout() {
@@ -56,6 +57,7 @@ export default function MainLayout() {
           </nav>
         )}
         <div className="header-tools">
+          <HeaderWalletChips />
           <button
             className="theme-switch"
             type="button"

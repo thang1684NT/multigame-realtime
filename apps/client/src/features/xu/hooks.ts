@@ -38,6 +38,15 @@ export function xuBothAccepted(room: XuRoomLike): boolean {
   return room.players.every(player => player.accountId !== undefined && accepted.includes(player.accountId))
 }
 
+/** Compact money display: below 1000 write the full number, from 1000 up use K (10000 -> "10K", 1500 -> "1,5K"). */
+export function formatCompactCoins(value: number): string {
+  const n = Math.round(value)
+  if (Math.abs(n) < 1000) return String(n)
+  const k = n / 1000
+  const text = Number.isInteger(k) ? String(k) : k.toFixed(1).replace('.', ',')
+  return `${text}K`
+}
+
 /** Invalidates every Xu/wallet surface after an exchange, claim or purchase. */
 export function xuInvalidationKeys() {
   return ['xu-wallet', 'my-xu-ledger', 'cosmetics-inventory', 'my-wallet-ledger']

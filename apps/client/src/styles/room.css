@@ -1010,3 +1010,8 @@
 .xu-stake-custom input { width: 150px; }
 .xu-stake-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.88rem; }
 .link-button { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-decoration: underline; }
+
+/* Per-player Xu stake badge on the table (replaces Elo display) */
+.xu-bet-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 3px 9px; border: 1px solid var(--line-soft); border-radius: 999px; color: var(--muted); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.xu-bet-badge.accepted { color: var(--success); border-color: var(--success); }
+.xu-bet-badge.ranked { color: var(--accent); }

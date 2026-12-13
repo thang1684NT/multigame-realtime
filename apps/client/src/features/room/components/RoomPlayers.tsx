@@ -11,9 +11,8 @@ import { Avatar } from '../../../components/common/Avatar'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../hooks/useRoomActions'
-import { RankBadge } from '../../chess-ranks/RankBadge'
 import { useBoardView } from '../context/BoardViewContext'
-import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
+import { XuBetBadge } from '../../xu/components/XuBetBadge'
 import { XIANGQI_GLYPHS } from '@multigame/contracts/xiangqi'
 
 const time = (milliseconds: number) =>
@@ -143,8 +142,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                             : 'Người chơi'}
                     {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark === 'r' ? 'Đỏ' : mark}`}
                   </small>
-                  {room.game === 'CHESS' && player.rating !== undefined && <RankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 10} compact />}
-                  {room.game === 'XIANGQI' && player.rating !== undefined && <XiangqiRankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 0} />}
+                  <XuBetBadge room={room} player={player} />
                 </div>
               </div>
               {host && !mine && !room.matchmakingManaged && (
