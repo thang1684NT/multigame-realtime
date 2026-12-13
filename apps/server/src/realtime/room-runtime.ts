@@ -126,7 +126,24 @@ export class RoomRuntime {
       states.set(checkpoint.roomCode, checkpoint.state as unknown as RoomState)
       this.sequences.set(checkpoint.roomCode, checkpoint.sequence)
     }
-    const events = await this.prisma.roomEvent.findMany({ where: { namespace: this.namespace }, orderBy: [{ roomCode: 'asc' }, { sequence: 'asc' }] })
+    // Only events after each room's checkpoint can change the restored state —
+    // everything at/below the checkpoint sequence is already folded into it.
+    // Loading the whole log (hundreds of MB over time) crashes the Prisma
+    // engine on boot, so fetch per-room remainders and prune folded rows below.
+    const orderBy = [{ roomCode: 'asc' }, { sequence: 'asc' }] as const
+    const events = await this.prisma.roomEvent.findMany({
+      where: { namespace: this.namespace, ...(checkpoints.length ? { roomCode: { notIn: checkpoints.map(checkpoint => checkpoint.roomCode) } } : {}) },
+      orderBy: [...orderBy]
+    })
+    for (let i = 0; i < checkpoints.length; i += 8) {
+      const batch = checkpoints.slice(i, i + 8)
+      const remainders = await Promise.all(batch.map(checkpoint => this.prisma.roomEvent.findMany({
+        where: { namespace: this.namespace, roomCode: checkpoint.roomCode, sequence: { gt: checkpoint.sequence } },
+        orderBy: [{ sequence: 'asc' }]
+      })))
+      for (const rows of remainders) events.push(...rows)
+    }
+    events.sort((a, b) => a.roomCode.localeCompare(b.roomCode) || a.sequence - b.sequence)
     for (const event of events) {
       const sequence = this.sequences.get(event.roomCode) ?? 0
       if (event.sequence <= sequence) continue
@@ -137,6 +154,16 @@ export class RoomRuntime {
     for (const [code, state] of states) this.store.commitRoom(code, state)
     // A process can stop after its event commit and before projecting a removed room's result.
     for (const event of events) await persistRoomProjection(this.prisma, event.response)
+    try {
+      for (let i = 0; i < checkpoints.length; i += 8) {
+        const batch = checkpoints.slice(i, i + 8)
+        await Promise.all(batch.map(checkpoint => this.prisma.roomEvent.deleteMany({
+          where: { namespace: this.namespace, roomCode: checkpoint.roomCode, sequence: { lte: checkpoint.sequence } }
+        })))
+      }
+    } catch (error) {
+      console.error('Failed to prune checkpointed room events during restore.', error)
+    }
     return this.sequences
   }
 
