@@ -20,6 +20,22 @@ export function Inventory() {
   const account = useAppStore(state => state.account), inventory = useInventory(), client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const category = CATEGORIES.includes(params.get('category') as SkinCategory) ? params.get('category') as SkinCategory : 'all'
+  const gameFilter = params.get('game') === 'XIANGQI' ? 'XIANGQI' : params.get('game') === 'CHESS' ? 'CHESS' : 'all'
+  const setGameFilter = (value: string) => setParams(current => {
+    const next = new URLSearchParams(current)
+    if (value === 'all') next.delete('game'); else next.set('game', value)
+    return next
+  })
+  const equipBundleNow = async (bundleId: string, name: string) => {
+    if (saving.current) return
+    saving.current = true; setPending('bundle:' + bundleId); setError('')
+    try {
+      await platformApi(`/cosmetics/bundles/${bundleId}/equip`, {})
+      await Promise.all(['cosmetics-inventory', 'cosmetics-appearance'].map(key => client.invalidateQueries({ queryKey: [key] })))
+      toast('Đã trang bị bộ ' + name + '.')
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Không trang bị được bộ skin.') }
+    finally { saving.current = false; setPending('') }
+  }
   const [search, setSearch] = useState(''), [collection, setCollection] = useState(''), [onlyEquipped, setOnlyEquipped] = useState(false)
   const [pending, setPending] = useState(''), [error, setError] = useState('')
   const saving = useRef(false)
@@ -35,7 +51,8 @@ export function Inventory() {
     const item = choices.find(isEquipped) ?? choices[0]
     return item ? [item] : []
   })
-  const visible = items.filter(item => (category === 'all' || item.category === category)
+  const visible = items.filter(item => (gameFilter === 'all' || (gameFilter === 'XIANGQI' ? item.category.startsWith('XQ_') : !item.category.startsWith('XQ_')))
+    && (category === 'all' || item.category === category)
     && (!collection || item.collection === collection) && (!onlyEquipped || isEquipped(item))
     && `${item.name} ${item.collection} ${CATEGORY_LABELS[item.category]}`.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')))
   const chooseCategory = (value: string) => setParams(current => {
@@ -79,6 +96,19 @@ export function Inventory() {
       })}</div>
       <p className="inventory-local-note">Diện mạo chỉ hiển thị trên màn hình của bạn.</p>
     </section>
+
+    <div className="inventory-game-tabs" role="group" aria-label="Lọc kho đồ theo game">
+      {([['all', 'Tất cả'], ['CHESS', 'Cờ vua'], ['XIANGQI', 'Cờ tướng']] as const).map(([value, label]) => <button type="button" key={value} className={gameFilter === value ? 'active' : ''} aria-pressed={gameFilter === value} onClick={() => setGameFilter(value)}>{label}</button>)}
+    </div>
+    {!!inventory.data.bundles?.length && <section className="inventory-collections" aria-labelledby="inventory-bundles-heading">
+      <header className="inventory-section-heading"><div><h2 id="inventory-bundles-heading">Bộ skin của bạn</h2><p>Trang bị cả bộ cho từng game; hai game không ảnh hưởng nhau.</p></div></header>
+      <div className="inventory-collection-list">{inventory.data.bundles.map(bundle => <article key={bundle.id} className="inventory-collection">
+        <div className="inventory-collection-symbol"><Package size={24} /></div><div className="inventory-collection-copy"><h3>{bundle.name}</h3><p>{bundle.game === 'XIANGQI' ? 'Cờ tướng' : 'Cờ vua'} · {bundle.ownedCount}/{bundle.items.length} thành phần{bundle.owned ? '' : ' · chưa đủ bộ'}</p><span>{bundle.items.slice(0, 3).map(item => CATEGORY_LABELS[item.category]).join(' · ')}{bundle.items.length > 3 ? '…' : ''}</span></div>
+        <div className="inventory-collection-actions">{bundle.owned
+          ? <Button disabled={Boolean(pending) || bundle.equipped} busy={pending === 'bundle:' + bundle.id} onClick={() => void equipBundleNow(bundle.id, bundle.name)}><CheckCheck size={15} />{bundle.equipped ? 'Đang dùng' : 'Trang bị cả bộ'}</Button>
+          : <Link className="btn secondary" to={`/shop?game=${bundle.game}&bundle=${bundle.id}`}>Hoàn thiện bộ</Link>}</div>
+      </article>)}</div>
+    </section>}
 
     {!!collections.length && <section className="inventory-collections" aria-labelledby="inventory-collections-heading">
       <header className="inventory-section-heading"><div><h2 id="inventory-collections-heading">Phối nhanh theo bộ</h2><p>Trang bị cùng lúc các món bạn sở hữu trong bộ.</p></div></header>

@@ -16,6 +16,14 @@ const server = createRealtimeServer(prisma), queued = new Map<string, QueueEntry
 const users: Array<{ id: string; cookie: string; socket: Socket }> = []
 let platform: Awaited<ReturnType<typeof installPlatform>>, matchmaking: XiangqiMatchmaking
 const ack = (socket: Socket, event: string, data: unknown = {}) => socket.timeout(10000).emitWithAck(event, data)
+/** Ranked pairings now wait for every human to press ready (15s window) before the game starts. */
+async function acceptRanked(room: { code: string; players: Array<{ socketId: string; isBot?: boolean }> }) {
+  for (const user of users) {
+    if (room.players.some(player => player.socketId === user.socket.id && !player.isBot)) {
+      expect((await ack(user.socket, 'room:ready', { code: room.code, ready: true })).ok).toBe(true)
+    }
+  }
+}
 beforeAll(async () => {
   platform = await installPlatform(server.io, server.store, prisma, null, 'xiangqi-ranked-' + randomUUID())
   server.httpServer.listen(0, '127.0.0.1')
@@ -67,6 +75,10 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     await matchmaking.join(b.id, b.socket.id!, 'OPEN')
     const room = roomFor(a.socket)
     expect(room.players.every(player => !player.isBot)).toBe(true)
+    expect(room.matchId).toBeUndefined()
+    expect(room.xiangqiState).toBeFalsy()
+    await acceptRanked(room)
+    expect(room.matchId).toBeTruthy()
     expect(room.settings).toMatchObject({ xiangqiVariant: 'OPEN', timeSeconds: 1200, increment: 0, turnSeconds: 60 })
     expect(room.xiangqiState!.remaining).toEqual({ r: 1200000, b: 1200000 })
     expect(queued.has(c.id)).toBe(true)
@@ -98,7 +110,7 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     expect((await ack(c.socket, 'xiangqi:move', { code: room.code, from: 'b2', to: 'b9' })).ok).toBe(false)
     expect((await ack(red.socket, 'xiangqi:move', { code: room.code, from: 'b2', to: 'b9', clientActionId: id })).ok).toBe(true)
     expect((await ack(red.socket, 'xiangqi:move', { code: room.code, from: 'b2', to: 'b9', clientActionId: id })).ok).toBe(true)
-    expect(state.moves).toHaveLength(1)
+    expect(room.xiangqiState!.moves).toHaveLength(1)
     const own = (await ack(red.socket, 'state:sync')).result
     expect(own.xiangqiState.captures[0].identity).toBeTruthy()
     expect(own).not.toHaveProperty('xiangqiVault')
@@ -127,6 +139,7 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     const [a, b] = users
     await ack(a.socket, 'matchmaking:join', { game: 'XIANGQI', mode: 'RANKED', variant: 'HIDDEN' })
     await ack(b.socket, 'matchmaking:join', { game: 'XIANGQI', mode: 'RANKED', variant: 'HIDDEN' })
+    await acceptRanked(roomFor(a.socket))
     expect(roomFor(a.socket).xiangqiState!.variant).toBe('HIDDEN')
     await finishAndLeave([a.socket, b.socket])
     const response = await request(server.app).get('/api/me').set('Cookie', a.cookie)
@@ -145,12 +158,16 @@ describe('Xiangqi matchmaking, socket privacy and Elo', () => {
     await matchmaking.tick(first.since! + 15000)
     const room = roomFor(a.socket), bot = room.players.find(player => player.isBot)!
     expect(bot.botProfileId).toBeTruthy()
+    expect(room.readyDeadlineAt).toBeGreaterThan(Date.now())
+    expect(room.matchId).toBeUndefined()
     expect(bot.nickname).not.toMatch(/BOT|Pikafish|AB-JChess/i)
     expect(bot.nickname).not.toBe(room.players.find(player => !player.isBot)!.nickname)
     await matchmaking.join(b.id, b.socket.id!, 'OPEN')
     await matchmaking.tick(queued.get(b.id)!.since! + 15000)
     const other = roomFor(b.socket)
     expect(other.players.find(player => player.isBot)!.botProfileId).not.toBe(bot.botProfileId)
+    await acceptRanked(room)
+    await acceptRanked(other)
     room.xiangqiState!.winner = room.xiangqiState!.players.r.socketId === a.socket.id ? 'r' : 'b'; room.xiangqiState!.reason = 'RESIGN'
     await persistMatch(prisma, room)
     const changes = await prisma.xiangqiRatingChange.findMany({ where: { matchId: room.matchId } })

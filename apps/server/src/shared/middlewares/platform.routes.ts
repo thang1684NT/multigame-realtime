@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { registerAdminModule } from '../../modules/admin/admin.module.js'
 import { registerCosmeticsModule } from '../../modules/cosmetics/cosmetics.module.js'
+import { registerPaymentsModule } from '../../modules/payments/payments.module.js'
 import { registerAuthModule } from '../../modules/auth/auth.module.js'
 import { registerFriendshipsModule } from '../../modules/friendships/friendships.module.js'
 import { registerGamesModule } from '../../modules/games/games.module.js'
@@ -20,6 +21,7 @@ export function createPlatformRouter(prisma: PrismaClient, store?: LobbyStore) {
   registerFriendshipsModule(context)
   registerAdminModule(context)
   registerCosmeticsModule(context)
+  registerPaymentsModule(context)
   registerNotificationsModule(context)
   registerLeaderboardModule(context)
   registerMatchHistoryModule(context)

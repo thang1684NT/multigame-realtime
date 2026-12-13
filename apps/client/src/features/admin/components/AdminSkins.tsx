@@ -34,6 +34,8 @@ const initial = {
   slug: '',
   description: '',
   category: 'BOARD' as SkinCategory,
+  game: '',
+  sellIndividually: true,
   rarity: 'COMMON' as SkinRarity,
   price: 100,
   active: false,
@@ -83,7 +85,7 @@ export default function AdminSkins() {
       .map((i) => [i.category, i])
   ) as SkinLoadout
   if (draft)
-    preview[draft.category] = { ...draft, id: editing?.id || '', createdAt: '', updatedAt: '' }
+    preview[draft.category] = { ...draft, game: draft.game ?? '', sellIndividually: draft.sellIndividually ?? true, id: editing?.id || '', createdAt: '', updatedAt: '' }
   const upload = (
     file: File,
     field: 'previewImage' | 'backgroundImage' | 'boardTexture' | 'frameImage'

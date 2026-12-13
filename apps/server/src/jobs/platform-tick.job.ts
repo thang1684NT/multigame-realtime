@@ -1,221 +1,202 @@
 import { applyNoticeConfig, maintenanceActive, publicNotices } from '../modules/admin/services/platform-notices.js'
+import { randomUUID } from 'node:crypto'
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import { caroBot } from '../game-engines/shared/bot.providers.js'
+import { pictionaryEngine } from '../game-engines/pictionary/pictionary.engine.js'
 import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
-import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
+import { outcome } from '../modules/games/services/match-result.service.js'
 import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import type { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
-export function startPlatformTick(context: {
-  stockfish: StockfishService
-  chessMatchmaking: ChessMatchmaking
-  xiangqiBots: XiangqiBots
-  xiangqiMatchmaking: XiangqiMatchmaking
-  io: Server
-  store: LobbyStore
-  prisma: PrismaClient
-  disconnected: Map<string, number>
-  recorded: Set<string>
-  announced: Set<string>
-  publish: (room: ActiveRoom) => void
-  capture: () => Promise<void>
-  isStopped: () => boolean
-  setEnabledGames: (games: string[]) => void
-}) {
-  const {
-    io,
-    store,
-    prisma,
-    disconnected,
-    recorded,
-    announced,
-    publish,
-    capture,
-    isStopped,
-    setEnabledGames
-  } = context
-  let ticking = false,
-    lastSnapshot = 0
-  const pending = new Set<string>()
-  const retryAt = new Map<string, number>()
-  const clock = setInterval(async () => {
-    if (ticking || isStopped()) return
-    ticking = true
-    try {
-      for (const [id, deadline] of disconnected)
-        if (deadline <= Date.now()) {
-          const code = store.getSocketRoomCode(id),
-            room = code ? store.getRoom(code) : undefined
-          if (
-            room?.matchId &&
-            !outcome(room) &&
-            room.players.some((player) => player.socketId === id)
-          ) {
-            const opponent = room.players.find(
-              (player) => player.socketId !== id && player.connected !== false
-            )
-            if (opponent && room.caroState) {
-              room.caroState.winner = room.caroState.players.X.socketId === id ? 'O' : 'X'
-              room.finishReason = 'DISCONNECT'
-              await persistMatch(prisma, room)
-            } else if (opponent && room.chessState) {
-              room.chessState.winner = room.chessState.players.w.socketId === id ? 'b' : 'w'
-              room.chessState.reason = 'DISCONNECT'
-              await persistMatch(prisma, room)
-            } else if (opponent && room.xiangqiState) {
-              room.xiangqiState.winner = room.xiangqiState.players.r.socketId === id ? 'b' : 'r'
-              room.xiangqiState.reason = 'DISCONNECT'
-              await persistMatch(prisma, room)
-            } else
-              await prisma.matchRecord.updateMany({
-                where: { id: room.matchId, status: 'IN_GAME' },
-                data: {
-                  status: 'ABORTED',
-                  endedAt: new Date(),
-                  result: { reason: 'DISCONNECT', winners: [], draw: true }
-                }
-              })
-          }
-          disconnected.delete(id)
-          const result = store.leaveRoom(id)
-          if (result?.updatedRoom) publish(result.updatedRoom)
-        }
-      for (const room of store.tickCaroGames()) {
-        if (room.caroState?.winner) store.systemMessage(room, 'Ván Caro kết thúc vì hết tổng thời gian.')
-        publish(room)
-      }
-      for (const room of store.tickChessGames()) {
-        if (room.chessState?.winner) store.systemMessage(room, 'Ván cờ vua đã kết thúc.')
-        publish(room)
-      }
-      for (const room of store.tickXiangqiGames()) {
-        store.systemMessage(room, 'Ván cờ tướng kết thúc vì hết giờ.')
-        publish(room)
-      }
-      for (const room of store.allRooms()) {
-        if (room.xiangqiState && !room.xiangqiState.winner && Date.now() >= room.xiangqiState.startsAt) {
-          const state = room.xiangqiState, bot = room.players.find(player => player.isBot && player.socketId === state.players[state.turn].socketId)
-          const key = room.code
-          if (bot && !pending.has(key) && (retryAt.get(key) ?? 0) <= Date.now()) {
-            const matchId = room.matchId, ply = state.moves.length
-            const valid = () => !isStopped() && store.getRoom(key) === room && room.xiangqiState === state && room.matchId === matchId && !state.winner && state.moves.length === ply && room.players.includes(bot)
-            pending.add(key)
-            void context.xiangqiBots.choose(state, store.xiangqiBotPosition(room), bot.botElo ?? 1000, valid).then(async move => {
-              if (!move || !valid()) return
-              store.playXiangqi(bot.socketId, key, move.slice(0, 2), move.slice(2, 4))
-              retryAt.delete(key); publish(room); await capture()
-            }).catch(() => {
-              retryAt.set(key, Date.now() + 5000)
-              if (retryAt.size > 200) retryAt.delete(retryAt.keys().next().value!)
-            }).finally(() => pending.delete(key))
-          }
-        }
-        if (room.chessState && !room.chessState.winner && Date.now() >= (room.chessState.startsAt ?? 0)) {
-          const bot = room.players.find(
-            (player) =>
-              player.isBot &&
-              player.socketId === room.chessState!.players[room.chessState!.turn].socketId
-          )
-          if (bot) {
-              const key = room.code
-              if (!pending.has(key) && (retryAt.get(key) ?? 0) <= Date.now()) {
-                const matchId = room.matchId, fen = room.chessState.fen
-                const valid = () => !isStopped() && store.getRoom(key) === room && room.matchId === matchId &&
-                  !room.chessState?.winner && room.chessState?.fen === fen && room.players.includes(bot)
-                pending.add(key)
-                const elo = bot.botElo ?? ({ easy: 500, medium: 1500, hard: 2500 }[bot.difficulty ?? 'medium'])
-                void context.stockfish.choose(room.chessState, elo, valid).then(async move => {
-                  if (!move || !valid()) return
-                  store.playChess(bot.socketId, key, move.slice(0, 2), move.slice(2, 4), move[4])
-                  retryAt.delete(key)
-                  publish(room)
-                  await capture()
-                }).catch(() => {
-                  retryAt.set(key, Date.now() + 5000)
-                  if (retryAt.size > 200) retryAt.delete(retryAt.keys().next().value!)
-                }).finally(() => pending.delete(key))
-              }
-          }
-        }
-        if (room.caroState && !room.caroState.winner && Date.now() >= (room.caroState.startsAt ?? 0)) {
-          const bot = room.players.find(
-            (player) =>
-              player.isBot &&
-              player.socketId === room.caroState!.players[room.caroState!.currentTurn].socketId
-          )
-          if (bot) {
-            const move = caroBot(room.caroState, bot.difficulty ?? 'easy')
-            if (move) {
-              store.applyCaroMove({
-                socketId: bot.socketId,
-                code: room.code,
-                row: move.row,
-                col: move.col
-              })
-              publish(room)
-            }
-          }
-        }
-        if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
-          if (!recorded.has(room.matchId) || ((room.settings?.chessPool || room.game === 'XIANGQI') && room.settings?.mode === 'RANKED' && !room.ratingResults)) {
-            await persistMatch(prisma, room)
-            recorded.add(room.matchId)
-          }
-          announced.add(room.matchId)
-          store.systemMessage(room, 'Ván đã kết thúc. Kết quả được lưu vào lịch sử trận.')
-          publish(room)
-          if (recorded.size > 10000) recorded.delete(recorded.values().next().value!)
-          if (announced.size > 10000) announced.delete(announced.values().next().value!)
-        }
-      }
-      // Maintenance: no new ranked pairings (queued players wait; matches in progress continue).
-      if (!maintenanceActive()) {
-        void context.chessMatchmaking.tick().catch(() => console.error('Chess matchmaking tick failed.'))
-        void context.xiangqiMatchmaking.tick().catch(() => console.error('Xiangqi matchmaking tick failed.'))
-      }
-      if (Date.now() - lastSnapshot >= 5000) {
-        lastSnapshot = Date.now()
-        const config = await prisma.platformConfig.findMany()
-        // Announcements/maintenance: broadcast when what players see changes (new, ended or expired).
-        if (applyNoticeConfig(config)) context.io.emit('platform:notices', publicNotices())
-        const games = config.find((item) => item.key === 'enabledGames')?.value
-        const blockedWords = config.find((item) => item.key === 'chatBlockedWords')?.value
-        if (Array.isArray(blockedWords))
-          setBlockedWords(blockedWords.filter((word): word is string => typeof word === 'string'))
-        if (Array.isArray(games))
-          setEnabledGames(games.filter((value): value is string => typeof value === 'string'))
-        setCustomWordPacks(
-          Object.fromEntries(
-            config
-              .filter((item) => item.key.startsWith('words:') && Array.isArray(item.value))
-              .map((item) => [item.key.slice(6), item.value as string[]])
-          )
-        )
-        for (const room of store.allRooms()) {
-          if (room.pictionaryState?.status === 'DRAWING') publish(room)
-          if (
-            (room.status === 'WAITING' || outcome(room)) &&
-            Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60_000
-          ) {
-            for (const member of [...room.players, ...(room.spectators ?? [])]) {
-              io.to(member.socketId).emit('room:kicked')
-              store.leaveRoom(member.socketId)
-            }
-          }
-        }
-        void capture()
-      }
-    } catch {
-      console.error('Platform tick failed; will retry.')
-    } finally {
-      ticking = false
-    }
-  }, 500)
-  clock.unref()
+import { afterRoomCommit, persistRoomProjection, type RoomRuntime } from '../realtime/room-runtime.js'
+import { getLobbyPublisher } from '../realtime/lobby-publisher.js'
+import { boundedJob, startScheduler } from './scheduler.js'
 
-  return () => clearInterval(clock)
+export function boardDeadline(room: ActiveRoom) {
+  const caro = room.caroState
+  if (caro && !caro.winner) return Math.min(caro.turnDeadlineAt ?? Infinity, caro.clock ? caro.clock.lastTick + caro.clock.remaining[caro.currentTurn] : Infinity)
+  const state = room.chessState ?? room.xiangqiState
+  if (!state || state.winner) return Infinity
+  const side = state.turn as keyof typeof state.remaining
+  const remaining = state.remaining[side]
+  return Math.min(state.turnDeadlineAt ?? Infinity, remaining < 0 ? Infinity : state.lastTick + remaining)
+}
+
+export function startPlatformTick(context: {
+  stockfish: StockfishService; chessMatchmaking: ChessMatchmaking; xiangqiBots: XiangqiBots; xiangqiMatchmaking: XiangqiMatchmaking
+  io: Server; store: LobbyStore; prisma: PrismaClient; runtime?: RoomRuntime
+  disconnected: Map<string, number>; recorded: Set<string>; announced: Set<string>
+  publish: (room: ActiveRoom) => void; capture: () => Promise<void>; isStopped: () => boolean; setEnabledGames: (games: string[]) => void
+  caroBots?: { choose: (state: NonNullable<ActiveRoom['caroState']>, difficulty: string, valid: () => boolean) => Promise<{row: number; col: number} | undefined> }
+  closeBots?: () => Promise<void>
+}) {
+  const { io, store, prisma, disconnected, recorded, announced, publish, capture } = context
+  const running = new Map<string, Promise<unknown>>()
+  const choices = new Set<Promise<unknown>>()
+  const pendingActions = new Map<string, string>()
+  const pendingBots = new Set<string>(), failures = new Map<string, number>(), retryAt = new Map<string, number>()
+  let stopped = false
+  const command = (room: ActiveRoom, event: string, work: () => unknown | Promise<unknown>) => {
+    const key = room.code + ':' + event
+    if (running.has(key) || stopped || context.isStopped()) return running.get(key) ?? Promise.resolve()
+    const action = async () => {
+      const result = await work()
+      if (result && typeof result === 'object' && '__runtimeResult' in result) return result
+      const current = store.getRoom(room.code)
+      return current && outcome(current) ? { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(current), abort: false } } : null
+    }
+    const actionId = pendingActions.get(key) ?? randomUUID()
+    pendingActions.set(key, actionId)
+    const input = { codes: [room.code], actorId: 'scheduler:' + room.code, event, actionId }
+    const execute = async () => {
+      let last: unknown
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try { return context.runtime ? await context.runtime.run(input, action) : await action() }
+        catch (error) { last = error; if (!(error && typeof error === 'object' && 'code' in error && error.code === 'COMMIT_UNCERTAIN')) { pendingActions.delete(key); throw error } }
+      }
+      throw last
+    }
+    const result = execute()
+      .then(async value => { await persistRoomProjection(prisma, value, context.runtime); pendingActions.delete(key) })
+      .catch(() => { if (!stopped) console.error(`Room scheduler ${event} failed; durable recovery retained.`) })
+      .finally(() => { running.delete(key) })
+    running.set(key, result)
+    return result
+  }
+  const clock = startScheduler({ name: 'clock', intervalMs: 100, work: () => {
+    const now = Date.now()
+    for (const room of store.allRooms()) {
+      const disconnectDeadline = Math.min(...room.players.filter(player => player.connected === false).map(player => disconnected.get(player.socketId) ?? Infinity))
+      if (boardDeadline(room) <= now && boardDeadline(room) <= disconnectDeadline) void command(room, 'clock:deadline', () => {
+        const changed = store.tickBoardRoom(room.code)
+        if (changed) publish(changed)
+      })
+      if (room.pictionaryState?.status === 'DRAWING' && Date.parse(room.pictionaryState.roundEndsAt) <= now)
+        void command(room, 'pictionary:deadline', () => {
+          const result = store.expirePictionaryRoom(room.code)
+          if (!result) return
+          io.to(room.code).emit('round:end', { code: room.code, revealedWord: result.revealedWord, finished: result.finished, nextDrawerNickname: result.nextDrawerNickname, scoreboard: result.scoreboard })
+          for (const member of [...result.room.players, ...(result.room.spectators ?? [])]) io.to(member.socketId).emit('pictionary:state', { code: room.code, state: pictionaryEngine.getPublicState(result.room.pictionaryState!, member.socketId) })
+          publish(result.room)
+        })
+    }
+  } })
+  const botStateKey = (room: ActiveRoom) => JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn])
+  const bots = startScheduler({ name: 'bots', intervalMs: 250, work: () => {
+    for (const room of store.allRooms()) {
+      const state = room.caroState ?? room.chessState ?? room.xiangqiState
+      if (!state || state.winner || Date.now() < (state.startsAt ?? 0) || pendingBots.has(room.code) || (retryAt.get(room.code) ?? 0) > Date.now()) continue
+      const turn = room.caroState?.currentTurn ?? room.chessState?.turn ?? room.xiangqiState!.turn
+      const actor = (state.players as Record<string, {socketId: string}>)[turn].socketId
+      const bot = room.players.find(player => player.isBot && player.socketId === actor)
+      if (!bot) continue
+      const expected = botStateKey(room), code = room.code
+      const valid = () => { const current = store.getRoom(code); return !stopped && !context.isStopped() && Boolean(current) && botStateKey(current!) === expected && !outcome(current!) && current!.players.some(player => player.socketId === actor) }
+      pendingBots.add(code)
+      const choose = room.caroState
+        ? context.caroBots ? context.caroBots.choose(structuredClone(room.caroState), bot.difficulty ?? 'easy', valid) : Promise.resolve(caroBot(structuredClone(room.caroState), bot.difficulty ?? 'easy'))
+        : room.chessState ? context.stockfish.choose(structuredClone(room.chessState), bot.botElo ?? 1500, valid)
+          : context.xiangqiBots.choose(structuredClone(room.xiangqiState!), store.xiangqiBotPosition(room), bot.botElo ?? 1000, valid)
+      const choice = choose.then(move => {
+        if (!move || !valid()) return
+        return command(room, 'bot:result', () => {
+          if (!valid()) return
+          const current = store.getRoom(code)!
+          if (typeof move === 'object') { const result = store.applyCaroMove({socketId: actor, code, row: move.row, col: move.col}); if (!result.ok) throw new Error(result.error) }
+          else if (current.chessState) store.playChess(actor, code, move.slice(0,2), move.slice(2,4), move[4])
+          else store.playXiangqi(actor, code, move.slice(0,2), move.slice(2,4))
+          failures.delete(code); retryAt.delete(code); publish(current)
+        })
+      }).catch(() => {
+        if (!valid()) return
+        const count = (failures.get(code) ?? 0) + 1
+        failures.set(code, count); retryAt.set(code, Date.now() + 5000)
+        if (count < 3) return
+        return command(room, 'bot:failed', () => {
+          if (!valid()) return
+          const current = store.getRoom(code)!
+          if (current.caroState) current.caroState.winner = turn === 'X' ? 'O' : 'X'
+          if (current.chessState) { current.chessState.winner = turn === 'w' ? 'b' : 'w'; current.chessState.reason = 'BOT_UNAVAILABLE' }
+          if (current.xiangqiState) { current.xiangqiState.winner = turn === 'r' ? 'b' : 'r'; current.xiangqiState.reason = 'BOT_UNAVAILABLE' }
+          current.finishReason = 'BOT_UNAVAILABLE'; store.systemMessage(current, 'Bot lỗi máy chủ. Ván kết thúc, bạn thắng do bot không đi được.'); publish(current)
+        })
+      }).finally(() => { pendingBots.delete(code); choices.delete(choice) })
+      choices.add(choice)
+    }
+    for (const code of failures.keys()) if (!store.getRoom(code)) { failures.delete(code); retryAt.delete(code) }
+  } })
+  const config = startScheduler({ name: 'config', intervalMs: 5000, immediate: true, timeoutMs: 1500, work: async signal => {
+    const rows = await boundedJob(prisma.platformConfig.findMany(), 1500, signal)
+    if (signal.aborted || stopped) return
+    if (applyNoticeConfig(rows)) io.emit('platform:notices', publicNotices())
+    const games = rows.find(item => item.key === 'enabledGames')?.value
+    if (Array.isArray(games)) context.setEnabledGames(games.filter((value): value is string => typeof value === 'string'))
+    const words = rows.find(item => item.key === 'chatBlockedWords')?.value
+    if (Array.isArray(words)) setBlockedWords(words.filter((word): word is string => typeof word === 'string'))
+    setCustomWordPacks(Object.fromEntries(rows.filter(item => item.key.startsWith('words:') && Array.isArray(item.value)).map(item => [item.key.slice(6), item.value as string[]])))
+  } })
+  const cleanup = startScheduler({ name: 'cleanup', intervalMs: 250, work: () => {
+    for (const [id, deadline] of disconnected) {
+      if (deadline > Date.now()) continue
+      const code = store.getSocketRoomCode(id), room = code ? store.getRoom(code) : undefined
+      if (!room) { disconnected.delete(id); continue }
+      void command(room, 'disconnect:expired', async () => {
+        if ((disconnected.get(id) ?? Infinity) > Date.now()) return
+        const current = store.getRoom(room.code)
+        if (!current) return
+        let projection: unknown
+        if (current.matchId && !outcome(current) && current.players.some(player => player.socketId === id)) {
+          const opponent = current.players.find(player => player.socketId !== id && player.connected !== false)
+          if (opponent && current.caroState) { current.caroState.winner = current.caroState.players.X.socketId === id ? 'O' : 'X'; current.finishReason = 'DISCONNECT' }
+          else if (opponent && current.chessState) { current.chessState.winner = current.chessState.players.w.socketId === id ? 'b' : 'w'; current.chessState.reason = 'DISCONNECT' }
+          else if (opponent && current.xiangqiState) { current.xiangqiState.winner = current.xiangqiState.players.r.socketId === id ? 'b' : 'r'; current.xiangqiState.reason = 'DISCONNECT' }
+          projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(current), abort: !outcome(current) } }
+        }
+        const result = store.leaveRoom(id)
+        if (result?.updatedRoom) publish(result.updatedRoom)
+        getLobbyPublisher(io, store).markChanged()
+        afterRoomCommit(() => disconnected.delete(id))
+        return projection
+      })
+    }
+    for (const room of store.allRooms()) if ((room.status === 'WAITING' || outcome(room)) && Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60000)
+      void command(room, 'room:idle', () => {
+        const current = store.getRoom(room.code)
+        if (!current) return
+        for (const member of [...current.players, ...(current.spectators ?? [])]) { io.to(member.socketId).emit('room:kicked'); store.leaveRoom(member.socketId) }
+        getLobbyPublisher(io, store).markChanged()
+      })
+  } })
+  const results = startScheduler({ name: 'results', intervalMs: 500, timeoutMs: 2000, work: async signal => {
+    for (const room of store.allRooms()) if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
+      if (!recorded.has(room.matchId) || (room.settings?.mode === 'RANKED' && !room.ratingResults)) {
+        await persistRoomProjection(prisma, { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: false } }, context.runtime); recorded.add(room.matchId)
+      }
+      if (signal.aborted || stopped) return
+      await command(room, 'match:announced', () => {
+        const current = store.getRoom(room.code)
+        if (!current || current.matchId !== room.matchId || !outcome(current)) return
+        store.systemMessage(current, 'Ván đã kết thúc. Kết quả được lưu vào lịch sử trận.'); publish(current)
+      })
+      announced.add(room.matchId)
+      if (recorded.size > 10000) recorded.delete(recorded.values().next().value!)
+      if (announced.size > 10000) announced.delete(announced.values().next().value!)
+    }
+  } })
+  const matchmaking = startScheduler({ name: 'matchmaking', intervalMs: 500, timeoutMs: 2000, work: async () => {
+    if (!maintenanceActive()) await Promise.allSettled([context.chessMatchmaking.tick(), context.xiangqiMatchmaking.tick()])
+  } })
+  const checkpoint = startScheduler({ name: 'checkpoint', intervalMs: 5000, timeoutMs: 2000, work: () => capture() })
+  return async () => {
+    stopped = true
+    await Promise.all([clock, bots, config, cleanup, results, matchmaking, checkpoint].map(job => job.stop()))
+    await context.closeBots?.()
+    // Real pools settle their searches when closed. Keep a bound for custom providers used by embedders/tests.
+    await boundedJob(Promise.allSettled([...choices]), 2000).catch(() => undefined)
+    await Promise.allSettled(running.values()); pendingActions.clear(); pendingBots.clear(); failures.clear(); retryAt.clear()
+  }
 }

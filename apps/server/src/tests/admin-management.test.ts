@@ -143,7 +143,7 @@ it('adjusts coins atomically and handles retried requests without double credit'
 it('previews and gifts a collection, skips owned items and preserves equipped skins and coins', async () => {
   await prisma.ownedSkin.create({ data: { accountId: player.id, skinId: skinIds[0], paid: 100 } })
   await prisma.equippedSkin.create({
-    data: { accountId: player.id, skinId: skinIds[0], category: 'BOARD' }
+    data: { accountId: player.id, game: 'CHESS', skinId: skinIds[0], category: 'BOARD' }
   })
   const preview = await post('/admin/users/' + player.id + '/gifts/preview', { collection })
   expect(preview.body.added).toBe(2)
@@ -159,7 +159,7 @@ it('previews and gifts a collection, skips owned items and preserves equipped sk
   expect(
     (
       await prisma.equippedSkin.findUniqueOrThrow({
-        where: { accountId_category: { accountId: player.id, category: 'BOARD' } }
+        where: { accountId_game_category: { accountId: player.id, game: 'CHESS', category: 'BOARD' } }
       })
     ).skinId
   ).toBe(skinIds[0])

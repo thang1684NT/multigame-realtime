@@ -5,7 +5,7 @@ export async function seedCosmetics(prisma: PrismaClient) {
   const boardFrame = process.env.SKIN_SAMPLE_BOARD_FRAME || '/skins/sakura-board-frame.png'
   const playerFrame = process.env.SKIN_SAMPLE_PLAYER_FRAME || '/skins/sakura-player-frame.png'
   const boardTexture = process.env.SKIN_SAMPLE_BOARD_TEXTURE || '/skins/sakura-board-texture.png'
-  const common = { collection: 'Sakura Dạ Nguyệt', rarity: 'EPIC', active: true, featured: true, previewImage: background }
+  const common = { collection: 'Sakura Dạ Nguyệt', rarity: 'EPIC', active: true, featured: true, previewImage: background, game: 'CHESS', sellIndividually: false }
   const samples = [
     { slug: 'sakura-night-board', name: 'Bàn cờ Dạ Nguyệt', category: 'BOARD', price: 300, description: 'Mặt đá sương tím khắc rồng chìm, tranh sơn thủy và nền đêm hoa anh đào.', theme: { preset: 'sakura', boardLight: '#e8dbe5', boardDark: '#716279', backgroundImage: background, boardTexture, accent: '#efb8cc' } },
     { slug: 'sakura-night-pieces', name: 'Quân cờ Ngọc Nguyệt', category: 'PIECES', price: 220, description: 'Quân trắng ngà và obsidian, hoàn thiện bằng sắc vàng cổ.', theme: { whiteFill: '#f5e9d5', whiteShade: '#bfa98c', blackFill: '#303040', blackShade: '#14131e' } },
@@ -21,7 +21,7 @@ export async function seedCosmetics(prisma: PrismaClient) {
       // Bundle art lives in the repo, so refresh presentation fields on every
       // boot. Price/active/featured stay admin-editable in the database.
       update: {
-        name: sample.name, category: sample.category, description: sample.description,
+        name: sample.name, category: sample.category, description: sample.description, game: 'CHESS', sellIndividually: false,
         previewImage: (sample as { previewImage?: string }).previewImage,
         theme: sample.theme as Prisma.InputJsonValue
       },
@@ -31,7 +31,7 @@ export async function seedCosmetics(prisma: PrismaClient) {
 
   const ink = '/skins/thuy-mac'
   const art = (name: string) => `${ink}/pieces/${name}.png`
-  const xqCommon = { collection: 'Thủy Mặc Cờ Tướng', rarity: 'LEGENDARY', active: true, featured: true, previewImage: `${ink}/shop/shop-cover.webp` }
+  const xqCommon = { collection: 'Thủy Mặc Cờ Tướng', rarity: 'LEGENDARY', active: true, featured: true, previewImage: `${ink}/shop/shop-cover.webp`, game: 'XIANGQI', sellIndividually: false }
   const xiangqi = [
     {
       slug: 'thuy-mac-xq-board', name: 'Bàn cờ Thủy Mặc', category: 'XQ_BOARD', price: 350,
@@ -84,11 +84,42 @@ export async function seedCosmetics(prisma: PrismaClient) {
     await prisma.skinItem.upsert({
       where: { slug: sample.slug },
       update: {
-        name: sample.name, category: sample.category, description: sample.description,
+        name: sample.name, category: sample.category, description: sample.description, game: 'XIANGQI', sellIndividually: false,
         previewImage: (sample as { previewImage?: string }).previewImage,
         theme: sample.theme as Prisma.InputJsonValue
       },
       create: { ...xqCommon, ...sample, sortOrder: index + 100, theme: sample.theme as Prisma.InputJsonValue }
     })
   }
+
+  // Bundles: one product per game made from the seeded components above.
+  const bundleDefs = [
+    { slug: 'sakura-da-nguyet', game: 'CHESS', name: 'Sakura Dạ Nguyệt', description: 'Bộ cờ vua đêm hoa anh đào: bàn, quân, hiệu ứng, âm thanh và khung đầy đủ.', rarity: 'EPIC', price: 400, previewImage: background, sortOrder: 0, slugs: samples.map(s => s.slug) },
+    { slug: 'thuy-mac-co-tuong', game: 'XIANGQI', name: 'Thủy Mặc Cờ Tướng', description: 'Bộ cờ tướng thủy mặc đầy đủ bàn, quân hai phe, hiệu ứng và khung.', rarity: 'LEGENDARY', price: 400, previewImage: `${ink}/shop/shop-cover.webp`, sortOrder: 0, slugs: xiangqi.map(s => s.slug) }
+  ]
+  for (const def of bundleDefs) {
+    const { slugs, ...bundleData } = def
+    const bundle = await prisma.skinBundle.upsert({
+      where: { slug: def.slug },
+      update: { name: bundleData.name, description: bundleData.description, rarity: bundleData.rarity, previewImage: bundleData.previewImage },
+      create: { ...bundleData, active: true }
+    })
+    const skins = await prisma.skinItem.findMany({ where: { slug: { in: slugs } } })
+    // Upsert per category instead of delete+createMany: two server processes booting at
+    // once (e.g. tsx watch restarts) used to interleave delete/create and crash on the
+    // (bundleId, category) unique constraint, taking the whole server down at startup.
+    for (const skin of skins) {
+      await prisma.skinBundleItem.upsert({
+        where: { bundleId_category: { bundleId: bundle.id, category: skin.category } },
+        create: { bundleId: bundle.id, skinId: skin.id, category: skin.category, weight: 1 },
+        update: { skinId: skin.id, weight: 1 }
+      })
+    }
+    await prisma.skinBundleItem.deleteMany({
+      where: { bundleId: bundle.id, category: { notIn: skins.map(skin => skin.category) } }
+    })
+  }
+
+  const { seedTopupPackages } = await import('../payments/payments.service.js')
+  await seedTopupPackages(prisma)
 }

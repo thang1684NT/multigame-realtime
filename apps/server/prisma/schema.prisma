@@ -92,6 +92,9 @@ model Account {
   ownedSkins   OwnedSkin[]
   equippedSkins EquippedSkin[]
   walletEntries WalletTransaction[]
+  topupOrders  TopupOrder[]
+  ownedBundles OwnedBundle[]
+  bundlePurchases BundlePurchase[]
   chessRatings ChessRating[]
   xiangqiRatings XiangqiRating[]
 
@@ -117,6 +120,32 @@ model RuntimeSnapshot {
   id        String   @id
   state     Json
   updatedAt DateTime @updatedAt
+}
+
+model RoomCheckpoint {
+  namespace String
+  roomCode  String
+  sequence  Int
+  state     Json
+  updatedAt DateTime @updatedAt
+  @@id([namespace, roomCode])
+}
+
+model RoomEvent {
+  id           String @id @default(uuid())
+  namespace    String
+  roomCode     String
+  sequence     Int
+  actorId      String
+  actionId     String
+  fingerprint  String
+  event        String
+  serverTime   DateTime
+  delta        Json
+  response     Json
+  @@unique([namespace, roomCode, sequence])
+  @@unique([namespace, actorId, actionId])
+  @@index([namespace, roomCode, sequence])
 }
 
 model MatchRecord {
@@ -318,11 +347,15 @@ model SkinItem {
   slug         String @unique
   name         String
   description  String @default("")
+  // Owning game: CHESS | XIANGQI | "" (legacy/unassigned, inferred from category)
+  game         String @default("")
   category     String
   rarity       String @default("COMMON")
   price        Int @default(0)
   active       Boolean @default(true)
   featured     Boolean @default(false)
+  // Bundle components are sold only as part of a bundle, never individually.
+  sellIndividually Boolean @default(true)
   previewImage String?
   collection   String @default("")
   theme        Json @default("{}")
@@ -331,7 +364,9 @@ model SkinItem {
   updatedAt    DateTime @updatedAt
   owners       OwnedSkin[]
   equipped     EquippedSkin[]
+  bundleItems  SkinBundleItem[]
   @@index([active, category, sortOrder])
+  @@index([game, active])
 }
 
 model Wallet {
@@ -350,9 +385,138 @@ model WalletTransaction {
   kind           String
   reason         String
   idempotencyKey String @unique
+  // Unique source links: a top-up order / bundle purchase can be credited/charged once.
+  topupOrderId   String? @unique
+  bundlePurchaseId String? @unique
+  topupOrder     TopupOrder? @relation(fields: [topupOrderId], references: [id], onDelete: SetNull)
+  bundlePurchase BundlePurchase? @relation(fields: [bundlePurchaseId], references: [id], onDelete: SetNull)
   createdAt      DateTime @default(now())
   @@index([accountId, createdAt, id])
   @@index([kind, createdAt])
+}
+
+model TopupPackage {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  amountVnd Int
+  coins     Int
+  version   Int      @default(1)
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    TopupOrder[]
+}
+
+model TopupOrder {
+  id            String   @id @default(uuid())
+  accountId     String
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  requestId     String
+  requestHash   String
+  packageId     String?
+  pkg           TopupPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  // Snapshot at creation time; later package edits never change a pending order.
+  amountVnd     Int
+  coins         Int
+  packageVersion Int @default(1)
+  orderCode     BigInt   @unique
+  paymentLinkId String?  @unique
+  status        String   @default("CREATING")
+  providerStatus String?
+  currency      String   @default("VND")
+  checkoutUrl   String?
+  qrCode        String?
+  expiresAt     DateTime?
+  paidAt        DateTime?
+  creditedAt    DateTime?
+  bankReference String?
+  failureReason String?
+  attemptCount  Int      @default(0)
+  reconcileNextAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  walletEntry   WalletTransaction?
+  @@unique([accountId, requestId])
+  @@index([accountId, createdAt, id])
+  @@index([status, reconcileNextAt])
+}
+
+model PaymentEvent {
+  id          String   @id @default(uuid())
+  source      String
+  fingerprint String   @unique
+  orderCode   BigInt?
+  verified    Boolean  @default(false)
+  result      String
+  payload     Json     @default("{}")
+  createdAt   DateTime @default(now())
+  @@index([orderCode, createdAt])
+}
+
+model SkinBundle {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  game         String
+  name         String
+  description  String   @default("")
+  rarity       String   @default("COMMON")
+  price        Int
+  version      Int      @default(1)
+  active       Boolean  @default(true)
+  previewImage String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  items        SkinBundleItem[]
+  owners       OwnedBundle[]
+  purchases    BundlePurchase[]
+  @@index([game, active, sortOrder])
+}
+
+model SkinBundleItem {
+  id        String     @id @default(uuid())
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  skinId    String
+  skin      SkinItem   @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  category  String
+  weight    Int        @default(1)
+  @@unique([bundleId, category])
+  @@unique([bundleId, skinId])
+}
+
+model OwnedBundle {
+  id        String     @id @default(uuid())
+  accountId String
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  source    String     @default("PURCHASE")
+  acquiredAt DateTime  @default(now())
+  @@unique([accountId, bundleId])
+  @@index([accountId, acquiredAt])
+}
+
+model BundlePurchase {
+  id        String     @id @default(uuid())
+  accountId String
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  bundleVersion Int    @default(1)
+  requestId String
+  requestHash String
+  listPrice Int
+  discount  Int        @default(0)
+  paidAmount Int
+  alreadyOwnedCount Int @default(0)
+  snapshot  Json       @default("{}")
+  walletEntry WalletTransaction?
+  createdAt DateTime   @default(now())
+  @@unique([accountId, requestId])
+  @@index([accountId, createdAt, id])
 }
 
 model OwnedSkin {
@@ -371,10 +535,13 @@ model EquippedSkin {
   id        String @id @default(uuid())
   accountId String
   account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Loadout is per game: CHESS | XIANGQI | "" (legacy rows migrated by category)
+  game      String @default("")
   category  String
   skinId    String
   skin      SkinItem @relation(fields: [skinId], references: [id], onDelete: Restrict)
-  @@unique([accountId, category])
+  @@unique([accountId, game, category])
+  @@index([accountId, game])
 }
 
 model Achievement {

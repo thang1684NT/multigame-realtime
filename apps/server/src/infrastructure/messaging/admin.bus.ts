@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { RedisConnection } from '../cache/redis.client.js'
 import { runtimeKey, sharedRedis } from '../cache/shared-runtime.js'
 import { errorSummary, logger } from '../logger/logger.js'
+import { accountEvents } from './account.events.js'
 
 const reason = z.string().trim().min(3).max(300)
 const roomCode = z.string().regex(/^[A-Z2-9]{6}$/)
@@ -35,7 +36,11 @@ export class AdminBus {
     if (!redis || this.subscriber) return
     this.channel = runtimeKey('admin-commands')
     const subscriber = redis.duplicate()
-    subscriber.on('error', () => logger.error('Admin bus subscriber error (credentials redacted).'))
+    const clearSessions = () => accountEvents.emit('session-cache:clear')
+    subscriber.on('error', () => { clearSessions(); logger.error('Admin bus subscriber error (credentials redacted).') })
+    subscriber.on('reconnecting', clearSessions)
+    subscriber.on('ready', clearSessions)
+    subscriber.on('end', clearSessions)
     try {
       await subscriber.connect()
       await subscriber.subscribe(this.channel, (raw) => void this.receive(raw))
@@ -50,6 +55,7 @@ export class AdminBus {
   }
 
   async disconnect() {
+    accountEvents.emit('session-cache:clear')
     const subscriber = this.subscriber
     this.subscriber = null
     this.publisher = null
@@ -96,6 +102,7 @@ export class AdminBus {
   }
 
   private async deliver(command: AdminCommand) {
+    if (command.type === 'revoke') accountEvents.emit('revoked', { accountId: command.accountId })
     for (const handler of this.handlers) {
       try {
         await handler(command)

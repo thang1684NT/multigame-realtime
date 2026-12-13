@@ -1,10 +1,14 @@
 import { z } from 'zod'
 import type { RedisConnection } from '../../config/redis.config.js'
 import type { Accounts } from '../../modules/auth/services/auth.service.js'
-import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
+import { outcome } from '../../modules/games/services/match-result.service.js'
 import { PublicError } from '../../shared/errors/public.error.js'
 import { blockedByMaintenance, maintenanceMessage } from '../../modules/admin/services/platform-notices.js'
 import type { GatewayContext } from '../events/gateway-context.js'
+import { realtimeMetrics } from '../../infrastructure/observability/realtime.metrics.js'
+import { withDeadline } from '../../modules/auth/services/session-cache.js'
+import { runtimeKey } from '../../infrastructure/cache/shared-runtime.js'
+import { accountPacketLimiter, LOCAL_PACKET_QUOTAS, REDIS_PACKET_QUOTAS, REDIS_QUOTA_TIMEOUT_MS } from '../packet-quotas.js'
 export function installPacketMiddleware(
   context: Pick<
     GatewayContext,
@@ -12,25 +16,29 @@ export function installPacketMiddleware(
   > & {
     accounts: Accounts
     redis: RedisConnection | null
-    actionCache: Map<string, { result: unknown; expires: number }>
   }
 ) {
-  const { socket, session, store, prisma, invites, accounts, redis, actionCache, enabledGames } =
+  const { socket, session, store, prisma, invites, accounts, redis, enabledGames } =
     context
-  let lastVerified = 0
   socket.use(async (packet, next) => {
+    const endMiddleware = realtimeMetrics.time('packet_middleware', { event: String(packet[0]) })
     try {
-      if (Date.now() - lastVerified > 5000) {
-        const valid = await accounts.session(socket.data.token)
+      {
+        const valid = await accounts.session(socket.data.token, { cached: true })
         if (!valid) {
           next(new Error('Phiên hết hạn.'))
           socket.disconnect(true)
           return
         }
         socket.data.session = valid
-        lastVerified = Date.now()
       }
       const event = packet[0] as string
+      const quota = LOCAL_PACKET_QUOTAS[event]
+      if (quota && !accountPacketLimiter.consume(session.accountId, event, ...quota)) {
+        const ack = packet.at(-1)
+        if (typeof ack === 'function') ack({ ok: false, code: 'RATE_LIMITED', error: 'Thao tác quá nhanh, vui lòng chờ.' })
+        return
+      }
       if (blockedByMaintenance(event, packet[1], socket.data.session?.account?.role)) {
         const ack = packet.at(-1)
         if (typeof ack === 'function') ack({ ok: false, code: 'MAINTENANCE', error: maintenanceMessage() })
@@ -41,90 +49,27 @@ export function installPacketMiddleware(
         if (typeof ack === 'function') ack({ ok: false, error: 'Game đang tạm khóa.' })
         return
       }
-      if (
-        ['caro:move', 'chess:move', 'xiangqi:move'].includes(event) &&
-        typeof packet[1]?.clientActionId === 'string' &&
-        /^[0-9a-f-]{36}$/i.test(packet[1].clientActionId)
-      ) {
-        const code = store.getSocketRoomCode(socket.id),
-          room = code ? store.getRoom(code) : undefined
-        const key = `${session.accountId}:${room?.matchId}:${packet[1].clientActionId}`
-        const previous = actionCache.get(key),
-          originalAck = packet.at(-1)
-        if (previous && previous.expires > Date.now()) {
-          if (typeof originalAck === 'function') originalAck(previous.result)
-          return
-        }
-        if (typeof originalAck === 'function')
-          packet[packet.length - 1] = (result: unknown) => {
-            actionCache.set(key, { result, expires: Date.now() + 120000 })
-            if (actionCache.size > 10000) actionCache.delete(actionCache.keys().next().value!)
-            originalAck(result)
-          }
-      }
       const member = store.member(socket.id)
       if (member?.muted && ['chat:send', 'chat:react'].includes(event)) {
         const ack = packet.at(-1)
         if (typeof ack === 'function') ack({ ok: false, error: 'Bạn đang bị tắt chat.' })
         return
       }
-      if (redis) {
-        const windows: Record<string, [number, number]> = {
-          'room:join': [8, 30],
-          'room:invite:respond': [8, 30],
-          'room:invite': [10, 60],
-          'room:security': [10, 60],
-          'guess:submit': [5, 5],
-          'chat:send': [10, 10],
-          'room:create': [5, 60],
-          'draw:stroke': [60, 2]
-        }
-        const [max, seconds] = windows[event] ?? [120, 10]
-        const count = await redis.eval(
+      if (redis && REDIS_PACKET_QUOTAS[event]) {
+        const [max, seconds] = REDIS_PACKET_QUOTAS[event]
+        const count = await realtimeMetrics.measure('redis_rate_limit', { event }, () => withDeadline(redis.eval(
           "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n",
           {
-            keys: [`multigame:limit:${session.accountId}:${event}`],
+            keys: [runtimeKey('limit', session.accountId, event)],
             arguments: [String(seconds)]
           }
-        )
+        ), REDIS_QUOTA_TIMEOUT_MS, 'Quota store unavailable'))
+        if (!Number.isFinite(Number(count))) throw new Error('Quota store returned invalid count')
         if (Number(count) > max) {
           const ack = packet.at(-1)
           if (typeof ack === 'function')
-            ack({ ok: false, error: 'Thao tác quá nhanh, vui lòng chờ.' })
+            ack({ ok: false, code: 'RATE_LIMITED', error: 'Thao tác quá nhanh, vui lòng chờ.' })
           return
-        }
-      }
-      if (event === 'room:leave') {
-        const code = store.getSocketRoomCode(socket.id),
-          room = code ? store.getRoom(code) : undefined
-        if (
-          room?.matchId &&
-          !outcome(room) &&
-          room.players.some((player) => player.socketId === socket.id)
-        ) {
-          if (room.caroState) {
-            room.caroState.winner = room.caroState.players.X.socketId === socket.id ? 'O' : 'X'
-            room.finishReason = 'LEFT_ROOM'
-            await persistMatch(prisma, room)
-          } else if (room.chessState) {
-            room.chessState.winner = room.chessState.players.w.socketId === socket.id ? 'b' : 'w'
-            room.chessState.reason = 'LEFT_ROOM'
-            await persistMatch(prisma, room)
-          } else if (room.xiangqiState) {
-            room.xiangqiState.winner = room.xiangqiState.players.r.socketId === socket.id ? 'b' : 'r'
-            room.xiangqiState.reason = 'LEFT_ROOM'
-            await persistMatch(prisma, room)
-          } else {
-            await persistMatch(prisma, room)
-            await prisma.matchRecord.updateMany({
-              where: { id: room.matchId, status: 'IN_GAME' },
-              data: {
-                status: 'ABORTED',
-                endedAt: new Date(),
-                result: { reason: 'PLAYER_LEFT', winners: [], draw: true }
-              }
-            })
-          }
         }
       }
       if (
@@ -171,6 +116,6 @@ export function installPacketMiddleware(
           error:
             error instanceof PublicError ? error.message : 'Dịch vụ đang bận. Vui lòng thử lại.'
         })
-    }
+    } finally { endMiddleware() }
   })
 }

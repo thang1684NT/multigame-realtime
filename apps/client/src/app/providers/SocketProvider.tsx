@@ -1,4 +1,4 @@
-import type { ActiveRoom, ChatMessage, DrawStroke } from '@multigame/contracts'
+import type { ActiveRoom, ChatMessage, DrawStroke, LobbyDelta, LobbySnapshot } from '@multigame/contracts'
 import { useEffect, useRef, type PropsWithChildren } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { queryClient } from '../../lib/query-client'
@@ -7,13 +7,15 @@ import { platformApi, type Player } from '../../services/api'
 import { useAppStore } from '../../stores/app.store'
 import { toast } from '../../stores/feedback.store'
 import { useLobbyStore } from '../../features/lobby/stores/lobby.store'
+import { LobbyReplica, viewsPublicLobby } from '../../features/lobby/lobby-replica'
 import { enterRoom, gameHubPath, returnToOrigin, roomOrigin } from '../../lib/game-navigation'
 
 export function SocketProvider({ children }: PropsWithChildren) {
   const navigate = useNavigate(),
     location = useLocation(),
     currentPath = useRef(location.pathname),
-    navigateRef = useRef(navigate)
+    navigateRef = useRef(navigate),
+    updateLobbySubscription = useRef<(() => void) | null>(null)
   currentPath.current = location.pathname
   navigateRef.current = navigate
   // The admin area never joins lobbies or rooms: no lobby socket and no guest-session bootstrap there.
@@ -45,6 +47,23 @@ export function SocketProvider({ children }: PropsWithChildren) {
       set = useAppStore.getState().set
     let restoringSession = true
     let restoredRoomCode: string | null = null
+    const lobby = new LobbyReplica()
+    let lobbySubscribed = false
+    const subscribeLobby = () => {
+      if (!socket.connected || !viewsPublicLobby(currentPath.current)) return
+      lobby.reset()
+      lobbySubscribed = true
+      socket.emit('lobby:subscribe', {})
+    }
+    const updateSubscription = () => {
+      if (!socket.connected) return
+      if (viewsPublicLobby(currentPath.current)) { if (!lobbySubscribed) subscribeLobby() }
+      else if (lobbySubscribed) {
+        lobbySubscribed = false; lobby.reset()
+        socket.emit('lobby:unsubscribe', {})
+      }
+    }
+    updateLobbySubscription.current = updateSubscription
     set({ socket })
     const setRoom = (room: ActiveRoom | null) => {
       const current = useAppStore.getState().room
@@ -70,9 +89,11 @@ export function SocketProvider({ children }: PropsWithChildren) {
     socket.on('connect', () => {
       restoringSession = true
       set({ connected: true, connectionError: '' })
+      lobbySubscribed = false
+      updateSubscription()
       sync()
     })
-    socket.on('disconnect', () => set({ connected: false }))
+    socket.on('disconnect', () => { lobbySubscribed = false; lobby.reset(); set({ connected: false }) })
     socket.on('connect_error', (error) => set({ connectionError: error.message, connected: false }))
     socket.on('session:ready', ({ account, restoredRoomCode: restoredCode }: { account: Player; restoredRoomCode?: string | null }) => {
       restoredRoomCode = restoredCode ?? null
@@ -102,7 +123,15 @@ export function SocketProvider({ children }: PropsWithChildren) {
       setRoom(null)
       queryClient.clear()
     })
-    socket.on('lobby:rooms', (rooms) => set({ rooms }))
+    socket.on('lobby:snapshot', (snapshot: LobbySnapshot) => {
+      if (lobbySubscribed && viewsPublicLobby(currentPath.current) && lobby.snapshot(snapshot)) set({ rooms: lobby.list() })
+    })
+    socket.on('lobby:delta', (delta: LobbyDelta) => {
+      if (!lobbySubscribed || !viewsPublicLobby(currentPath.current)) return
+      const result = lobby.delta(delta)
+      if (result === 'resync') subscribeLobby()
+      else if (result === 'applied') set({ rooms: lobby.list() })
+    })
     socket.on('room:updated', (room: ActiveRoom) => {
       const previous = useAppStore.getState().room
       const gap =
@@ -133,7 +162,7 @@ export function SocketProvider({ children }: PropsWithChildren) {
           ? 'Phòng đã được quản trị viên đóng.' + (reason ? ' Lý do: ' + reason : '')
           : info?.byAdmin
             ? 'Quản trị viên đã mời bạn ra khỏi phòng.' + (reason ? ' Lý do: ' + reason : '')
-            : 'Bạn đã rời phòng.',
+            : reason || 'Bạn đã rời phòng.',
         info?.byAdmin || info?.closed ? 'error' : 'info'
       )
       if (currentPath.current.startsWith('/rooms/')) returnToOrigin(navigateRef.current, room ? roomOrigin(room.code, gameHubPath(room)) : { path: '/' })
@@ -201,11 +230,13 @@ export function SocketProvider({ children }: PropsWithChildren) {
     window.addEventListener('session-changed', sessionChanged)
     return () => {
       controller.abort()
+      updateLobbySubscription.current = null
       window.removeEventListener('session-changed', sessionChanged)
       socket.removeAllListeners()
       socket.disconnect()
       set({ socket: null, connected: false })
     }
   }, [adminArea])
+  useEffect(() => { updateLobbySubscription.current?.() }, [location.pathname])
   return children
 }

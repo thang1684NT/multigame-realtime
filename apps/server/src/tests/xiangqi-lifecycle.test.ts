@@ -118,6 +118,10 @@ describe('Xiangqi room lifecycle', () => {
   it('records a disconnect loss and Elo once when the reconnect grace expires', async () => {
     const [a, b] = users, room = await create('RANKED'), matchId = room.matchId!
     const before = await ensureXiangqiRating(prisma, a.id, 'HIDDEN')
+    // Isolate the disconnect grace: a 60s per-turn deadline would expire before
+    // the mocked +61s time and correctly produce TURN_TIMEOUT instead.
+    room.xiangqiState!.turnDeadlineAt = undefined
+    room.xiangqiState!.turnSeconds = 0
     const cutoff = Date.now() + 61000
     a.socket.disconnect()
     await expect.poll(() => room.players[0].connected).toBe(false)
@@ -135,6 +139,10 @@ describe('Xiangqi room lifecycle', () => {
 
   it('limits move and draw floods without Redis and rejects untrusted hidden identities', async () => {
     const [a, b] = users, room = await create()
+    // Isolate this quota window from earlier lifecycle draws. Reconnect must no
+    // longer reset account/event quota (covered in realtime-session-quota).
+    const { accountPacketLimiter } = await import('../realtime/packet-quotas.js')
+    accountPacketLimiter.clearSocket(a.id)
     const code = room.code
     expect((await ack(a.socket, 'xiangqi:move', { code, from: 'a3', to: 'a4', identity: 'R' })).ok).toBe(false)
     const responses = await Promise.all(Array.from({ length: 30 }, () => ack(a.socket, 'xiangqi:move', { code, from: 'a0', to: 'a0' })))

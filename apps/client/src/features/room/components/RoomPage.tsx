@@ -51,6 +51,13 @@ export default function RoomPage() {
     [botElo, setBotElo] = useState(1000)
   const fullscreen = useFullscreen()
   const [viewedPlayer, setViewedPlayer] = useState<string | null>(null)
+  const pendingRanked = Boolean(room?.readyDeadlineAt) && !room?.matchId
+  const [readyNow, setReadyNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!pendingRanked) return
+    const timer = setInterval(() => setReadyNow(Date.now()), 250)
+    return () => clearInterval(timer)
+  }, [pendingRanked, room?.readyDeadlineAt])
   useEffect(() => setViewedPlayer(null), [code])
   useEffect(() => {
     if (!room && connected) {
@@ -91,7 +98,8 @@ export default function RoomPage() {
       room.xiangqiState?.winner ||
       room.pictionaryState?.status === 'FINISHED'
     )
-  const canStart = host && !started && room.players.length >= meta.minimum
+  const readySecondsLeft = pendingRanked ? Math.max(0, Math.ceil(((room.readyDeadlineAt ?? 0) - readyNow) / 1000)) : 0
+  const canStart = host && !started && !pendingRanked && room.players.length >= meta.minimum
   const perspective = room.players.some(player => player.socketId === viewedPlayer) ? viewedPlayer : room.players[0]?.socketId ?? null
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
@@ -208,6 +216,7 @@ export default function RoomPage() {
                     ? 'Đang chờ thêm bạn'
                     : 'Đủ người. Cùng sẵn sàng nhé!'}
                 </p>
+                {pendingRanked && <p className="ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : `Bấm Sẵn sàng trong ${readySecondsLeft}s`} </p>}
                 <div className="waiting-actions">
                   {self && (
                     <Button

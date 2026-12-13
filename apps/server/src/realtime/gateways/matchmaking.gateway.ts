@@ -1,13 +1,17 @@
+import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { SocketRateLimiter } from '../socket-rate-limiter.js'
 import { CHESS_CASUAL_DEFAULT, type ChessCasualClock } from '@multigame/contracts/chess'
 import { XIANGQI_CASUAL_DEFAULT } from '@multigame/contracts/xiangqi'
+import { afterRoomCommit, type RoomRuntime } from '../room-runtime.js'
+import { markMatchmakingCancelled, runMatchmakingCommand } from '../../modules/rooms/services/ranked-ready.js'
 const clockKey = (clock: ChessCasualClock = CHESS_CASUAL_DEFAULT) => `${clock.timeSeconds}:${clock.increment}:${clock.turnSeconds}`
 export function registerMatchmakingGateway(context: GatewayContext) {
   const { io, store, prisma, socket, session, publish, handle, queued, enabledGames } = context
   const rateLimiter = new SocketRateLimiter()
   handle('matchmaking:cancel', z.strictObject({}), () => {
+    markMatchmakingCancelled(queued, session.accountId)
     for (const [key, group] of queued) if (group.members.includes(socket.id)) queued.delete(key)
   })
   handle(
@@ -103,44 +107,49 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         where: { status: 'BLOCKED', lowId: { in: identities }, highId: { in: identities } }
       })
       if (blocked.length) throw new Error('Không thể ghép các người chơi đang chặn nhau.')
-      if (selected.some(([key, group]) => queued.get(key) !== group || group.members.some(id =>
-        !io.sockets.sockets.get(id)?.connected || store.getSocketRoomCode(id))))
-        return { waiting: false, cancelled: true }
-      const leader = io.sockets.sockets.get(ids[0])!
-      const { room } = store.createRoom({
-        socketId: leader.id,
-        nickname: leader.data.session.account.displayName,
-        name: 'Ghép trận ' + input.game,
-        game: input.game,
-        visibility: 'PRIVATE',
-        settings: { mode: input.mode, ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
-      })
-      for (const id of ids.slice(1)) {
-        const candidate = io.sockets.sockets.get(id)!
-        const displayName: string = candidate.data.session.account.displayName
-        let nickname = displayName
-        for (let suffix = 2; room.players.some(player => player.nickname.toLocaleLowerCase('vi-VN') === nickname.toLocaleLowerCase('vi-VN')); suffix++)
-          nickname = displayName.slice(0, 19) + ' · ' + suffix
-        const result = store.joinRoom({
-          socketId: id,
-          nickname,
-          code: room.code
+      return runMatchmakingCommand(socket.data.roomRuntime as RoomRuntime | undefined, {
+        codes: [], actorId: session.accountId, actorIds: identities, event: 'matchmaking:paired',
+        actionId: randomUUID(), payload: { game: input.game, mode: input.mode, accounts: identities }
+      }, () => {
+        if (selected.some(([key, group]) => queued.get(key) !== group || group.members.some(id =>
+          !io.sockets.sockets.get(id)?.connected || store.getSocketRoomCode(id))))
+          return { waiting: false, cancelled: true }
+        const leader = io.sockets.sockets.get(ids[0])!
+        const { room } = store.createRoom({
+          socketId: leader.id,
+          nickname: leader.data.session.account.displayName,
+          name: 'Ghép trận ' + input.game,
+          game: input.game,
+          visibility: 'PRIVATE',
+          settings: { mode: input.mode, ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
         })
-        if (!result.ok) throw new Error(result.error)
-      }
-      for (const id of ids) {
-        const candidate = io.sockets.sockets.get(id)!,
-          member = store.member(id)!
-        member.accountId = candidate.data.session.accountId
-        member.registered = !candidate.data.session.account.isGuest
-        member.connected = true
-        member.ready = true
-        void candidate.join(room.code)
-      }
-      for (const [key] of selected) queued.delete(key)
-      store.systemMessage(room, 'Đã tìm thấy trận. Chủ phòng có thể bắt đầu.')
-      publish(room)
-      return { waiting: false, code: room.code }
+        for (const id of ids.slice(1)) {
+          const candidate = io.sockets.sockets.get(id)!
+          const displayName: string = candidate.data.session.account.displayName
+          let nickname = displayName
+          for (let suffix = 2; room.players.some(player => player.nickname.toLocaleLowerCase('vi-VN') === nickname.toLocaleLowerCase('vi-VN')); suffix++)
+            nickname = displayName.slice(0, 19) + ' · ' + suffix
+          const result = store.joinRoom({
+            socketId: id,
+            nickname,
+            code: room.code
+          })
+          if (!result.ok) throw new Error(result.error)
+        }
+        for (const id of ids) {
+          const candidate = io.sockets.sockets.get(id)!,
+            member = store.member(id)!
+          member.accountId = candidate.data.session.accountId
+          member.registered = !candidate.data.session.account.isGuest
+          member.connected = true
+          member.ready = true
+          void candidate.join(room.code)
+        }
+        for (const [key, group] of selected) afterRoomCommit(() => { if (queued.get(key) === group) queued.delete(key) })
+        store.systemMessage(room, 'Đã tìm thấy trận. Chủ phòng có thể bắt đầu.')
+        publish(room)
+        return { waiting: false, code: room.code }
+      })
     }
   )
 }

@@ -81,6 +81,12 @@ describe('P0–P2 persisted game flows', () => {
     expect(matched.ok).toBe(true)
     const code = matched.result.code
     expect(server.store.getRoom(code)!.matchmakingManaged).toBe(true)
+    // Ranked pairings wait up to 15s for both players to accept before the game starts.
+    expect(server.store.getRoom(code)!.matchId).toBeUndefined()
+    expect((await ack(a.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+    expect(server.store.getRoom(code)!.matchId).toBeUndefined()
+    expect((await ack(b.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+    expect(server.store.getRoom(code)!.matchId).toBeTruthy()
     const action = { code, from: 'e2', to: 'e4', clientActionId: randomUUID() }
     await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(a.socket, 'chess:move', action)).ok).toBe(true)

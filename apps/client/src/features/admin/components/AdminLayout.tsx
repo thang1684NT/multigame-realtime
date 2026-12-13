@@ -40,6 +40,7 @@ const nav = [
   { path: 'dashboard', name: 'Tổng quan', icon: LayoutDashboard },
   { path: 'users', name: 'Người dùng', icon: Users },
   { path: 'wallets', name: 'Ví & quà tặng', icon: Wallet, admin: true },
+  { path: 'topups', name: 'Đơn nạp PayOS', icon: Wallet, admin: true },
   { path: 'skins', name: 'Skin & cửa hàng', icon: Palette, admin: true },
   { path: 'reports', name: 'Báo cáo vi phạm', icon: Flag },
   { path: 'appeals', name: 'Kháng cáo khóa', icon: Scale },

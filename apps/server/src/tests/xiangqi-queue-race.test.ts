@@ -87,7 +87,11 @@ describe('Xiangqi queue reservations', () => {
       expect(room.players).toHaveLength(2)
       expect(new Set(room.players.map(player => player.nickname)).size).toBe(2)
       expect(new Set(room.players.map(player => player.accountId)).size).toBe(2)
-      if (mode === 'RANKED') expect(room.xiangqiState?.variant).toBe('HIDDEN')
+      if (mode === 'RANKED') {
+        expect(room.matchId).toBeUndefined()
+        for (const socket of [a, b]) expect(await ack(socket, 'room:ready', { code: room.code, ready: true })).toMatchObject({ ok: true })
+        expect(room.xiangqiState?.variant).toBe('HIDDEN')
+      }
       await ack(a, 'room:leave')
       await ack(b, 'room:leave')
     }

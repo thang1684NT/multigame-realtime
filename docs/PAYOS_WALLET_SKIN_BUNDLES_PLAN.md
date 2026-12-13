@@ -1,6 +1,6 @@
 # Kế hoạch ví xu PayOS và cửa hàng bộ skin theo game
 
-Ngày lập: 12/12/2026. Trạng thái: ĐỀ XUẤT, chưa triển khai tính năng hoặc thay đổi database.
+Ngày lập: 12/12/2026. Trạng thái: ĐÃ TRIỂN KHAI (13/12/2026) — schema/migration `20261212120000_payos_wallet_bundles`, module `payments` (PayOS SDK thật + mock khi thiếu khóa ở môi trường không phải production), bundle/quote/purchase/equip theo game, trang `/wallet`, shop theo bộ và kho đồ theo game, admin đơn nạp/bộ. Cần cấu hình 3 khóa PayOS thật + URL webhook HTTPS và deploy migration bằng wrapper trước khi dùng tiền thật; xem `docs/IMPLEMENTATION_STATUS.md`.
 
 Phạm vi khảo sát: checkout `Lab7_DE180406/Lab7`, nhánh `development`. Stack hiện tại: React/Vite, Express, Prisma, Supabase PostgreSQL, Socket.IO.
 

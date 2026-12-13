@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import type { XiangqiState, XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { UciProcess } from './uci.process.js'
+import { EnginePool } from './engine-pool.js'
+import { botPoolConfig } from './bot-budget.js'
+import type { EnginePoolSettings } from './stockfish.service.js'
+
+type SearchInput = { state: XiangqiState; position: { fen: string; legal: string[] }; elo: number; valid: () => boolean }
 
 export function xiangqiEnginePath(variant: XiangqiVariant) {
   const name = variant === 'OPEN' ? 'pikafish' : 'abjchess'
@@ -22,20 +27,32 @@ export function xiangqiStrength(elo: number) {
 }
 
 export class XiangqiBots {
-  private readonly engines: Record<XiangqiVariant, UciProcess[]>
-  private next = { OPEN: 0, HIDDEN: 0 }
-  constructor(paths = { OPEN: xiangqiEnginePath('OPEN'), HIDDEN: xiangqiEnginePath('HIDDEN') }) {
-    this.engines = { OPEN: [new UciProcess(paths.OPEN), new UciProcess(paths.OPEN)],
-      HIDDEN: [new UciProcess(paths.HIDDEN), new UciProcess(paths.HIDDEN)] }
+  private readonly engines: Record<XiangqiVariant, EnginePool<UciProcess, SearchInput, string>>
+  private closed = false
+  constructor(private readonly paths = { OPEN: xiangqiEnginePath('OPEN'), HIDDEN: xiangqiEnginePath('HIDDEN') }, options: EnginePoolSettings & { hiddenConcurrency?: number } = {}) {
+    const config = botPoolConfig()
+    const pool = (variant: XiangqiVariant) => new EnginePool<UciProcess, SearchInput, string>({
+      concurrency: variant === 'OPEN' ? options.concurrency ?? config.pikafish : options.hiddenConcurrency ?? config.abjchess,
+      maxQueue: options.maxQueue ?? config.queue, queueWaitMs: options.queueWaitMs ?? config.queueWaitMs,
+      taskTimeoutMs: options.taskTimeoutMs ?? config.taskTimeoutMs, game: 'XIANGQI', budget: options.budget,
+      create: () => new UciProcess(paths[variant]), close: engine => engine.close(),
+      run: (engine, input) => this.search(engine, input)
+    })
+    this.engines = { OPEN: pool('OPEN'), HIDDEN: pool('HIDDEN') }
   }
-  available(variant: XiangqiVariant) { return existsSync(this.engines[variant][0].executable) }
-  async choose(state: XiangqiState, position: { fen: string; legal: string[] }, elo: number, valid: () => boolean) {
+  available(variant: XiangqiVariant) { return !this.closed && existsSync(this.paths[variant]) }
+  get stats() { return { OPEN: this.engines.OPEN.stats, HIDDEN: this.engines.HIDDEN.stats } }
+  async choose(state: XiangqiState, position: { fen: string; legal: string[] }, elo: number, valid: () => boolean = () => true) {
     if (!this.available(state.variant)) throw new Error('Engine cờ tướng chưa được cài.')
     if (!position.legal.length || !valid()) return
     if (!/^[a-zA-Z0-9/ -]+$/.test(position.fen)) throw new Error('Thế cờ engine không hợp lệ.')
+    const deadlineAt = Math.min(state.turnDeadlineAt ?? Infinity, state.remaining[state.turn] < 0 ? Infinity : state.lastTick + state.remaining[state.turn])
+    return this.engines[state.variant].run({ state: structuredClone(state), position: structuredClone(position), elo, valid }, valid, Number.isFinite(deadlineAt) ? deadlineAt : undefined)
+  }
+  private async search(engine: UciProcess, { state, position, elo, valid }: SearchInput) {
+    if (!valid()) return
     const strength = xiangqiStrength(elo)
     if (randomInt(100) < strength.blunder) return position.legal[randomInt(position.legal.length)]
-    const engine = this.engines[state.variant][this.next[state.variant]++ % 2]
     return engine.run(async uci => {
       if (!valid()) return
       uci.send('ucinewgame')
@@ -69,5 +86,5 @@ export class XiangqiBots {
       return best
     })
   }
-  close() { for (const engines of Object.values(this.engines)) for (const engine of engines) engine.close() }
+  close() { this.closed = true; return Promise.all(Object.values(this.engines).map(engine => engine.close())).then(() => {}) }
 }

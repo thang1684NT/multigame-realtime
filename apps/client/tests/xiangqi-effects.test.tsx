@@ -30,7 +30,7 @@ describe('Xiangqi public animation snapshots', () => {
     const { container } = render(<XiangqiEffects impact={impact} side="r" />)
     expect(container.querySelectorAll('.xq-shard .xq-concealed')).toHaveLength(2)
     expect(container.querySelectorAll('.xq-piece-face')).toHaveLength(0)
-    expect(container.querySelector('.xq-impact-layer')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('.xq-effect-layer')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('shows an already revealed victim and places the impact correctly for either side', () => {

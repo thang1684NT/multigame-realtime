@@ -19,9 +19,12 @@ import {
   type PublicRoomSummary,
   type RoomLeaveOutcome
 } from '../../modules/rooms/services/room.service.js'
+import { deferredIo, registerRoomListener } from '../room-runtime.js'
+import { getLobbyPublisher } from '../lobby-publisher.js'
 import { sendAck } from '../events/ack.js'
 import { settingsSchema } from '../events/room.schemas.js'
 import { SocketRateLimiter } from '../socket-rate-limiter.js'
+import { realtimeMetrics } from '../../infrastructure/observability/realtime.metrics.js'
 
 export const MIN_NICKNAME_LENGTH = 2
 export const MAX_NICKNAME_LENGTH = 24
@@ -85,6 +88,7 @@ const roomCodePayloadSchema = z.strictObject({
 const caroMoveSchema = z.strictObject({
   code: roomCodeSchema,
   clientActionId: z.string().uuid().optional(),
+  expectedVersion: z.number().int().nonnegative().optional(),
   row: z
     .number({ error: 'Tọa độ hàng phải là số nguyên.' })
     .int('Tọa độ hàng phải là số nguyên.')
@@ -160,11 +164,18 @@ function identifyMember(socket: Socket, store: LobbyStore) {
   }
 }
 
-export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: ChatRepository) {
+const legacyClocks = new WeakMap<LobbyStore, () => void>()
+export function stopLegacyPictionaryClock(store: LobbyStore) {
+  legacyClocks.get(store)?.()
+  legacyClocks.delete(store)
+}
+export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: ChatRepository) {
+  const io = deferredIo(rawIo)
+  const lobby = getLobbyPublisher(rawIo, store)
   const rateLimiter = new SocketRateLimiter()
 
   function broadcastPublicLobby() {
-    io.emit('lobby:rooms', store.listPublicRooms())
+    lobby.markChanged()
   }
 
   const clock = setInterval(() => {
@@ -181,16 +192,15 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
     }
   }, 250)
   clock.unref()
+  legacyClocks.set(store, () => clearInterval(clock))
   io.httpServer?.once('close', () => clearInterval(clock))
 
   io.on('connection', (socket) => {
-    socket.emit('lobby:rooms', store.listPublicRooms())
-
-    socket.on('lobby:list', (ack?: SocketAck<{ rooms: PublicRoomSummary[] }>) => {
+    registerRoomListener(socket, 'lobby:list', (ack?: SocketAck<{ rooms: PublicRoomSummary[] }>) => {
       sendAck(ack, { ok: true, rooms: store.listPublicRooms() })
     })
 
-    socket.on('room:create', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+    registerRoomListener(socket, 'room:create', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
       if (!rateLimiter.consume(socket.id, 'room:create', 5, 60_000)) {
         sendAck(ack, { ok: false, error: 'Bạn tạo phòng quá nhanh, vui lòng thử lại sau ít phút.' })
         return
@@ -227,7 +237,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true, room: serializeRoomForSocket(room, socket.id) })
     })
 
-    socket.on('room:join', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+    registerRoomListener(socket, 'room:join', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
       if (!rateLimiter.consume(socket.id, 'room:join', 8, 30_000)) {
         sendAck(ack, { ok: false, error: 'Bạn thử vào phòng quá nhanh, vui lòng chờ 30 giây.' })
         return
@@ -259,7 +269,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true, room: serializeRoomForSocket(result.room, socket.id) })
     })
 
-    socket.on('room:leave', (...args: unknown[]) => {
+    registerRoomListener(socket, 'room:leave', (...args: unknown[]) => {
       const ack = args.reverse().find((value) => typeof value === 'function') as
         | SocketAck
         | undefined
@@ -269,7 +279,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true })
     })
 
-    socket.on(
+    registerRoomListener(socket,
       'game:start',
       (
         payload: unknown,
@@ -322,7 +332,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       }
     )
 
-    socket.on('caro:move', (payload: unknown, ack?: SocketAck<{ caroState: CaroGameState }>) => {
+    registerRoomListener(socket, 'caro:move', (payload: unknown, ack?: SocketAck<{ caroState: CaroGameState }>) => {
       const parsed = caroMoveSchema.safeParse(payload)
       if (!parsed.success) {
         sendAck(ack, {
@@ -332,12 +342,12 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
         return
       }
 
-      const result = store.applyCaroMove({
+      const result = realtimeMetrics.measureSync('game_rules', { event: 'caro:move', game: 'CARO' }, () => store.applyCaroMove({
         socketId: socket.id,
         code: parsed.data.code,
         row: parsed.data.row,
         col: parsed.data.col
-      })
+      }))
       if (!result.ok) {
         const room = store.getRoom(parsed.data.code)
         if (room && store.getSocketRoomCode(socket.id) === room.code)
@@ -354,7 +364,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true, caroState: result.caroState })
     })
 
-    socket.on('draw:stroke', (payload: unknown, ack?: SocketAck<{ stroke: DrawStroke }>) => {
+    registerRoomListener(socket, 'draw:stroke', (payload: unknown, ack?: SocketAck<{ stroke: DrawStroke }>) => {
       if (!rateLimiter.consume(socket.id, 'draw:stroke', 60, 2_000)) {
         sendAck(ack, { ok: false, error: 'Tốc độ gửi nét vẽ vượt giới hạn cho phép.' })
         return
@@ -383,7 +393,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true, stroke: result.stroke })
     })
 
-    socket.on('draw:clear', (payload: unknown, ack?: SocketAck) => {
+    registerRoomListener(socket, 'draw:clear', (payload: unknown, ack?: SocketAck) => {
       const parsed = roomCodePayloadSchema.safeParse(payload)
       if (!parsed.success) {
         sendAck(ack, {
@@ -404,7 +414,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       sendAck(ack, { ok: true })
     })
 
-    socket.on(
+    registerRoomListener(socket,
       'guess:submit',
       (payload: unknown, ack?: SocketAck<{ correct: boolean; pointsEarned: number }>) => {
         if (!rateLimiter.consume(socket.id, 'guess:submit', 5, 5_000)) {
@@ -442,7 +452,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       }
     )
 
-    socket.on(
+    registerRoomListener(socket,
       'round:end',
       (
         payload: unknown,
@@ -492,7 +502,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       }
     )
 
-    socket.on(
+    registerRoomListener(socket,
       'chat:history',
       async (payload: unknown, ack?: SocketAck<{ messages: ChatMessage[] }>) => {
         const parsed = z
@@ -528,7 +538,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       }
     )
 
-    socket.on('chat:send', async (payload: unknown, ack?: SocketAck<{ message: ChatMessage }>) => {
+    registerRoomListener(socket, 'chat:send', async (payload: unknown, ack?: SocketAck<{ message: ChatMessage }>) => {
       if (!rateLimiter.consume(socket.id, 'chat:send', 10, 10_000)) {
         sendAck(ack, { ok: false, error: 'Bạn gửi tin nhắn quá nhanh, vui lòng chờ vài giây.' })
         return
@@ -572,7 +582,7 @@ export function registerLobbyHandlers(io: Server, store: LobbyStore, chat?: Chat
       }
     })
 
-    socket.on('disconnect', () => {
+    registerRoomListener(socket, 'disconnect', () => {
       rateLimiter.clearSocket(socket.id)
       if (socket.data.platform) return
       const outcome = store.leaveRoom(socket.id)

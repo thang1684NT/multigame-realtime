@@ -3,6 +3,22 @@ export type RoomInput = { name: string; game: GameKey; visibility: 'PUBLIC' | 'P
 export type Stone = 'X' | 'O'
 export type Coord = { row: number; col: number }
 
+export type LobbySnapshot = {
+  epoch: string
+  sequence: number
+  serverTime: number
+  rooms: PublicRoomSummary[]
+}
+export type LobbyDelta = {
+  epoch: string
+  previousSequence: number
+  sequence: number
+  serverTime: number
+  coalescedMs: number
+  upsert: PublicRoomSummary[]
+  removed: string[]
+}
+
 export type CaroGameState = {
   startsAt?: number
   lastSkippedTurn?: { socketId: string; nickname: string; at: number; automaticMove?: string }
@@ -97,6 +113,8 @@ export type ChatMessage = {
 export type ActiveRoom = {
   ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
   matchmakingManaged?: boolean
+  /** Ranked accept window: humans must press ready before this epoch-ms deadline. */
+  readyDeadlineAt?: number
   matchScore?: MatchScore
   finishReason?: string
   hasPassword?: boolean

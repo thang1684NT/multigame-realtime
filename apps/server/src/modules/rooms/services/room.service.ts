@@ -21,6 +21,7 @@ import {
   type ScoreEntry
 } from '../../../game-engines/pictionary/pictionary.engine.js'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { getWordPack } from '../../games/repositories/word.repository.js'
 export type { ChatMessage, PlayerInfo, RoomSettings } from '@multigame/contracts'
 
@@ -30,6 +31,8 @@ export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
   matchmakingManaged?: boolean
+  /** Ranked accept window deadline (epoch ms); cleared once the match starts or expires. */
+  readyDeadlineAt?: number
   /** Accounts an admin removed from this room; they cannot rejoin it (server-only, never serialized). */
   kickedAccountIds?: string[]
   ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
@@ -128,6 +131,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     matchId: room.matchId,
     matchScore: room.matchScore,
     matchmakingManaged: room.matchmakingManaged,
+    readyDeadlineAt: room.readyDeadlineAt,
     ratingResults: room.ratingResults,
     settings: room.settings,
     spectators: room.spectators?.map((player) => ({ ...player })),
@@ -151,9 +155,13 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
 }
 
 export class LobbyStore {
-  private readonly rooms = new Map<string, ActiveRoom>()
-  private readonly socketToRoom = new Map<string, string>()
-  private readonly expiredCodes = new Set<string>()
+  private readonly baseRooms = new Map<string, ActiveRoom>()
+  private readonly baseSocketToRoom = new Map<string, string>()
+  private readonly drafts = new AsyncLocalStorage<{ rooms: Map<string, ActiveRoom>; sockets: Map<string, string>; expired: Set<string> }>()
+  private get rooms() { return this.drafts.getStore()?.rooms ?? this.baseRooms }
+  private get socketToRoom() { return this.drafts.getStore()?.sockets ?? this.baseSocketToRoom }
+  private readonly baseExpiredCodes = new Set<string>()
+  private get expiredCodes() { return this.drafts.getStore()?.expired ?? this.baseExpiredCodes }
 
   listPublicRooms(): PublicRoomSummary[] {
     const summaries: PublicRoomSummary[] = []
@@ -725,6 +733,12 @@ export class LobbyStore {
     }
     return outcomes
   }
+  expirePictionaryRoom(code: string, now = Date.now()) {
+    const room = this.getRoom(code)
+    if (!room || room.status !== 'PLAYING' || room.pictionaryState?.status !== 'DRAWING' || Date.parse(room.pictionaryState.roundEndsAt) > now) return null
+    const result = this.endPictionaryRound({ socketId: room.hostSocketId, code })
+    return result.ok ? result : null
+  }
 
   prepareChatMessage(input: {
     socketId: string
@@ -881,6 +895,42 @@ export class LobbyStore {
   }
   exportState() {
     return this.allRooms().map(room => ({ ...room, xiangqiVault: xiangqiVaults.get(room) }))
+  }
+  exportRoom(code: string) {
+    const room = this.getRoom(code)
+    return room ? structuredClone({ ...room, xiangqiVault: xiangqiVaults.get(room) }) : null
+  }
+  async withDraft<T>(codes: string[], work: () => T | Promise<T>): Promise<T> {
+    const rooms = new Map(this.baseRooms), sockets = new Map(this.baseSocketToRoom)
+    for (const code of codes) {
+      const saved = this.exportRoom(code)
+      if (!saved) continue
+      const { xiangqiVault, ...room } = saved
+      rooms.set(code, room)
+      if (xiangqiVault) xiangqiVaults.set(room, xiangqiVault)
+    }
+    return this.drafts.run({ rooms, sockets, expired: new Set(this.baseExpiredCodes) }, work)
+  }
+  commitRoom(code: string, saved: ReturnType<LobbyStore['exportRoom']>) {
+    const current = this.baseRooms.get(code)
+    for (const [socket, roomCode] of this.baseSocketToRoom) if (roomCode === code) this.baseSocketToRoom.delete(socket)
+    if (!saved) {
+      this.baseRooms.delete(code)
+      this.baseExpiredCodes.add(code)
+      if (this.baseExpiredCodes.size > MAX_EXPIRED_CODES) this.baseExpiredCodes.delete(this.baseExpiredCodes.values().next().value!)
+      return
+    }
+    this.baseExpiredCodes.delete(code)
+    const { xiangqiVault, ...fields } = structuredClone(saved)
+    const room = current ?? fields
+    if (current) {
+      for (const key of Object.keys(current)) delete (current as unknown as Record<string, unknown>)[key]
+      Object.assign(current, fields)
+    }
+    this.baseRooms.set(code, room)
+    if (xiangqiVault) xiangqiVaults.set(room, xiangqiVault)
+    else xiangqiVaults.delete(room)
+    for (const member of [...room.players, ...(room.spectators ?? [])]) this.baseSocketToRoom.set(member.socketId, code)
   }
   importState(rooms: Array<ActiveRoom & { xiangqiVault?: XiangqiVault }>) {
     this.rooms.clear()
@@ -1064,6 +1114,32 @@ export class LobbyStore {
         if (room.chessState.winner || room.chessState.turn !== turn) changed.push(room)
       }
     return changed
+  }
+  tickBoardRoom(code: string) {
+    const room = this.getRoom(code)
+    if (!room) return null
+    if (room.caroState && !room.caroState.winner) {
+      const turn = room.caroState.currentTurn
+      this.tickCaroRoom(room)
+      return room.caroState.winner || room.caroState.currentTurn !== turn ? room : null
+    }
+    if (room.chessState && !room.chessState.winner) {
+      const turn = room.chessState.turn, skippedAt = room.chessState.lastSkippedTurn?.at
+      tickChess(room.chessState)
+      this.recordChessSkip(room, skippedAt)
+      if (room.chessState.turn !== turn) {
+        const skipped = room.chessState.lastSkippedTurn!
+        this.systemMessage(room, skipped.automaticMove
+          ? `${skipped.nickname} hết giờ. Tự động đi ${skipped.automaticMove} để giải chiếu, chuyển lượt cho đối thủ.`
+          : `${skipped.nickname} hết giờ lượt đi. Chuyển lượt cho ${room.chessState.players[room.chessState.turn].nickname}.`)
+      }
+      return room.chessState.winner || room.chessState.turn !== turn ? room : null
+    }
+    if (room.xiangqiState && !room.xiangqiState.winner) {
+      tickXiangqi(room.xiangqiState)
+      return room.xiangqiState.winner ? room : null
+    }
+    return null
   }
 
   private generateUniqueCode(): string {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ArrowRight, UsersRound } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { XiangqiCasualClock, XiangqiVariant } from '@multigame/contracts/xiangqi'
@@ -17,6 +18,11 @@ import { enterRoom } from '../../lib/game-navigation'
 import { XiangqiCasualLobby } from './XiangqiCasualLobby'
 
 export default function XiangqiHub() {
+  // This hub is designed to fit the viewport; hide the page scrollbar while on it (wheel/touch still scrolls).
+  useEffect(() => {
+    document.documentElement.classList.add('route-hide-scrollbar')
+    return () => document.documentElement.classList.remove('route-hide-scrollbar')
+  }, [])
   const [params, setParams] = useSearchParams(), navigate = useNavigate(), action = useRoomActions()
   const { account, sessionReady, connected, room } = useAppStore()
   const me = useApiQuery<Player>('me', '/me'), party = useParty(Boolean(account)), tabsInHeader = useTabsInHeader()

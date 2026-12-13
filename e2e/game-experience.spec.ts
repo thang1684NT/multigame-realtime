@@ -28,7 +28,7 @@ for (const [slug, name] of [['chess', 'Cờ vua'], ['caro', 'Caro']]) {
       const other = await (await opponent.request.get('/api/me')).json()
       await viewer.route('**/api/cosmetics/appearance/*', route => route.fulfill({ json: {
         avatarPath: null, equipped: { BOARD: { id: 'test-board', category: 'BOARD', theme: {
-          boardLight: route.request().url().endsWith(host.id) ? '#e1ccff' : '#cff2e0', boardDark: '#706185'
+          boardLight: new URL(route.request().url()).pathname.endsWith(host.id) ? '#e1ccff' : '#cff2e0', boardDark: '#706185'
         } } }
       } }))
       await viewer.goto('/games/' + slug)

@@ -43,6 +43,8 @@ export const skinInput = z.strictObject({
   slug: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{2,59}$/),
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(1000).default(''),
+  game: z.enum(['CHESS', 'XIANGQI', '']).default(''),
+  sellIndividually: z.boolean().default(true),
   category: skinCategory,
   rarity: z.enum(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']).default('COMMON'),
   price: z.number().int().min(0).max(1000000),

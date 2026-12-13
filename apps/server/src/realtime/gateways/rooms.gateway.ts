@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
 import { type RoomSettings } from '../../modules/rooms/services/room.service.js'
+import { tryStartPendingRanked } from '../../modules/rooms/services/ranked-ready.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { codeSchema, settingsSchema } from '../events/room.schemas.js'
+import { afterRoomCommit, persistRoomProjection } from '../room-runtime.js'
 export function registerRoomsGateway(context: GatewayContext) {
   const { io, store, prisma, socket, invites, publish, handle, roomFor, enabledGames } = context
   handle(
@@ -53,7 +55,13 @@ export function registerRoomsGateway(context: GatewayContext) {
     const member = room.players.find((player) => player.socketId === socket.id)
     if (!member) throw new Error('Không có người chơi.')
     if (room.matchmakingManaged && outcome(room)) throw new Error('Hãy tìm trận xếp hạng mới để ghép đối thủ theo Elo hiện tại.')
+    if (room.readyDeadlineAt && Date.now() >= room.readyDeadlineAt) throw new Error('Đã hết thời gian xác nhận trận.')
     member.ready = input.ready
+    // Ranked pairing waiting for acceptances: start as soon as everyone pressed ready.
+    if (room.matchmakingManaged && room.readyDeadlineAt && !room.matchId) {
+      await tryStartPendingRanked({ io, store, prisma, publish }, room)
+      return room
+    }
     if (outcome(room) && room.players.every(player => player.ready || player.isBot)) {
       const previousMatch = room.matchId
       // Commit the finished match before replacing its state with the rematch.
@@ -104,15 +112,8 @@ export function registerRoomsGateway(context: GatewayContext) {
         throw new Error('Không thay đổi người chơi giữa ván Ranked.')
       if (input.action === 'KICK') {
         if (room.matchId && !outcome(room)) {
-          await persistMatch(prisma, room)
-          await prisma.matchRecord.updateMany({
-            where: { id: room.matchId, status: 'IN_GAME' },
-            data: {
-              status: 'ABORTED',
-              endedAt: new Date(),
-              result: { reason: 'KICKED', winners: [], draw: true }
-            }
-          })
+          const projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: true, abortReason: 'KICKED' } }
+          afterRoomCommit(() => persistRoomProjection(prisma, projection))
         }
         store.leaveRoom(input.target)
         io.to(input.target).emit('room:kicked')
