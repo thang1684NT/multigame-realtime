@@ -1,6 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ChessRankGuide, ChessRankProgress } from '../src/features/chess-ranks/ChessRankPanel'
+import { RankBadge } from '../src/features/chess-ranks/RankBadge'
+
+describe('Chess rank badges', () => {
+  it('uses the asset-pack medallion for the matching tier and no image while provisional', () => {
+    const { container, rerender } = render(<RankBadge rating={1450} />)
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/artwork/chess/ranks/05-kim-cuong.webp')
+    rerender(<RankBadge rating={2300} />)
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/artwork/chess/ranks/08-tinh-anh.webp')
+    rerender(<RankBadge rating={1450} placementPlayed={3} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('Chưa xếp hạng')).toBeInTheDocument()
+  })
+})
 
 describe('Chess rank information', () => {
   it('shows all eight badges and Elo thresholds in an accessible table', () => {

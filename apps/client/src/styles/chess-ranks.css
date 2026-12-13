@@ -3,6 +3,9 @@
 .rank-badge small { color: var(--muted); font-size: var(--font-size-xs); }
 .rank-emblem { position: relative; display: grid; place-items: center; flex: 0 0 auto; width: var(--space-12); height: var(--space-12); border: 1px solid currentColor; border-radius: var(--radius); background: color-mix(in srgb, currentColor 10%, var(--panel)); box-shadow: inset 0 0 0 3px var(--panel); }
 .rank-emblem i { position: absolute; bottom: calc(-1 * var(--space-1)); width: var(--space-2); height: var(--space-2); background: currentColor; transform: rotate(45deg); }
+.rank-emblem.has-rank-icon { border: 0; border-radius: 50%; background: none; box-shadow: none; overflow: hidden; }
+.rank-badge-icon { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rank-badge.featured .rank-emblem.has-rank-icon { filter: drop-shadow(0 6px 14px rgb(0 0 0 / .35)); }
 .rank-badge.compact { gap: var(--space-2); font-size: var(--font-size-xs); }
 .rank-badge.compact .rank-emblem { width: var(--space-8); height: var(--space-8); }
 .rank-bronze { --rank-color: var(--rank-bronze); }.rank-silver { --rank-color: var(--rank-silver); }
@@ -48,10 +51,6 @@
 .rank-unrated { --rank-color: var(--focus); }
 .rank-badge.featured { flex-direction: column; gap: var(--space-2); text-align: center; }
 .rank-badge.featured .rank-emblem { width: calc(var(--space-12) * 3 + var(--space-8)); height: calc(var(--space-12) * 3 + var(--space-8)); background: none; border: 0; box-shadow: none; }
-.rank-badge.featured .rank-crest { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rank-badge.featured .rank-crest-icon { position: absolute; top: 34%; left: 36%; width: 28%; height: 28%; stroke-width: 1.4; }
-.rank-crest-piece { position: absolute; top: 24%; left: 32%; width: 36%; height: 40%; }
-.rank-crest-piece > .chess-piece { --piece-highlight: var(--ranked-piece-highlight); --piece-fill: var(--ranked-piece-fill); --piece-shade: var(--ranked-piece-shade); --piece-outline: var(--ranked-piece-outline); width: 100%; height: 100%; }
 .rank-badge.featured > span:last-child { gap: var(--space-1); }
 .rank-badge.featured strong { font-size: var(--font-size-h2); }
 .rank-badge.featured small { font-size: var(--font-size-xs); }
