@@ -20,6 +20,7 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import { Field, Select } from '../../../components/ui/Field'
 import { Modal } from '../../../components/ui/Modal'
 import { GAME_META } from '../../../constants/games'
+import { gameHubPath } from '../../../lib/game-navigation'
 import { gameRegistry } from '../../../games/game-registry'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
@@ -166,7 +167,7 @@ export default function RoomPage() {
                   finished ||
                   (await dialog.confirm('Rời ván đang chơi? Ván của bạn có thể bị xử thua.'))
                 )
-                  await action.leave()
+                  await action.leave(gameHubPath(room))
               })
             }
           >

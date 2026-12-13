@@ -1,9 +1,9 @@
 .ready-countdown { font-weight: 700; color: var(--accent); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); background: var(--panel-soft); }
 /* Lobby room cards: player name + Elo badge + live status pill */
-.room-elo-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: .74rem; font-weight: 800; letter-spacing: .02em; color: var(--accent-text); border-radius: var(--radius-pill); padding: 4px 11px; background: var(--accent-gradient); box-shadow: var(--shadow-small); }
-.room-code-badge { display: inline-flex; align-items: center; flex-shrink: 0; font-family: var(--font-family-mono); font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius-pill); padding: 3px 9px; background: var(--panel-soft); }
-.room-card-foot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: 2px; }
-.room-status-pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 2px; font-size: .74rem; font-weight: 700; color: var(--warning); border: 1px solid var(--line-soft); border-radius: var(--radius-pill); padding: 3px 10px; background: var(--panel-soft); }
+.room-elo-chip { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: .62rem; font-weight: 800; letter-spacing: .02em; color: var(--accent-text); border-radius: var(--radius-pill); padding: 2px 7px; background: var(--accent-gradient); box-shadow: var(--shadow-small); }
+.room-code-badge { display: inline-flex; align-items: center; flex-shrink: 0; font-family: var(--font-family-mono); font-size: .6rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius-pill); padding: 2px 6px; background: var(--panel-soft); }
+.room-card-foot { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-top: 2px; min-width: 0; }
+.room-status-pill { display: inline-flex; align-items: center; gap: 5px; width: fit-content; min-width: 0; margin-top: 2px; font-size: .62rem; font-weight: 700; color: var(--warning); border: 1px solid var(--line-soft); border-radius: var(--radius-pill); padding: 2px 8px; background: var(--panel-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-status-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); flex-shrink: 0; }
 .room-status-pill.is-playing { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, var(--line)); background: color-mix(in srgb, var(--success) 12%, var(--panel)); }
 .room-status-pill.is-playing::before { background: var(--success); box-shadow: 0 0 8px var(--success); animation: room-live-pulse 1.6s ease-in-out infinite; }
@@ -15,13 +15,12 @@
 .room-preview { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
 .room-preview:hover { transform: translateY(-2px); box-shadow: var(--shadow-small); }
 /* Room card versus cluster: host medallion (crown badge) + VS / empty-slot plus + opponent medallion */
-.room-preview { min-height: 96px; }
-.room-versus { display: flex; flex-direction: column; align-items: center; gap: 7px; flex-shrink: 0; }
-.room-medallion { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 27px; line-height: 1; box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line-soft); }
+.room-versus { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; }
+.room-medallion { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 19px; line-height: 1; box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line-soft); }
 .room-medallion.chess { color: var(--text); }
-.room-player-row { display: flex; align-items: center; gap: 5px; }
+.room-player-row { display: flex; align-items: center; gap: 4px; }
 .room-player-logo-wrap { position: relative; display: inline-grid; }
-.room-player-logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .78rem; font-weight: 800; }
+.room-player-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .68rem; font-weight: 800; }
 .room-player-logo.is-opponent { opacity: .8; }
 .room-host-crown { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warning); color: var(--panel); border: 2px solid var(--panel); box-shadow: var(--shadow-small); }
 .room-vs-badge { font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); border: 1.5px solid var(--accent); border-radius: var(--radius-pill); padding: 1px 6px; background: var(--panel); }
@@ -30,9 +29,9 @@
 .room-password-prompt { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; border: 1px dashed var(--line); border-radius: var(--radius); padding: var(--space-3) var(--space-4); background: var(--panel-soft); color: var(--muted); font-size: .85rem; margin-bottom: var(--space-4); }
 .room-password-prompt svg { color: var(--warning); flex-shrink: 0; }
 @media (max-width: 520px) {
-  .room-medallion { width: 44px; height: 44px; font-size: 22px; }
-  .room-player-logo { width: 25px; height: 25px; font-size: .7rem; }
-  .room-preview { min-height: 92px; }
+  .room-medallion { width: 32px; height: 32px; font-size: 16px; }
+  .room-player-logo { width: 21px; height: 21px; font-size: .6rem; }
+  .room-card-top { min-height: 32px; }
 }
 .wallet-page { display: grid; gap: var(--space-5); max-width: 1100px; margin: 0 auto; }
 .wallet-signin { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8); text-align: center; }

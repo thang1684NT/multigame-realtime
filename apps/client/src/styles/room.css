@@ -397,6 +397,18 @@
   gap: 4px;
   color: var(--success);
 }
+.game-shell .ready-waiting-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--warning);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
 .game-shell .ready-small {
   background: var(--accent-soft);
   color: var(--accent);
@@ -567,7 +579,7 @@
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 14px;
 }
 .rematch-readiness > span {
@@ -584,6 +596,68 @@
   color: var(--success);
   background: var(--success-soft);
   border-color: var(--success);
+}
+/* Casual end-of-match readiness: both players, big bright state word. */
+.rematch-readiness-prominent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.rematch-readiness-prominent .rematch-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  text-align: left;
+}
+.rematch-readiness-prominent .rematch-player.ready {
+  border-style: solid;
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 16%, var(--panel));
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 35%, transparent);
+}
+.rematch-readiness-prominent .rematch-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+  background: var(--panel);
+}
+.rematch-readiness-prominent .rematch-player.ready .rematch-dot {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+.rematch-readiness-prominent .rematch-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.rematch-readiness-prominent .rematch-state {
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--warning);
+}
+.rematch-readiness-prominent .rematch-player.ready .rematch-state {
+  color: var(--success);
+  font-size: 0.95rem;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--success) 55%, transparent);
 }
 .match-result .result-actions {
   display: flex;

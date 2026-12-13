@@ -63,7 +63,7 @@
   .xq-clock-option strong { font-size: var(--font-size-h2); }
   .xq-casual-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .xq-casual-actions .xq-casual-primary { grid-column: 1 / -1; }
-  .xq-casual-rooms .room-preview-list { grid-template-columns: minmax(0, 1fr); }
+  .xq-casual-rooms .room-preview-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .xq-bot-mascot svg * { animation: none; }

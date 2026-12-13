@@ -10,7 +10,6 @@ import { useAppStore } from '../../stores/app.store'
 import { GameHubTabsContext } from '../../features/game-hub/context'
 import { HubTabs } from '../../features/game-hub/components/HubTabs'
 import { XiangqiHubTabs } from '../../features/xiangqi/XiangqiHubTabs'
-import { RoomsMenu } from '../../features/rooms/components/RoomsMenu'
 import { RoomDialogs } from '../../features/room/components/RoomDialogs'
 import { useTheme } from '../providers/ThemeProvider'
 type Notice = { id: string; readAt: string | null }
@@ -23,7 +22,8 @@ export default function MainLayout() {
   const { theme, toggle } = useTheme(),
     account = useAppStore((state) => state.account),
     room = useAppStore((state) => state.room),
-    connected = useAppStore((state) => state.connected)
+    connected = useAppStore((state) => state.connected),
+    openRoomCount = useAppStore((state) => state.rooms.filter((item) => item.mode !== 'RANKED').length)
   const notices = useApiQuery<Notice[]>('notifications', '/notifications', Boolean(account), 20000),
     unread = notices.data?.filter((item) => !item.readAt).length ?? 0
   return (
@@ -47,7 +47,10 @@ export default function MainLayout() {
             <NavLink to="/" end>
               Khám phá
             </NavLink>
-            <RoomsMenu />
+            <NavLink to="/rooms">
+              Phòng
+              {openRoomCount > 0 && <span className="nav-count">{openRoomCount}</span>}
+            </NavLink>
             <NavLink to="/friends">Bạn bè</NavLink>
             <NavLink to="/leaderboard">Xếp hạng</NavLink>
           </nav>

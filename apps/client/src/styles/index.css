@@ -839,21 +839,35 @@ button.danger,
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: var(--space-3);
 }
 .room-preview {
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 16px 18px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  aspect-ratio: 1 / 1;
+  padding: 11px 12px;
   min-width: 0;
-  border-radius: 20px;
+  border-radius: 14px;
   border: 1.5px solid var(--line);
-  background: linear-gradient(135deg, var(--panel), var(--panel-soft));
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(135deg, var(--panel), var(--panel-soft));
+  background-size: 26px 26px, 26px 26px, 100% 100%;
   color: var(--text);
   text-align: left;
   box-shadow: var(--shadow-small), inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
+}
+.room-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 38px;
 }
 .room-preview:hover:not(:disabled) {
   border-color: var(--focus);
@@ -868,16 +882,17 @@ button.danger,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1rem;
-  font-weight: 750;
+  font-size: 0.8rem;
+  font-weight: 700;
   flex: 0 1 auto;
   min-width: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
-.room-preview-copy { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
-.room-preview-title { display: flex; align-items: center; min-width: 0; gap: var(--space-2); flex-wrap: wrap; row-gap: var(--space-1); }
+.room-preview-copy { display: grid; flex: 1; min-width: 0; align-content: end; gap: 3px; }
+.room-versus { align-self: center; margin-top: auto; }
+.room-preview-title { display: flex; align-items: center; min-width: 0; gap: var(--space-1); flex-wrap: nowrap; }
 .room-preview-title > svg { flex-shrink: 0; color: var(--muted); }
-.room-preview-meta, .room-preview-status { color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+.room-preview-meta, .room-preview-status { color: var(--muted); font-size: 0.66rem; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-game-icon {
   font-size: 27px;
   color: var(--accent);
@@ -901,21 +916,22 @@ button.danger,
 .room-capacity {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 4px;
   flex-shrink: 0;
-  font-size: 0.82rem;
+  font-size: 0.68rem;
   font-weight: 700;
   white-space: nowrap;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-pill);
-  padding: 4px 10px;
+  padding: 2px 8px;
   background: var(--panel-soft);
 }
 .room-join-arrow {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
   border: 1.5px solid var(--accent);
   border-radius: 50%;
   background: var(--accent-soft);
@@ -2535,18 +2551,17 @@ details[open] > summary {
     padding-top: 23px;
   }
   .room-preview-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .room-preview {
-    padding: 13px 15px;
-    gap: var(--space-3);
+    padding: 10px;
+    gap: 6px;
   }
   .room-preview strong {
-    font-size: 0.98rem;
+    font-size: 0.74rem;
   }
-  .room-preview-title { flex-wrap: wrap; row-gap: var(--space-1); }
-  .room-preview-title > strong { flex: 1 1 100%; }
-  .room-capacity { padding: 3px 8px; font-size: 0.76rem; }
+  .room-preview-title { flex-wrap: nowrap; }
+  .room-capacity { padding: 2px 6px; font-size: 0.62rem; }
   .room-game-icon {
     width: 44px;
     height: 44px;

@@ -79,41 +79,43 @@ export default function PublicRoomList({
           aria-label={(spectate ? 'Xem trận ' : 'Tham gia phòng ') + room.name}
           onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
         >
+          <span className="room-card-top">
+            <span className={'room-medallion ' + room.game.toLowerCase()} aria-hidden="true">{glyph}</span>
+            <span className="room-capacity">
+              <UsersRound size={12} aria-hidden="true" />
+              <span>{room.playerCount}/{room.maxPlayers}<span className="sr-only"> người chơi</span></span>
+            </span>
+          </span>
           <span className="room-versus" aria-hidden="true">
-            <span className={'room-medallion ' + room.game.toLowerCase()}>{glyph}</span>
             <span className="room-player-row">
               <span className="room-player-logo-wrap">
                 <span className="room-player-logo">{room.hostNickname.charAt(0).toUpperCase()}</span>
-                <span className="room-host-crown" title="Chủ phòng"><Crown size={10} /></span>
+                <span className="room-host-crown" title="Chủ phòng"><Crown size={9} /></span>
               </span>
               <span className="room-vs-badge">VS</span>
               {versus
                 ? <span className="room-player-logo is-opponent">{(room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
-                : <span className="room-player-logo is-empty"><UserRound size={14} aria-hidden="true" /></span>}
+                : <span className="room-player-logo is-empty"><UserRound size={12} aria-hidden="true" /></span>}
             </span>
           </span>
           <span className="room-preview-copy">
             <span className="room-preview-title">
               <strong>{room.name}</strong>
-              {room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={12} aria-hidden="true" />Elo {room.hostElo}</span>}
+              {room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
               {room.locked ? (
-                <LockKeyhole size={15} aria-label="Phòng khóa" />
+                <LockKeyhole size={13} aria-label="Phòng khóa" />
               ) : room.hasPassword ? (
-                <KeyRound size={15} className="room-lock-icon" aria-label="Có mật khẩu" />
+                <KeyRound size={13} className="room-lock-icon" aria-label="Có mật khẩu" />
               ) : null}
             </span>
             <span className="room-preview-meta">{format}</span>
             <span className="room-card-foot">
               <span className={`room-status-pill ${room.status === 'PLAYING' ? 'is-playing' : 'is-waiting'}`}>{room.status === 'PLAYING' ? (room.botVsBot ? 'Đang đấu trực tiếp' : 'Đang đấu') : 'Chờ chơi'}{(room.spectatorCount ?? 0) > 0 && ` · ${room.spectatorCount} người xem`}</span>
               <span className="room-code-badge" aria-label={`Mã phòng ${room.code}`}>#{room.code}</span>
+              <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
+                {spectate ? <Eye size={14} /> : <ArrowRight size={14} />}
+              </span>
             </span>
-          </span>
-          <span className="room-capacity">
-            <UsersRound size={14} aria-hidden="true" />
-            <span>{room.playerCount}/{room.maxPlayers}<span className="sr-only"> người chơi</span></span>
-          </span>
-          <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
-            {spectate ? <Eye size={17} /> : <ArrowRight size={17} />}
           </span>
         </button>
       )})}

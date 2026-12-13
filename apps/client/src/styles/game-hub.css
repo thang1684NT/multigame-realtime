@@ -278,7 +278,7 @@
   gap: var(--space-2);
 }
 .hub-room-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
 }
 
 /* Party card */
@@ -487,7 +487,7 @@
     justify-content: center;
   }
   .hub-room-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rooms-filter-row {
     flex-wrap: wrap;

@@ -232,7 +232,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                       SẴN SÀNG!
                     </span>
                   ) : (
-                    <span className="muted">{finished ? 'Chờ ván mới' : 'Đang chuẩn bị'}</span>
+                    <span className="ready-waiting-label"><Clock3 size={12} />CHƯA SẴN SÀNG</span>
                   )}
                   {mine && !room.matchmakingManaged && (
                     <button

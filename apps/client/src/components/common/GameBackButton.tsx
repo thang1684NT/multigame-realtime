@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useLayoutEffect } from 'react'
 import { gameHubPath, returnToOrigin, roomOrigin, saveRoomOrigin } from '../../lib/game-navigation'
 import { useAppStore } from '../../stores/app.store'
+import { useDialogOptional } from '../ui/DialogProvider'
+import { useRoomActions } from '../../features/room/hooks/useRoomActions'
 
 type Entry = { path: string; index?: number }
 const previousEntries = new Map<string, Entry>()
@@ -23,11 +25,27 @@ export function useGameNavigationTrail() {
 }
 
 export function GameBackButton({ roomCode, label = 'Quay lại' }: { roomCode?: string; label?: string }) {
-  const location = useLocation(), navigate = useNavigate(), room = useAppStore(state => state.room)
+  const location = useLocation(), navigate = useNavigate(), room = useAppStore(state => state.room),
+    socketId = useAppStore(state => state.socket?.id), dialog = useDialogOptional(), action = useRoomActions()
   const fallback = roomCode && room ? gameHubPath(room) : '/'
-  return <button type="button" className="game-back-button" onClick={() => {
+  const onClick = async () => {
     const origin = roomCode ? roomOrigin(roomCode, fallback) : previousEntries.get(location.key)
     const valid = origin && origin.path !== location.pathname + location.search && (!roomCode || !origin.path.startsWith('/rooms/'))
+    const destination = valid ? origin.path : fallback
+    const inThisRoom = Boolean(roomCode && room && room.code === roomCode.toUpperCase() && location.pathname.toLowerCase() === '/rooms/' + room.code.toLowerCase())
+    const isPlayer = Boolean(room && socketId && room.players.some(player => player.socketId === socketId))
+    if (inThisRoom && isPlayer) {
+      const confirmed = dialog ? await dialog.confirm('Bạn muốn rời phòng chơi?') : window.confirm('Bạn muốn rời phòng chơi?')
+      if (!confirmed) return
+      try {
+        await action.leave(destination)
+      } catch {
+        useAppStore.getState().set({ room: null })
+        navigate(destination, { replace: true })
+      }
+      return
+    }
     returnToOrigin(navigate, valid ? origin : { path: fallback })
-  }}><ArrowLeft size={17} /><span>{label}</span></button>
+  }
+  return <button type="button" className="game-back-button" onClick={() => void onClick()}><ArrowLeft size={17} /><span>{label}</span></button>
 }
