@@ -66,6 +66,7 @@ describe('Independent scheduler lifecycle', () => {
     const botRoom = (name: string) => {
       const room = store.createRoom({ socketId: name, nickname: name, name, game: 'CARO', visibility: 'PRIVATE' }).room
       store.addBot(room, 'hard')
+      room.players.find(player => player.isBot)!.ready = true
       expect(store.startGame({ socketId: name, code: room.code }).ok).toBe(true)
       room.caroState!.startsAt = Date.now() - 1
       room.caroState!.turnDeadlineAt = Date.now() + 60000
@@ -113,6 +114,7 @@ describe('Independent scheduler lifecycle', () => {
     const store = new LobbyStore()
     const room = store.createRoom({ socketId: 'owner', nickname: 'Owner', name: 'Shutdown', game: 'CARO', visibility: 'PRIVATE' }).room
     store.addBot(room, 'hard')
+    room.players.find(player => player.isBot)!.ready = true
     expect(store.startGame({ socketId: 'owner', code: room.code }).ok).toBe(true)
     room.caroState!.startsAt = Date.now() - 1
     room.caroState!.turnDeadlineAt = Date.now() + 60000

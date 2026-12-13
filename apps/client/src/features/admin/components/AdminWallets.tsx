@@ -67,6 +67,7 @@ export default function AdminWallets() {
     ),
     summary = useApiQuery<Summary>('admin-wallet-summary', '/admin/wallets/summary')
   const xuWallet = useApiQuery<{ balance: number; held: number }>('admin-wallet-xu', '/admin/users/' + accountId + '/xu', Boolean(accountId))
+  const xuStats = useApiQuery<{ totalWagered: number; totalWon: number; wins: number; losses: number }>('admin-wallet-xu-stats', '/admin/users/' + accountId + '/xu/stats', Boolean(accountId))
   const ledger = useApiQuery<AdminPage<Entry>>(
     'admin-wallet-ledger',
     '/admin/wallets/transactions?' +
@@ -373,7 +374,7 @@ export default function AdminWallets() {
             }}
           >
             <p className="admin-info">
-              Số dư Xu hiện tại: {formatCoins(xuWallet.data?.balance ?? 0)} Xu (đang khóa {formatCoins(xuWallet.data?.held ?? 0)} Xu). Nhập số dương để tặng Xu, số âm để thu hồi.
+              Số dư Xu hiện tại: {formatCoins(xuWallet.data?.balance ?? 0)} Xu (đang khóa {formatCoins(xuWallet.data?.held ?? 0)} Xu). Đã cược {formatCoins(xuStats.data?.totalWagered ?? 0)} Xu · đã thắng {formatCoins(xuStats.data?.totalWon ?? 0)} Xu ({xuStats.data?.wins ?? 0} thắng / {xuStats.data?.losses ?? 0} thua). Nhập số dương để tặng Xu, số âm để thu hồi.
             </p>
             <label>
               Số Xu điều chỉnh

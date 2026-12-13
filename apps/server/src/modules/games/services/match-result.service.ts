@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 import type { ActiveRoom } from '../../rooms/services/room.service.js'
 import { botKey, humanKey, recordChessRatings } from './chess-rating.service.js'
 import { recordXiangqiRatings, restoreXiangqiRatings } from './xiangqi-rating.service.js'
-import { settleStakeTx } from '../../xu/xu.service.js'
+import { settleStakeTx, SYSTEM_BOT_WINNER } from '../../xu/xu.service.js'
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue
 export function outcome(room: ActiveRoom) {
@@ -109,7 +109,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       const winnerPlayer = !result.draw && result.winners.length === 1
         ? room.players.find(player => player.socketId === result.winners[0])
         : undefined
-      await settleStakeTx(tx, room.xuStakeId, result.draw ? null : winnerPlayer?.accountId ?? null, matchId)
+      await settleStakeTx(tx, room.xuStakeId, result.draw ? null : winnerPlayer?.isBot ? SYSTEM_BOT_WINNER : winnerPlayer?.accountId ?? null, matchId)
     }
     const chessResults = room.game === 'XIANGQI' ? await recordXiangqiRatings(tx, room, result) : await recordChessRatings(tx, room, result)
     const humans = room.players.filter((player) => player.accountId && !player.isBot)

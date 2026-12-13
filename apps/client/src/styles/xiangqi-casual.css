@@ -70,3 +70,12 @@
   .xq-clock-option { transition: none; }
   .xq-clock-option:hover { transform: none; }
 }
+
+/* Compact clock cards + casual filters (clock = table filter, stake row below) */
+.xq-clock-options { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: var(--space-2); }
+.xq-clock-option { min-height: 62px; padding: var(--space-2) var(--space-1); }
+.xq-clock-option strong { font-size: 1.05rem; }
+.xq-clock-option small { margin-top: var(--space-1); }
+.casual-filter-row, .casual-stake-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--font-size-sm); }
+.casual-filter-chip, .casual-stake-row button { padding: 4px 10px; border: 1px solid var(--xq-border-soft, var(--line-soft)); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: var(--font-size-sm); }
+.casual-filter-chip.active, .casual-stake-row button.active { border-color: currentColor; font-weight: 700; }

@@ -17,9 +17,12 @@ export async function createRoom(page: Page, game: string, nickname: string, tit
   await expect(code).toBeVisible()
   return code.innerText()
 }
-/** Escrows this player's Xu in a casual PvP room (both players must do it before start). */
+/** Entering the table auto-escrows the stake; wait until this page's room state shows the lock. */
 export async function placeXu(page: Page) {
-  await page.getByRole('button', { name: /^Đặt [\d.]/ }).click()
+  await expect.poll(async () => page.evaluate(async () => {
+    const { useAppStore } = await import('/src/stores/app.store.ts')
+    return useAppStore.getState().room?.settings?.xuAcceptedBy?.length ?? 0
+  }), { timeout: 10000 }).toBeGreaterThan(0)
 }
 export async function joinRoom(page: Page, code: string, nickname: string) {
   await page.goto('/')

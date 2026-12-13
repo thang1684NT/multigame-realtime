@@ -3,7 +3,10 @@ import type { Server } from 'socket.io'
 import { CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
 import { CASUAL_CLOCKS } from '@multigame/contracts/clocks'
 import { XIANGQI_CASUAL_DEFAULT, type XiangqiVariant } from '@multigame/contracts/xiangqi'
-import { LobbyStore, randomPlayerName, type ActiveRoom } from './room.service.js'
+import { LobbyStore, randomPlayerName, xuStakeApplicable, type ActiveRoom } from './room.service.js'
+import { XU_STAKE_PRESETS } from '../../xu/xu.constants.js'
+import { autoEscrowRoom } from '../../xu/xu.service.js'
+import type { PrismaClient } from '@prisma/client'
 import { randomDefaultAvatarPath } from '../../media/default-avatars.js'
 
 /**
@@ -16,6 +19,7 @@ export type VirtualRoomsContext = {
   io: Server
   store: LobbyStore
   publish: (room: ActiveRoom) => void
+  prisma?: PrismaClient
 }
 
 const BOT_ELOS = [1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750]
@@ -61,9 +65,9 @@ export function pickVirtualClock(): { timeSeconds: number; increment: number; tu
   return { timeSeconds: fallback.seconds, increment: fallback.increment, turnSeconds: fallback.turnSeconds }
 }
 
-/** Random hesitation before the bot host accepts a game (ms), like a human reading the board. */
+/** Random hesitation before the bot host presses ready (ms), like a human entering the table. */
 export function virtualReadyDelayMs(): number {
-  return randomInt(3000, 25001)
+  return randomInt(1000, 2501)
 }
 
 /** Random pause before the next bot move in a virtual room (ms), scaled by persona Elo. */
@@ -88,7 +92,7 @@ export class VirtualRoomsService {
     this.botVsBotPerGame = options.botVsBotPerGame ?? virtualBotRoomsPerGameFromEnv()
     this.games = options.games ?? VIRTUAL_GAMES
     if (options.startTimer !== false && this.perGame > 0) {
-      this.timer = setInterval(() => { void this.tick().catch(() => undefined) }, 5000)
+      this.timer = setInterval(() => { void this.tick().catch(() => undefined) }, 500)
       this.timer.unref?.()
       void this.tick().catch(() => undefined)
     }
@@ -122,7 +126,7 @@ export class VirtualRoomsService {
     const { store } = this.context
     for (const room of [...store.allRooms()]) {
       if (!room.virtualRoom) continue
-      this.handleReady(room, now)
+      await this.handleReady(room, now)
       this.handleBotVsBot(room, now)
       this.handleBotVsBotFinish(room, now)
       this.handleExpiry(room, now)
@@ -159,8 +163,8 @@ export class VirtualRoomsService {
         game,
         visibility: 'PUBLIC',
         settings: game === 'CHESS'
-          ? { ...CHESS_CASUAL_DEFAULT, ...clock }
-          : { ...XIANGQI_CASUAL_DEFAULT, ...clock, xiangqiVariant: variant }
+          ? { ...CHESS_CASUAL_DEFAULT, ...clock, xuStake: XU_STAKE_PRESETS[randomInt(XU_STAKE_PRESETS.length)] }
+          : { ...XIANGQI_CASUAL_DEFAULT, ...clock, xiangqiVariant: variant, xuStake: XU_STAKE_PRESETS[randomInt(XU_STAKE_PRESETS.length)] }
       }).room
     } catch {
       return false
@@ -194,6 +198,7 @@ export class VirtualRoomsService {
     room.virtualBotReadyAt ??= now + randomInt(2000, 9001)
     if (now < room.virtualBotReadyAt) return
     host.ready = true
+    for (const player of room.players) if (player.isBot) player.ready = true
     const started = this.context.store.startGame({ socketId: host.socketId, code: room.code })
     if (started.ok) {
       this.context.store.systemMessage(room, 'Trận giao lưu giữa hai kỳ thủ máy bắt đầu!')
@@ -210,7 +215,7 @@ export class VirtualRoomsService {
     if (now >= room.virtualFinishedAt) this.dissolve(room)
   }
 
-  private handleReady(room: ActiveRoom, now: number) {
+  private async handleReady(room: ActiveRoom, now: number) {
     if (room.status !== 'WAITING' || room.players.length !== 2) return
     const bot = room.players.find(player => player.isBot)
     const human = room.players.find(player => !player.isBot)
@@ -222,6 +227,14 @@ export class VirtualRoomsService {
     room.virtualBotReadyAt ??= now + virtualReadyDelayMs()
     if (now < room.virtualBotReadyAt) return
     bot.ready = true
+    if (this.context.prisma && !room.xuLocked && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
+      const escrowed = await autoEscrowRoom(this.context.prisma, room)
+      if (escrowed) {
+        room.xuStakeId = escrowed.stakeId
+        room.xuLocked = escrowed.status === 'HELD'
+        if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+      }
+    }
     const started = this.context.store.startGame({ socketId: bot.socketId, code: room.code })
     if (started.ok) {
       this.context.store.systemMessage(room, 'Đã đủ người. Ván giao lưu bắt đầu!')

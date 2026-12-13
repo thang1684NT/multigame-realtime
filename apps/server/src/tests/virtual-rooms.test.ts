@@ -70,7 +70,7 @@ describe('virtual (system-seeded) casual rooms', () => {
     const before = Date.now()
     await service!.tick(before)
     // First tick only arms the hesitation deadline; the game must not have started yet.
-    expect(room.virtualBotReadyAt).toBeGreaterThanOrEqual(before + 3000)
+    expect(room.virtualBotReadyAt).toBeGreaterThanOrEqual(before + 1000)
     expect(bot.ready).toBe(false)
     expect(room.matchId).toBeUndefined()
     room.virtualBotReadyAt = Date.now() - 1
@@ -149,7 +149,7 @@ describe('virtual (system-seeded) casual rooms', () => {
   it('uses randomized ready and move delays within sane bounds', () => {
     for (let i = 0; i < 50; i++) {
       const ready = virtualReadyDelayMs()
-      expect(ready).toBeGreaterThanOrEqual(3000); expect(ready).toBeLessThanOrEqual(25000)
+      expect(ready).toBeGreaterThanOrEqual(1000); expect(ready).toBeLessThanOrEqual(2500)
       const strong = virtualMoveDelayMs(3000)
       expect(strong).toBeGreaterThanOrEqual(700); expect(strong).toBeLessThanOrEqual(5000)
       const weak = virtualMoveDelayMs(500)

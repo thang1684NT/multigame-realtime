@@ -45,3 +45,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chess-bot-mascot svg * { animation: none; }
 }
+
+/* Compact casual clock cards */
+.casual-clock-options .ranked-pool-card { padding: 8px 10px; }
+.casual-clock-options .ranked-pool-clock { font-size: 1.05rem; }

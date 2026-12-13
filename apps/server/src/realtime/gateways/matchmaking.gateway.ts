@@ -6,6 +6,7 @@ import { CHESS_CASUAL_DEFAULT, type ChessCasualClock } from '@multigame/contract
 import { XIANGQI_CASUAL_DEFAULT } from '@multigame/contracts/xiangqi'
 import { afterRoomCommit, type RoomRuntime } from '../room-runtime.js'
 import { markMatchmakingCancelled, runMatchmakingCommand } from '../../modules/rooms/services/ranked-ready.js'
+import { XuService, autoEscrowRoom } from '../../modules/xu/xu.service.js'
 const clockKey = (clock: ChessCasualClock = CHESS_CASUAL_DEFAULT) => `${clock.timeSeconds}:${clock.increment}:${clock.turnSeconds}`
 export function registerMatchmakingGateway(context: GatewayContext) {
   const { io, store, prisma, socket, session, publish, handle, queued, enabledGames } = context
@@ -61,6 +62,13 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       if (input.clock && (!['CHESS', 'XIANGQI'].includes(input.game) || input.mode !== 'CASUAL')) throw new Error('Đồng hồ tùy chỉnh chỉ dành cho cờ vua và cờ tướng chơi vui.')
       const xuStake = input.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI'].includes(input.game) ? input.xuStake ?? 200 : undefined
       if (input.xuStake !== undefined && xuStake === undefined) throw new Error('Đặt Xu chỉ dành cho trận thường Caro, Cờ vua và Cờ tướng.')
+      if (xuStake !== undefined) {
+        const xu = new XuService(prisma)
+        for (const memberId of members) {
+          const memberAccountId = io.sockets.sockets.get(memberId)?.data.session?.accountId as string | undefined
+          if (memberAccountId) await xu.requireXuBalance(memberAccountId, xuStake)
+        }
+      }
       if (input.game === 'XIANGQI' && input.mode === 'RANKED') {
         if (session.account.isGuest) throw new Error('Xếp hạng cần tài khoản đăng ký.')
         if (members.length !== 1) throw new Error('Cờ tướng xếp hạng chỉ tìm trận đơn.')
@@ -114,7 +122,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       return runMatchmakingCommand(socket.data.roomRuntime as RoomRuntime | undefined, {
         codes: [], actorId: session.accountId, actorIds: identities, event: 'matchmaking:paired',
         actionId: randomUUID(), payload: { game: input.game, mode: input.mode, accounts: identities }
-      }, () => {
+      }, async () => {
         if (selected.some(([key, group]) => queued.get(key) !== group || group.members.some(id =>
           !io.sockets.sockets.get(id)?.connected || store.getSocketRoomCode(id))))
           return { waiting: false, cancelled: true }
@@ -148,6 +156,15 @@ export function registerMatchmakingGateway(context: GatewayContext) {
           member.connected = true
           member.ready = true
           void candidate.join(room.code)
+        }
+        room.pairedRoom = true
+        if (xuStake !== undefined) {
+          const escrowed = await autoEscrowRoom(prisma, room)
+          if (escrowed) {
+            room.xuStakeId = escrowed.stakeId
+            room.xuLocked = escrowed.status === 'HELD'
+            if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+          }
         }
         for (const [key, group] of selected) afterRoomCommit(() => { if (queued.get(key) === group) queued.delete(key) })
         store.systemMessage(room, 'Đã tìm thấy trận. Chủ phòng có thể bắt đầu.')

@@ -2,7 +2,8 @@ import type { PublicRoomSummary } from '@multigame/contracts'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { CASUAL_CLOCKS } from '@multigame/contracts/clocks'
 import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
-import { ArrowRight, Crown, Eye, Gauge, KeyRound, LockKeyhole, UserRound, UsersRound } from 'lucide-react'
+import { ArrowRight, Coins, Crown, Eye, Gauge, KeyRound, LockKeyhole, UserRound, UsersRound } from 'lucide-react'
+import { formatCompactCoins } from '../../xu/hooks'
 import { mediaUrl } from '../../../utils/media'
 type Props = {
   rooms: PublicRoomSummary[]
@@ -114,7 +115,7 @@ export default function PublicRoomList({
             </span>
             <span className="room-preview-meta">{format}</span>
             <span className="room-card-foot">
-              {room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
+              {room.xuStake ? <span className="room-elo-chip room-xu-chip"><Coins size={11} aria-hidden="true" />Cược {formatCompactCoins(room.xuStake)} Xu</span> : room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
               {(room.spectatorCount ?? 0) > 0 && <span className="room-spectators" title={`${room.spectatorCount} người xem`}><Eye size={12} aria-hidden="true" />{room.spectatorCount}</span>}
               <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
                 {spectate ? <Eye size={14} /> : <ArrowRight size={14} />}

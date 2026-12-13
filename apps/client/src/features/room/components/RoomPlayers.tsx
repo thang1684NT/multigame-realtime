@@ -11,9 +11,12 @@ import { Avatar } from '../../../components/common/Avatar'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../hooks/useRoomActions'
+import { RankBadge } from '../../chess-ranks/RankBadge'
 import { useBoardView } from '../context/BoardViewContext'
-import { XuBetBadge } from '../../xu/components/XuBetBadge'
+import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
 import { XIANGQI_GLYPHS } from '@multigame/contracts/xiangqi'
+import { useQueries } from '@tanstack/react-query'
+import { platformApi, type Player } from '../../../services/api'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
@@ -56,6 +59,22 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
   }, [playing, countdown, activeId, socketId, warningSeconds, state?.turnDeadlineAt])
   const host = room.hostSocketId === socketId
   const { players: appearances, frame: localFrame } = usePlayerCosmetics(room.players)
+  const chessTargets = room.game === 'CHESS' ? room.players.filter(player => !player.isBot && player.registered && player.accountId) : []
+  const chessProfileQueries = useQueries({
+    queries: chessTargets.map(player => ({
+      queryKey: ['player-chess-rating', player.accountId],
+      queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Player>('/players/' + player.accountId, undefined, 'GET', signal),
+      staleTime: 60000
+    }))
+  })
+  const chessRatingFor = (player: PlayerInfo) => {
+    if (room.game !== 'CHESS') return undefined
+    if (player.rating !== undefined) return { rating: player.rating, placementPlayed: player.placementPlayed ?? 10 }
+    if (player.isBot) return player.botElo !== undefined ? { rating: player.botElo, placementPlayed: 10 } : undefined
+    const index = chessTargets.findIndex(target => target.accountId === player.accountId)
+    const row = index >= 0 ? chessProfileQueries[index]?.data?.chessRatings?.find(item => item.pool === (room.settings?.chessPool ?? 'BLITZ')) : undefined
+    return row ? { rating: row.rating, placementPlayed: row.placementPlayed } : undefined
+  }
   const players = arena
     ? [...room.players].sort(
         (a, b) => Number(b.socketId === (viewedPlayer ?? socketId)) - Number(a.socketId === (viewedPlayer ?? socketId))
@@ -142,7 +161,13 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                             : 'Người chơi'}
                     {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark === 'r' ? 'Đỏ' : mark}`}
                   </small>
-                  <XuBetBadge room={room} player={player} />
+                  {room.game === 'CHESS' && (() => {
+                    const chessRating = chessRatingFor(player)
+                    return chessRating
+                      ? <RankBadge rating={chessRating.rating} placementPlayed={chessRating.placementPlayed} compact />
+                      : <small>{player.registered ? 'Chưa xếp hạng' : player.isBot ? '' : 'Giải trí'}</small>
+                  })()}
+                  {room.game === 'XIANGQI' && player.rating !== undefined && <XiangqiRankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 0} />}
                 </div>
               </div>
               {host && !mine && !room.matchmakingManaged && (

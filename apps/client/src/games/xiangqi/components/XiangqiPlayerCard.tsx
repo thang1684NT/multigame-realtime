@@ -4,7 +4,7 @@ import { Check, Circle, Crown, Hourglass, Timer } from 'lucide-react'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import type { Player } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
-import { XuBetBadge } from '../../../features/xu/components/XuBetBadge'
+import { XiangqiRankBadge } from '../../../features/xiangqi/XiangqiRank'
 import { mediaUrl } from '../../../utils/media'
 import { xiangqiPlayerName } from '../../../features/xiangqi/XiangqiBotPicker'
 import { XiangqiPiece } from '../XiangqiPiece'
@@ -25,6 +25,9 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
   const remaining = state && state.remaining[color] >= 0 ? state.remaining[color] - elapsed : null
   const seconds = active && state?.turnDeadlineAt !== undefined ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
   const urgent = active && ((seconds !== null && seconds <= 10) || (remaining !== null && remaining <= 10000))
+  const ratingRow = profile.data?.xiangqiRatings?.find(row => row.variant === (state?.variant ?? room.settings?.xiangqiVariant ?? 'OPEN'))
+  const rating = player?.rating ?? ratingRow?.rating ?? player?.botElo
+  const placement = player?.placementPlayed ?? ratingRow?.placementPlayed ?? (player?.isBot ? 10 : 0)
   const username = profile.data?.username ?? (mine ? account?.username : null)
   const avatar = profile.data?.avatarUrl ?? (mine ? account?.avatarUrl : undefined) ?? player?.avatarPath
   const result = state?.winner ? state.winner === 'DRAW' ? 'Hòa cờ' : state.winner === color ? 'Chiến thắng' : 'Thất bại' : null
@@ -42,12 +45,11 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
     <div className="xq-player-identity">
       <div className="xq-player-name"><strong title={name}>{name}</strong>{player?.socketId === room.hostSocketId && <Crown size={12} aria-label="Chủ phòng" />}</div>
       <span className="xq-player-account">{mine ? 'Bạn' : player ? 'Người chơi' : ''}{player && <><i /><span>{player.connected === false ? 'Mất kết nối' : color === 'r' ? 'Đỏ' : 'Đen'}</span></>}</span>
-      <div className="xq-player-rank">{player ? <XuBetBadge room={room} player={player} /> : <span>Mời bạn hoặc thêm bot</span>}</div>
-      {showReadyBadge && <span className={`xq-ready-badge ${ready ? 'is-ready' : 'is-waiting'}`} role="status"><span className="xq-ready-dot" aria-hidden="true">{ready ? <Check size={13} strokeWidth={3.5} /> : <Hourglass size={12} />}</span>{ready ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG'}</span>}
+      <div className="xq-player-rank">{rating !== undefined ? <XiangqiRankBadge rating={rating} placementPlayed={placement} /> : <span>{player?.registered ? 'Chưa xếp hạng' : player ? 'Giải trí' : 'Mời bạn hoặc thêm bot'}</span>}</div>
     </div>
     <div className="xq-player-clock">
       <strong className={urgent ? 'urgent' : ''} aria-label={player ? 'Thời gian còn lại của ' + name : undefined}>{state ? remaining === null ? '∞' : xiangqiTime(remaining) : '—:—'}</strong>
-      <span role={seconds !== null ? 'timer' : undefined} aria-label={seconds !== null ? `Lượt của ${name} còn ${seconds} giây` : undefined}>{seconds !== null ? <><Timer size={12} />{seconds}s / lượt</> : result ?? (countdown ? 'Sắp khai cuộc' : active ? 'Đang suy nghĩ' : player?.ready && !state ? 'Đã sẵn sàng' : 'Chờ lượt')}</span>
+      <span role={seconds !== null ? 'timer' : undefined} aria-label={seconds !== null ? `Lượt của ${name} còn ${seconds} giây` : undefined}>{seconds !== null ? <><Timer size={12} />{seconds}s / lượt</> : countdown ? 'Sắp khai cuộc' : active ? 'Đang suy nghĩ' : player?.ready && !state ? 'Đã sẵn sàng' : 'Chờ lượt'}</span>
     </div>
     <div className="xq-player-state" aria-live="polite">{active ? <><Hourglass size={12} /><span>{mine ? 'Lượt của bạn' : 'Đang suy nghĩ'}</span><span className="xq-thinking" aria-hidden="true"><i /><i /><i /></span></> : <><Circle size={9} /><span>{result ?? (player ? mine ? 'Kỳ thủ của bạn' : 'Đối thủ' : 'Đang chờ')}</span></>}</div>
     {active && state && seconds !== null && state.turnSeconds > 0 && <div className="xq-player-progress" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, seconds / state.turnSeconds * 100))}%` }} /></div>}
@@ -59,5 +61,6 @@ export function XiangqiPlayerCard({ room, player, color, now, arena = false }: {
         <XiangqiPiece color={capture.color} role={capture.identity} />
       </span>)}</span>
     </div>}
+    {showReadyBadge && <div className="xq-player-ready-row"><span className={`xq-ready-badge ${ready ? 'is-ready' : 'is-waiting'}`} role="status"><span className="xq-ready-dot" aria-hidden="true">{ready ? <Check size={13} strokeWidth={3.5} /> : <Hourglass size={12} />}</span>{ready ? 'SẴN SÀNG' : 'CHƯA SẴN SÀNG'}</span></div>}
   </article>
 }

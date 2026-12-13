@@ -14,7 +14,7 @@ import { queryClient } from '../../../lib/query-client'
 import { useBoardView } from '../../room/context/BoardViewContext'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { RematchReadiness } from './RematchReadiness'
-import { XuStakePanel } from '../../xu/components/XuStakePanel'
+import { xuResultDelta } from '../../xu/components/XuBetInfo'
 
 export function MatchResult({ room }: { room: ActiveRoom }) {
   const [expanded, setExpanded] = useState(true),
@@ -42,6 +42,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   const previousCompleted = useRef(completed)
   useEffect(() => {
     if (completed && room.ratingResults) void queryClient.invalidateQueries({ queryKey: ['me'] })
+    if (completed) void Promise.all(['xu-wallet', 'my-xu-ledger'].map(key => queryClient.invalidateQueries({ queryKey: [key] })))
   }, [completed, room.ratingResults])
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
@@ -119,8 +120,8 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         <div><span>Elo</span><strong>{ratingResult.after}</strong><small>{ratingResult.before} → {ratingResult.after}</small></div>
         <b className={ratingResult.after >= ratingResult.before ? 'positive' : 'negative'}>{ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before}</b>
       </div>}
+      {expanded && self && xuResultDelta(room, socketId) && <div className="result-xu-delta" role="status">{xuResultDelta(room, socketId)}</div>}
       {expanded && self && !room.matchmakingManaged && <RematchReadiness room={room} selfSocketId={socketId} />}
-      {expanded && self && !room.matchmakingManaged && <XuStakePanel room={room} />}
       <div className="result-actions">
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
           await action.leave(gameHubPath(room))

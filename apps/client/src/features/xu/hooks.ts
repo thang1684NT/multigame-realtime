@@ -19,23 +19,26 @@ export function useXuLedger() {
 
 type XuRoomLike = {
   game: string
-  settings?: { mode?: string; xuStake?: number; xuAcceptedBy?: string[] }
+  settings?: { mode?: string; xuStake?: number; xuAcceptedBy?: string[]; botPractice?: boolean }
   players: Array<{ isBot?: boolean; accountId?: string }>
 }
 
-/** Mirrors the server gate: casual PvP in CARO/CHESS/XIANGQI needs both players escrowed. */
+/** Mirrors the server gate: casual CARO/CHESS/XIANGQI (except explicit bot-practice) needs the human side(s) escrowed. */
 export function xuStakeNeeded(room: XuRoomLike): boolean {
+  const humans = room.players.filter(player => !player.isBot)
   return ['CARO', 'CHESS', 'XIANGQI'].includes(room.game)
     && room.settings?.mode !== 'RANKED'
+    && room.settings?.botPractice !== true
     && (room.settings?.xuStake ?? 0) > 0
     && room.players.length === 2
-    && !room.players.some(player => player.isBot)
+    && humans.length >= 1
+    && humans.every(player => player.accountId !== undefined)
 }
 
 export function xuBothAccepted(room: XuRoomLike): boolean {
   if (!xuStakeNeeded(room)) return true
   const accepted = room.settings?.xuAcceptedBy ?? []
-  return room.players.every(player => player.accountId !== undefined && accepted.includes(player.accountId))
+  return room.players.filter(player => !player.isBot).every(player => accepted.includes(player.accountId!))
 }
 
 /** Compact money display: below 1000 write the full number, from 1000 up use K (10000 -> "10K", 1500 -> "1,5K"). */

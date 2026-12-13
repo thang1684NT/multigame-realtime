@@ -89,6 +89,8 @@ export type PlayerInfo = {
   placementPlayed?: number
   difficulty?: 'easy' | 'medium' | 'hard'
   ready?: boolean
+  /** Epoch ms when a casual bot will press ready (1–3s after being added). */
+  botReadyAt?: number
   connected?: boolean
   accountId?: string
   registered?: boolean
@@ -140,6 +142,8 @@ export type ActiveRoom = {
     xuStake?: number
     /** Account ids that have accepted (escrowed) the current xuStake. */
     xuAcceptedBy?: string[]
+    /** Explicit bot-practice rooms (hub "Đấu AI") are free: no stake, no Xu gate. */
+    botPractice?: boolean
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number

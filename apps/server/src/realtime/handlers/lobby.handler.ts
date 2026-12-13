@@ -10,9 +10,13 @@ import {
   type ScoreEntry
 } from '../../game-engines/pictionary/pictionary.engine.js'
 import type { ChatRepository } from '../../modules/chat/repositories/chat.repository.js'
+import type { PrismaClient } from '@prisma/client'
+import { XuService, autoEscrowRoom } from '../../modules/xu/xu.service.js'
+import { XU_DEFAULT_STAKE } from '../../modules/xu/xu.constants.js'
 import {
   LobbyStore,
   serializeRoomForSocket,
+  xuStakeApplicable,
   type ActiveRoom,
   type ChatMessage,
   type PublicActiveRoom,
@@ -169,7 +173,9 @@ export function stopLegacyPictionaryClock(store: LobbyStore) {
   legacyClocks.get(store)?.()
   legacyClocks.delete(store)
 }
-export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: ChatRepository) {
+export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: ChatRepository, prisma?: PrismaClient) {
+  const xu = prisma ? new XuService(prisma) : undefined
+  const xuGateError = (error: unknown) => error instanceof Error ? error.message : 'Số dư Xu chưa đủ để vào bàn này.'
   const io = deferredIo(rawIo)
   const lobby = getLobbyPublisher(rawIo, store)
   const rateLimiter = new SocketRateLimiter()
@@ -200,7 +206,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       sendAck(ack, { ok: true, rooms: store.listPublicRooms() })
     })
 
-    registerRoomListener(socket, 'room:create', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+    registerRoomListener(socket, 'room:create', async (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
       if (!rateLimiter.consume(socket.id, 'room:create', 5, 60_000)) {
         sendAck(ack, { ok: false, error: 'Bạn tạo phòng quá nhanh, vui lòng thử lại sau ít phút.' })
         return
@@ -214,6 +220,15 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         return
       }
 
+      const accountId = socket.data.session?.accountId as string | undefined
+      if (xu && accountId && xuStakeApplicable(parsed.data.game, parsed.data.settings?.mode ?? 'CASUAL', parsed.data.settings?.botPractice)) {
+        try {
+          await xu.requireXuBalance(accountId, parsed.data.settings?.xuStake ?? XU_DEFAULT_STAKE)
+        } catch (error) {
+          sendAck(ack, { ok: false, error: xuGateError(error) })
+          return
+        }
+      }
       let created: { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null }
       try {
         if (['CHESS', 'CARO'].includes(parsed.data.game) && parsed.data.settings?.mode === 'RANKED')
@@ -237,7 +252,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       sendAck(ack, { ok: true, room: serializeRoomForSocket(room, socket.id) })
     })
 
-    registerRoomListener(socket, 'room:join', (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
+    registerRoomListener(socket, 'room:join', async (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
       if (!rateLimiter.consume(socket.id, 'room:join', 8, 30_000)) {
         sendAck(ack, { ok: false, error: 'Bạn thử vào phòng quá nhanh, vui lòng chờ 30 giây.' })
         return
@@ -251,10 +266,23 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         return
       }
 
+      const joinAccountId = socket.data.session?.accountId as string | undefined
+      if (xu && joinAccountId && !parsed.data.spectator) {
+        const target = store.getRoom(parsed.data.code)
+        if (target && store.getSocketRoomCode(socket.id) !== target.code
+          && xuStakeApplicable(target.game, target.settings?.mode, target.settings?.botPractice)) {
+          try {
+            await xu.requireXuBalance(joinAccountId, target.settings?.xuStake ?? XU_DEFAULT_STAKE)
+          } catch (error) {
+            sendAck(ack, { ok: false, error: xuGateError(error) })
+            return
+          }
+        }
+      }
       const result = store.joinRoom({
         socketId: socket.id,
         ...parsed.data,
-        accountId: socket.data.session?.accountId
+        accountId: joinAccountId
       })
       if (!result.ok) {
         sendAck(ack, result)
@@ -262,6 +290,20 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       }
 
       identifyMember(socket, store)
+      if (xu && !parsed.data.spectator && xuStakeApplicable(result.room.game, result.room.settings?.mode, result.room.settings?.botPractice)) {
+        try {
+          const escrowed = await autoEscrowRoom(prisma!, result.room)
+          if (escrowed) {
+            result.room.xuStakeId = escrowed.stakeId
+            result.room.xuLocked = escrowed.status === 'HELD'
+            if (result.room.settings) result.room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+          }
+        } catch (error) {
+          store.leaveRoom(socket.id)
+          sendAck(ack, { ok: false, error: xuGateError(error) })
+          return
+        }
+      }
       notifyPreviousRoom(io, socket, result.leftPrevious)
       void socket.join(result.room.code)
       emitRoomStatePerMember(io, result.room)
@@ -281,7 +323,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
 
     registerRoomListener(socket,
       'game:start',
-      (
+      async (
         payload: unknown,
         ack?: SocketAck<{
           caroState?: CaroGameState
@@ -299,6 +341,21 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
           return
         }
 
+        const targetRoom = store.getRoom(parsed.data.code)
+        if (xu && targetRoom && !targetRoom.xuLocked
+          && xuStakeApplicable(targetRoom.game, targetRoom.settings?.mode, targetRoom.settings?.botPractice)) {
+          try {
+            const escrowed = await autoEscrowRoom(prisma!, targetRoom)
+            if (escrowed) {
+              targetRoom.xuStakeId = escrowed.stakeId
+              targetRoom.xuLocked = escrowed.status === 'HELD'
+              if (targetRoom.settings) targetRoom.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+            }
+          } catch (error) {
+            sendAck(ack, { ok: false, error: xuGateError(error) })
+            return
+          }
+        }
         const result = store.startGame({
           socketId: socket.id,
           code: parsed.data.code

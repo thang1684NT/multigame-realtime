@@ -12,6 +12,7 @@ import { HubTabs } from '../../features/game-hub/components/HubTabs'
 import { XiangqiHubTabs } from '../../features/xiangqi/XiangqiHubTabs'
 import { RoomDialogs } from '../../features/room/components/RoomDialogs'
 import { HeaderWalletChips } from '../../features/xu/components/HeaderWalletChips'
+import { RoomStakeChip } from '../../features/xu/components/XuBetInfo'
 import { useTheme } from '../providers/ThemeProvider'
 type Notice = { id: string; readAt: string | null }
 export default function MainLayout() {
@@ -39,6 +40,7 @@ export default function MainLayout() {
         {inRoom && (
           <div className="game-header-navigation">
             <span>Phòng #{room?.code ?? '······'}</span>
+            {room && <RoomStakeChip room={room} />}
           </div>
         )}
         {hubGame ? (

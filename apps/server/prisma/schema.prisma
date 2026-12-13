@@ -428,6 +428,30 @@ model XuTransaction {
   @@index([kind, createdAt])
 }
 
+/// Singleton platform Xu wallet: collects the 5% rake (RAKE_INCOME) and pays house grants.
+model SystemWallet {
+  id        String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Append-only ledger of the system wallet (rake in, house grants out).
+model SystemXuLedger {
+  id             String     @id @default(uuid())
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String     @unique
+  accountId      String?
+  matchStakeId   String?
+  matchStake     MatchStake? @relation(fields: [matchStakeId], references: [id], onDelete: SetNull)
+  createdAt      DateTime   @default(now())
+
+  @@index([kind, createdAt])
+  @@index([accountId, createdAt])
+}
+
 /// One Xu stake escrowed by both players of a casual CARO/CHESS/XIANGQI match.
 /// Status: PENDING (one side held) -> HELD (both held) -> SETTLED | REFUNDED | CANCELLED.
 model MatchStake {
@@ -446,6 +470,7 @@ model MatchStake {
   payout     Int?
   rakeAmount Int      @default(0)
   entries    XuTransaction[]
+  systemEntries SystemXuLedger[]
   createdAt  DateTime @default(now())
   settledAt  DateTime?
 

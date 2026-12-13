@@ -2,8 +2,9 @@ import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, LogIn, Plus, ScanLine, Search, Trophy, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Field, Select } from '../../components/ui/Field'
-import { XU_STAKE_PRESETS } from '../xu/hooks'
+import { formatCompactCoins, XU_STAKE_PRESETS } from '../xu/hooks'
 import { CHESS_POOLS, type ChessPool, type ChessCasualClock } from '@multigame/contracts/chess'
+import { CASUAL_CLOCKS, type CasualClockPreset } from '@multigame/contracts/clocks'
 import { ChessCasualLobby } from '../chess-ranks/ChessCasualLobby'
 import { ChessRankedLobby } from '../chess-ranks/ChessRankedLobby'
 import { useApiQuery } from '../../hooks/useApiQuery'
@@ -58,7 +59,15 @@ function ClassicGameHubPage() {
     game = key in GAME_META ? (key as GameKey) : null,
     meta = game ? GAME_META[game] : null,
     mode = hubModeFrom(searchParams.get('mode'))
-  const [xuStake, setXuStake] = useState(200)
+  const [xuStake, setXuStake] = useState(0)
+  const [clockFilter, setClockFilter] = useState<string | null>(null)
+  const matchesClockFilter = (item: { timeSeconds?: number; increment?: number; turnSeconds?: number }) => {
+    if (!clockFilter) return true
+    const presets = Object.values(CASUAL_CLOCKS)
+    const matches = (preset: { seconds: number; increment: number; turnSeconds?: number }) =>
+      preset.seconds === item.timeSeconds && preset.increment === (item.increment ?? 0) && (preset.turnSeconds ?? 0) === (item.turnSeconds ?? 0)
+    return clockFilter === 'CUSTOM' ? !presets.some(matches) : matches(CASUAL_CLOCKS[clockFilter as CasualClockPreset])
+  }
   const pool = (searchParams.get('pool') && searchParams.get('pool')! in CHESS_POOLS ? searchParams.get('pool') : 'BLITZ') as ChessPool
   const setPool = (value: ChessPool) => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('pool', value); return next }, { replace: true })
 
@@ -75,7 +84,7 @@ function ClassicGameHubPage() {
     canStart = connected && sessionReady && !inRoom,
     rankedAllowed = canStart && Boolean(account && !isGuest),
     isPartyHost = Boolean(party && account && party.hostId === account.id),
-     gameRooms = rooms.filter((item) => item.mode !== 'RANKED' && item.game === game)
+     gameRooms = rooms.filter((item) => item.mode !== 'RANKED' && item.game === game && (xuStake === 0 || item.xuStake === xuStake) && matchesClockFilter(item))
 
   const startQueue = (matchMode: 'CASUAL' | 'RANKED', withParty = false, clock?: ChessCasualClock) => {
     void run(async () => {
@@ -83,7 +92,7 @@ function ClassicGameHubPage() {
         game,
         mode: matchMode,
         ...(game === 'CHESS' && matchMode === 'RANKED' ? { pool } : {}),
-        ...(matchMode === 'CASUAL' && game !== 'PICTIONARY' ? { xuStake } : {}),
+        ...(matchMode === 'CASUAL' && game !== 'PICTIONARY' ? { xuStake: xuStake || 200 } : {}),
         ...(clock ? { clock } : {}),
         ...(withParty && party ? { partyCode: party.code } : {})
       })
@@ -128,7 +137,8 @@ function ClassicGameHubPage() {
         {game !== 'PICTIONARY' && mode === 'CASUAL' && (
           <Field id="hub-xu-stake" label="Mức Xu trận thường">
             <Select id="hub-xu-stake" value={xuStake} onChange={event => setXuStake(Number(event.target.value))}>
-              {XU_STAKE_PRESETS.map(value => <option key={value} value={value}>{value} Xu</option>)}
+              <option value={0}>Tất cả</option>
+              {XU_STAKE_PRESETS.map(value => <option key={value} value={value}>{formatCompactCoins(value)} Xu</option>)}
             </Select>
           </Field>
         )}
@@ -157,7 +167,7 @@ function ClassicGameHubPage() {
         role="tabpanel"
         aria-labelledby={'hub-tab-' + mode}
       >
-        {mode === 'CASUAL' && game === 'CHESS' && <ChessCasualLobby canStart={canStart} busy={busy} onQueue={clock => startQueue('CASUAL', false, clock)} onCreate={clock => setDialog({ kind: 'create', game: 'CHESS', visibility: 'PUBLIC', mode: 'CASUAL', clock })} onJoin={openJoinRoom} />}
+        {mode === 'CASUAL' && game === 'CHESS' && <ChessCasualLobby canStart={canStart} busy={busy} onQueue={clock => startQueue('CASUAL', false, clock)} onCreate={clock => setDialog({ kind: 'create', game: 'CHESS', visibility: 'PUBLIC', mode: 'CASUAL', clock, xuStake: xuStake || 200 })} onJoin={openJoinRoom} clockFilter={clockFilter} onClockFilterChange={setClockFilter} />}
         {mode === 'CASUAL' && (
           <div className={`hub-rooms ${game === 'CHESS' ? 'chess-casual-rooms' : ''}`} aria-labelledby="hub-rooms-title">
             <div className="section-heading">

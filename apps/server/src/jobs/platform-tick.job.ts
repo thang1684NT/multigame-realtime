@@ -8,7 +8,8 @@ import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
 import { virtualMoveDelayMs } from '../modules/rooms/services/virtual-rooms.service.js'
-import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import { LobbyStore, xuStakeApplicable, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import { autoEscrowRoom } from '../modules/xu/xu.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
@@ -40,6 +41,7 @@ export function startPlatformTick(context: {
   const choices = new Set<Promise<unknown>>()
   const pendingActions = new Map<string, string>()
   const pendingBots = new Set<string>(), failures = new Map<string, number>(), retryAt = new Map<string, number>()
+  const bothReadyRetryAt = new Map<string, number>()
   const virtualNextMoveAt = new Map<string, number>()
   let stopped = false
   const command = (room: ActiveRoom, event: string, work: () => unknown | Promise<unknown>) => {
@@ -84,6 +86,53 @@ export function startPlatformTick(context: {
           io.to(room.code).emit('round:end', { code: room.code, revealedWord: result.revealedWord, finished: result.finished, nextDrawerNickname: result.nextDrawerNickname, scoreboard: result.scoreboard })
           for (const member of [...result.room.players, ...(result.room.spectators ?? [])]) io.to(member.socketId).emit('pictionary:state', { code: room.code, state: pictionaryEngine.getPublicState(result.room.pictionaryState!, member.socketId) })
           publish(result.room)
+        })
+      if (room.status === 'WAITING' && room.settings?.mode !== 'RANKED'
+        && room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined && now >= player.botReadyAt))
+        void command(room, 'bot:ready', async () => {
+          const current = store.getRoom(room.code)
+          if (!current) return null
+          const target = current.players.find(player => player.isBot && !player.ready && player.botReadyAt !== undefined && Date.now() >= player.botReadyAt)
+          if (!target) return null
+          target.ready = true
+          if (current.players.every(player => player.isBot || player.ready)) {
+            if (!current.xuLocked && xuStakeApplicable(current.game, current.settings?.mode, current.settings?.botPractice)) {
+              const escrowed = await autoEscrowRoom(prisma, current)
+              if (escrowed) {
+                current.xuStakeId = escrowed.stakeId
+                current.xuLocked = escrowed.status === 'HELD'
+                if (current.settings) current.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+              }
+            }
+            const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
+            if (started.ok) { publish(started.room); return started.room }
+          }
+          publish(current)
+          return current
+        })
+      if (room.status === 'WAITING' && !room.matchmakingManaged && !room.pairedRoom && room.players.length === 2
+        && (room.virtualRoom || room.players.some(player => player.isBot))
+        && room.players.every(player => player.ready) && (bothReadyRetryAt.get(room.code) ?? 0) <= now)
+        void command(room, 'both-ready:start', async () => {
+          const current = store.getRoom(room.code)
+          if (!current || current.status !== 'WAITING' || current.players.length !== 2 || !current.players.every(player => player.ready)) return null
+          try {
+            if (!current.xuLocked && xuStakeApplicable(current.game, current.settings?.mode, current.settings?.botPractice)) {
+              const escrowed = await autoEscrowRoom(prisma, current)
+              if (escrowed) {
+                current.xuStakeId = escrowed.stakeId
+                current.xuLocked = escrowed.status === 'HELD'
+                if (current.settings) current.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+              }
+            }
+            const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
+            if (started.ok) { publish(started.room); return started.room }
+          } catch {
+            bothReadyRetryAt.set(room.code, Date.now() + 2000)
+          }
+          bothReadyRetryAt.set(room.code, Date.now() + 2000)
+          publish(current)
+          return current
         })
     }
   } })

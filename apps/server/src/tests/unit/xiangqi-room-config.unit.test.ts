@@ -6,10 +6,12 @@ describe('Xiangqi room configuration', () => {
     const store = new LobbyStore()
     const { room } = store.createRoom({ socketId: 'host', nickname: 'Đỏ', name: 'Config', game: 'CARO', visibility: 'PRIVATE' })
     store.addBot(room, 'hard')
+    room.players[1].ready = true
     const botName = room.players[1].nickname
     store.configureRoom('host', room.code, 'XIANGQI', { xiangqiVariant: 'HIDDEN' })
     expect(room.settings).toMatchObject({ xiangqiVariant: 'HIDDEN', timeSeconds: 1200, turnSeconds: 60, increment: 0 })
     expect(room.players[1]).toMatchObject({ nickname: botName, botElo: 2500 })
+    room.players[1].ready = true
     expect(store.startGame({ socketId: 'host', code: room.code }).ok).toBe(true)
     room.xiangqiState!.winner = 'DRAW'
     store.configureRoom('host', room.code, 'XIANGQI', { xiangqiVariant: 'OPEN', timeSeconds: 300, turnSeconds: 30, increment: 2 })
@@ -18,6 +20,7 @@ describe('Xiangqi room configuration', () => {
     expect(room.xiangqiState).toBeNull()
     expect(store.startGame({ socketId: 'host', code: room.code })).toMatchObject({ ok: false, error: expect.stringMatching(/sẵn sàng/) })
     room.players[0].ready = true
+    room.players[1].ready = true
     expect(store.startGame({ socketId: 'host', code: room.code }).ok).toBe(true)
     expect(room.xiangqiState).toMatchObject({ variant: 'OPEN', remaining: { r: 300000, b: 300000 }, turnSeconds: 30, incrementMs: 2000 })
   })

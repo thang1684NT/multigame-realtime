@@ -29,10 +29,10 @@ export default function XiangqiHub() {
   const mode = hubModeFrom(params.get('mode')), variant: XiangqiVariant = params.get('variant') === 'HIDDEN' ? 'HIDDEN' : 'OPEN'
   const canStart = Boolean(connected && sessionReady && account && !room)
   const setVariant = (value: XiangqiVariant) => setParams(previous => { const next = new URLSearchParams(previous); next.set('variant', value); return next }, { replace: true })
-  const queue = (ranked = false, withParty = false, clock?: XiangqiCasualClock) => void action.run(async () => {
+  const queue = (ranked = false, withParty = false, clock?: XiangqiCasualClock, xuStake?: number) => void action.run(async () => {
     const matchMode = ranked ? 'RANKED' : 'CASUAL'
-    const result = await action.command<{ waiting: boolean; code?: string }>('matchmaking:join', { game: 'XIANGQI', mode: matchMode, variant, ...(clock ? { clock } : {}), ...(withParty && party.party ? { partyCode: party.party.code } : {}) })
-    if (result.waiting) useLobbyStore.getState().setQueue({ game: 'XIANGQI', mode: matchMode, variant, ...(clock ? { clock } : {}), since: Date.now() })
+    const result = await action.command<{ waiting: boolean; code?: string }>('matchmaking:join', { game: 'XIANGQI', mode: matchMode, variant, ...(clock ? { clock } : {}), ...(matchMode === 'CASUAL' ? { xuStake: xuStake ?? 200 } : {}), ...(withParty && party.party ? { partyCode: party.party.code } : {}) })
+    if (result.waiting) useLobbyStore.getState().setQueue({ game: 'XIANGQI', mode: matchMode, variant, ...(clock ? { clock } : {}), ...(matchMode === 'CASUAL' ? { xuStake: xuStake ?? 200 } : {}), since: Date.now() })
     else if (result.code) { const matched = useAppStore.getState().room; if (matched?.code === result.code) enterRoom(navigate, matched) }
   })
   return <section className={`game-hub-page xq-hub ${mode === 'CASUAL' ? 'xq-casual-page' : ''}`}>
@@ -42,7 +42,7 @@ export default function XiangqiHub() {
     </header>
     {!tabsInHeader && <XiangqiHubTabs />}
     <section id="hub-panel" className={`xq-hub-panel xq-hub-panel-${mode.toLowerCase()}`} role="tabpanel" aria-labelledby={'hub-tab-' + mode}>
-      {mode === 'CASUAL' && <XiangqiCasualLobby canStart={canStart} busy={action.busy} variant={variant} onVariantChange={setVariant} onQueue={clock => queue(false, false, clock)} />}
+      {mode === 'CASUAL' && <XiangqiCasualLobby canStart={canStart} busy={action.busy} variant={variant} onVariantChange={setVariant} onQueue={(clock, xuStake) => queue(false, false, clock, xuStake)} />}
       {mode === 'RANKED' && <XiangqiRankedLobby variant={variant} onVariantChange={setVariant} ratings={me.data?.xiangqiRatings} guest={Boolean(account?.isGuest)} loading={!sessionReady || !account || (!account.isGuest && me.isLoading)} error={Boolean(me.error && !account?.isGuest)} onRetry={() => void me.refetch()} canQueue={canStart} busy={action.busy} inRoom={Boolean(room)} connected={connected} onQueue={() => queue(true)} />}
       {mode === 'PARTY' && <section className="xq-hub-card xq-party"><div className="xq-party-variant"><XiangqiVariantPicker value={variant} onChange={setVariant} id="party-xiangqi-variant" /></div><PartyCard party={party.party} loading={party.loading} busy={party.busy || action.busy} error={party.error} isHost={party.party?.hostId === account?.id} connected={canStart} onRefresh={party.refresh} onCreate={party.create} onJoin={party.join} onLeave={party.leave} onQueue={() => queue(false, true)} /></section>}
     </section>

@@ -33,6 +33,8 @@ export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
   matchmakingManaged?: boolean
+  /** Generic matchmaking-paired casual room (players preset ready by pairing; host starts manually). */
+  pairedRoom?: boolean
   /** System-seeded casual room hosted by a bot persona (test/lobby seeding only, never serialized to clients). */
   virtualRoom?: boolean
   virtualBotVsBot?: boolean
@@ -132,28 +134,30 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
 
-/** Casual PvP rooms in CARO/CHESS/XIANGQI carry a Xu stake; RANKED, Pictionary and bot rooms never do. */
-export function xuStakeApplicable(game: string, mode?: string): boolean {
-  return (XU_STAKE_GAMES as readonly string[]).includes(game) && mode !== 'RANKED'
+/** Casual rooms in CARO/CHESS/XIANGQI carry a Xu stake; RANKED, Pictionary and explicit bot-practice rooms never do. */
+export function xuStakeApplicable(game: string, mode?: string, botPractice?: boolean): boolean {
+  return (XU_STAKE_GAMES as readonly string[]).includes(game) && mode !== 'RANKED' && botPractice !== true
 }
 
 /**
- * A stake must be escrowed before start when this is a 2-player casual game between
- * real accounts. Rooms driven without account sessions (legacy unit harness, bot rooms)
- * stay exempt so offline engines remain testable; gateway sessions always carry accountId.
+ * A stake must be escrowed before start when a casual 2-player game has at least one
+ * real-account human. Bot opponents (except explicit practice rooms) stake from the
+ * system wallet, so they escrow too. Rooms driven without account sessions (legacy
+ * unit harness) stay exempt so offline engines remain testable.
  */
 export function xuStakeRequired(room: Pick<ActiveRoom, 'game' | 'settings' | 'players'>): boolean {
-  return xuStakeApplicable(room.game, room.settings?.mode)
+  const humans = room.players.filter(player => !player.isBot)
+  return xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)
     && (room.settings?.xuStake ?? 0) > 0
     && room.players.length === 2
-    && !room.players.some(player => player.isBot)
-    && room.players.every(player => Boolean(player.accountId))
+    && humans.length >= 1
+    && humans.every(player => Boolean(player.accountId))
 }
 
 /** Applies the default stake (or removes it) and validates the configured amount. */
 export function normalizeXuStake(room: ActiveRoom): void {
   if (!room.settings) return
-  if (!xuStakeApplicable(room.game, room.settings.mode)) {
+  if (!xuStakeApplicable(room.game, room.settings.mode, room.settings.botPractice)) {
     delete room.settings.xuStake
     delete room.settings.xuAcceptedBy
     return
@@ -515,6 +519,8 @@ export class LobbyStore {
       (room.settings.timeSeconds ?? 300) < 0
     )
       return { ok: false, error: 'Chế độ xếp hạng cần đồng hồ tổng thời gian.' }
+    if (room.settings?.mode !== 'RANKED' && room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined && Date.now() < player.botReadyAt))
+      return { ok: false, error: 'Bot đang chuẩn bị, chờ bot sẵn sàng…' }
     if (xuStakeRequired(room)) {
       if (!room.xuLocked)
         return { ok: false, error: 'Cần cả hai người chơi đặt Xu trước khi bắt đầu ván chơi thường.' }
@@ -876,6 +882,9 @@ export class LobbyStore {
     return result
   }
 
+  private botReadyDelay() {
+    return Date.now() + 1000 + Math.floor(Math.random() * 1500)
+  }
   addBot(room: ActiveRoom, difficulty: 'easy' | 'medium' | 'hard') {
     if (room.status !== 'WAITING' || room.players.length >= room.maxPlayers)
       throw new Error('Phòng đã đầy hoặc đang chơi.')
@@ -885,7 +894,8 @@ export class LobbyStore {
       joinedAt: new Date().toISOString(),
       isBot: true,
       difficulty,
-      ready: true,
+      ready: false,
+      botReadyAt: this.botReadyDelay(),
       connected: true,
       avatarPath: randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
@@ -904,7 +914,7 @@ export class LobbyStore {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo,
       botProfileId: profile?.id, rating: profile?.rating ?? elo,
-      placementPlayed: 10, ready: true, connected: true,
+      placementPlayed: 10, ready: room.settings?.mode === 'RANKED', botReadyAt: room.settings?.mode === 'RANKED' ? undefined : this.botReadyDelay(), connected: true,
       avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
@@ -919,7 +929,7 @@ export class LobbyStore {
     const bot: PlayerInfo = {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo, botProfileId: profile?.id,
-      rating: profile?.rating ?? elo, placementPlayed: 10, ready: true, connected: true,
+      rating: profile?.rating ?? elo, placementPlayed: 10, ready: room.settings?.mode === 'RANKED', botReadyAt: room.settings?.mode === 'RANKED' ? undefined : this.botReadyDelay(), connected: true,
       avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)

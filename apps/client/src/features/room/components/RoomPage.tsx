@@ -34,7 +34,6 @@ import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
 import { RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
-import { XuStakePanel } from '../../xu/components/XuStakePanel'
 import { xuBothAccepted } from '../../xu/hooks'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
@@ -242,7 +241,6 @@ export default function RoomPage() {
                     </Button>
                   )}
                 </div>
-                <XuStakePanel room={room} />
                 {host && room.game !== 'PICTIONARY' && room.settings?.mode !== 'RANKED' && room.players.length < room.maxPlayers && (
                   <div className="bot-picker">
                     {room.game === 'CHESS' ? <>

@@ -1015,3 +1015,6 @@
 .xu-bet-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 3px 9px; border: 1px solid var(--line-soft); border-radius: 999px; color: var(--muted); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 .xu-bet-badge.accepted { color: var(--success); border-color: var(--success); }
 .xu-bet-badge.ranked { color: var(--accent); }
+
+/* Net Xu movement on the result screen */
+.result-xu-delta { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-soft); font-weight: 700; font-size: 0.9rem; }

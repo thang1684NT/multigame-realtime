@@ -13,7 +13,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { gameHubPath } from '../../../lib/game-navigation'
 import { useLobbyStore } from '../../../features/lobby/stores/lobby.store'
 import { RematchReadiness } from '../../../features/game/components/RematchReadiness'
-import { XuStakePanel } from '../../../features/xu/components/XuStakePanel'
+import { xuResultDelta } from '../../../features/xu/components/XuBetInfo'
 
 export function XiangqiResult({ room }: { room: ActiveRoom }) {
   return room.xiangqiState?.winner ? <XiangqiFinished room={room} /> : null
@@ -37,6 +37,7 @@ function XiangqiFinished({ room }: { room: ActiveRoom }) {
     if (!sounded.current && self && !draw && sound) { playGameSound(won ? 'turn' : 'lost', 'bamboo'); sounded.current = true }
   }, [self, draw, won, sound])
   useEffect(() => { if (state?.winner && room.ratingResults) void queryClient.invalidateQueries({ queryKey: ['me'] }) }, [state?.winner, room.ratingResults])
+  useEffect(() => { if (state?.winner) void Promise.all(['xu-wallet', 'my-xu-ledger'].map(key => queryClient.invalidateQueries({ queryKey: [key] }))) }, [state?.winner])
   if (!state?.winner) return null
   const change = room.ratingResults?.find(row => row.socketId === socketId)
   const reason = room.finishReason ?? state.reason
@@ -56,7 +57,7 @@ function XiangqiFinished({ room }: { room: ActiveRoom }) {
       if (result.waiting) useLobbyStore.getState().setQueue({ ...options, since: Date.now() })
     })}>Tìm trận xếp hạng mới</XiangqiButton> : <><XiangqiButton busy={action.busy} disabled={!connected} onClick={() => void action.run(() => action.command('room:ready', { code: room.code, ready: !self.ready }))}><Check size={16} />{self.ready ? 'Đã sẵn sàng · Hủy' : 'Sẵn sàng chơi lại'}</XiangqiButton><small role="status">{self.ready ? 'Đang chờ đối thủ sẵn sàng…' : 'Tất cả sẵn sàng → tự động bắt đầu ván mới.'}</small></>)}
     {self && !room.matchmakingManaged && <RematchReadiness room={room} selfSocketId={socketId} />}
-    {self && !room.matchmakingManaged && <XuStakePanel room={room} />}
+    {self && xuResultDelta(room, socketId) && <div className="result-xu-delta" role="status">{xuResultDelta(room, socketId)}</div>}
     <XiangqiButton variant="quiet" onClick={() => setOpen(false)}>Xem lại bàn cờ</XiangqiButton>
     {self && <XiangqiButton variant="quiet" busy={action.busy} disabled={!connected} onClick={() => void action.run(() => action.leave(gameHubPath(room)))}><ArrowLeft size={16} />Thoát phòng · Về sảnh cờ tướng</XiangqiButton>}
     {action.error && <p role="alert" className="field-error">{action.error}</p>}

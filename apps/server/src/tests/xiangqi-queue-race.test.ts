@@ -60,6 +60,7 @@ describe('Xiangqi queue reservations', () => {
     expect((await ack(host, 'room:create', { game: 'XIANGQI', name: 'Casual bot clock', nickname: 'Kỳ thủ', visibility: 'PRIVATE', settings: { mode: 'CASUAL', xiangqiVariant: variant, ...clock } })).ok).toBe(true)
     const room = server.store.getRoom(server.store.getSocketRoomCode(host.id!)!)!
     expect((await ack(host, 'room:bot', { code: room.code, elo: 800 })).ok).toBe(true)
+    room.players.find(player => player.isBot)!.ready = true
     expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
     expect(room.players.find(player => player.isBot)).toMatchObject({ botElo: 800 })
     expect(room.xiangqiState).toMatchObject({ variant, remaining: { r: 180000, b: 180000 }, turnSeconds: 30, incrementMs: 2000 })

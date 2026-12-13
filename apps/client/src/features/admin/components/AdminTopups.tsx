@@ -41,7 +41,7 @@ export default function AdminTopups() {
     <AdminHeading title="Đơn nạp PayOS" description="Đối soát giao dịch nạp Vàng; Vàng chỉ được cộng sau khi PayOS xác nhận qua webhook hoặc đối soát." />
     <div className="admin-kpi-grid compact">
       <div className="admin-kpi"><div><span>Tiền nạp đã xác nhận</span></div><strong>{orders.data ? orders.data.statsVnd.toLocaleString('vi-VN') + 'đ' : '—'}</strong></div>
-      <div className="admin-kpi"><div><span>Xu đã cấp từ nạp</span></div><strong>{orders.data ? formatCoins(orders.data.statsCoinsCredited) : '—'}</strong></div>
+      <div className="admin-kpi"><div><span>Vàng đã cấp từ nạp</span></div><strong>{orders.data ? formatCoins(orders.data.statsCoinsCredited) : '—'}</strong></div>
       <div className="admin-kpi"><div><span>Tổng đơn</span></div><strong>{orders.data?.total ?? '—'}</strong></div>
     </div>
     {action.error && <p role="alert" className="field-error">{action.error}</p>}

@@ -102,7 +102,7 @@ for (const variant of ['Cờ ngửa', 'Cờ úp']) {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/games/xiangqi')
     await selectVariant(page, variant)
-    await choose(page, 'Hạng đối thủ', 'Kỳ Vương · 2200 Elo')
+    await choose(page, 'Hạng đối thủ', 'Kỳ Vương')
     await page.getByRole('button', { name: 'Đấu AI', exact: true }).click()
     await expect(page).toHaveURL(/\/rooms\/[A-Z0-9]+$/)
     const board = page.getByRole('grid', { name: 'Bàn cờ tướng 9 cột 10 hàng' })

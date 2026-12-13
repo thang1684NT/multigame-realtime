@@ -14,6 +14,7 @@ import { useRoomActions } from '../hooks/useRoomActions'
 import { XiangqiVariantPicker } from '../../xiangqi/XiangqiRank'
 import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import { RoomClockSettings } from './RoomClockSettings'
+import { formatCompactCoins, XU_STAKE_PRESETS } from '../../xu/hooks'
 
 export function QueueStatus() {
   const queue = useLobbyStore((state) => state.queue),
@@ -54,6 +55,7 @@ export function QueueStatus() {
         {queue.variant && ` · ${XIANGQI_VARIANTS[queue.variant].label}${queue.clock ? '' : ' · 20+0'}`}
         {queue.clock && ` · ${queue.clock.timeSeconds < 0 ? 'Không giới hạn' : queue.clock.timeSeconds / 60 + '+' + queue.clock.increment}`}
         {queue.clock && queue.clock.turnSeconds > 0 && ` · ${queue.clock.turnSeconds} giây/nước`}
+        {queue.xuStake && ` · Cược ${formatCompactCoins(queue.xuStake)} Xu`}
       </p>
       {error && <p className="field-error" role="alert">{error}</p>}
       <Button
@@ -81,6 +83,8 @@ export function RoomDialogs() {
     setNickname = useAppStore((state) => state.setNickname),
     { busy, error, setError, run, create, join, command } = useRoomActions()
   const [mode, setMode] = useState<'CASUAL' | 'RANKED'>('CASUAL'),
+    [xuStakePreset, setXuStakePreset] = useState('200'),
+    [xuStakeCustom, setXuStakeCustom] = useState('200'),
     [createGame, setCreateGame] = useState<GameKey>('CHESS'),
     [pool, setPool] = useState<ChessPool>('BLITZ'),
     [variant, setVariant] = useState<XiangqiVariant>('OPEN'),
@@ -90,11 +94,29 @@ export function RoomDialogs() {
     // The protect tick only applies to creating a room; joining shows the
     // password field directly when the target room has one.
     setProtect(false)
-    if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game) }
+    if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game);
+      if (dialog.xuStake) { setXuStakePreset(XU_STAKE_PRESETS.includes(dialog.xuStake) ? String(dialog.xuStake) : 'custom'); setXuStakeCustom(String(dialog.xuStake)) } }
   }, [dialog, setError])
   const close = () => {
     if (!busy) setDialog(null)
   }
+  const resolveXuStake = () => xuStakePreset === 'custom' ? Number(xuStakeCustom) : Number(xuStakePreset)
+  const xuStakeValid = Number.isInteger(resolveXuStake()) && resolveXuStake() >= 200 && resolveXuStake() <= 20000
+  const xuStakeField = (idPrefix: string) => (
+    <>
+      <Field id={`${idPrefix}-xu-stake`} label="Mức cược Xu mỗi người">
+        <Select id={`${idPrefix}-xu-stake`} value={xuStakePreset} onChange={event => setXuStakePreset(event.target.value)}>
+          {XU_STAKE_PRESETS.map(value => <option key={value} value={value}>{formatCompactCoins(value)} Xu</option>)}
+          <option value="custom">Tùy chỉnh</option>
+        </Select>
+      </Field>
+      {xuStakePreset === 'custom' && (
+        <Field id={`${idPrefix}-xu-custom`} label="Số Xu tùy chỉnh (200–20.000)">
+          <Input id={`${idPrefix}-xu-custom`} name="xuStakeCustom" type="number" min={200} max={20000} step={50} value={xuStakeCustom} onChange={event => setXuStakeCustom(event.target.value)} required />
+        </Field>
+      )}
+    </>
+  )
   return (
     <>
       <QueueStatus />
@@ -130,6 +152,7 @@ export function RoomDialogs() {
             </Field>
             {dialog.game === 'CHESS' && mode === 'RANKED' && <ChessPoolPicker value={pool} onChange={setPool} id="queue-chess-pool" />}
             {dialog.game === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="queue-xiangqi-variant" />}
+            {dialog.game !== 'PICTIONARY' && mode === 'CASUAL' && xuStakeField('queue')}
             {account?.isGuest && (
               <p className="hint">
                 <Link to="/login" onClick={close}>
@@ -148,14 +171,16 @@ export function RoomDialogs() {
                   } catch {
                     /* Optional storage. */
                   }
+                  if (dialog.game !== 'PICTIONARY' && mode === 'CASUAL' && !xuStakeValid) { setError('Mức cược Xu cần từ 200 đến 20.000.'); return }
                   const result = await command<{ waiting: boolean }>('matchmaking:join', {
                     game: dialog.game,
                     mode,
                     ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}),
                     ...(dialog.game === 'XIANGQI' ? { variant } : {}),
+                    ...(dialog.game !== 'PICTIONARY' && mode === 'CASUAL' ? { xuStake: resolveXuStake() } : {}),
                     partyCode
                   })
-                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}), ...(dialog.game === 'XIANGQI' ? { variant } : {}) })
+                  if (result.waiting) setQueue({ game: dialog.game, mode, since: Date.now(), ...(dialog.game === 'CHESS' && mode === 'RANKED' ? { pool } : {}), ...(dialog.game === 'XIANGQI' ? { variant } : {}), ...(dialog.game !== 'PICTIONARY' && mode === 'CASUAL' ? { xuStake: resolveXuStake() } : {}) })
                   setDialog(null)
                 })
               }
@@ -194,6 +219,11 @@ export function RoomDialogs() {
                     setError('Nhập tên phòng từ 1–80 ký tự.')
                     return
                   }
+                  const createMode = (['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED') as 'CASUAL' | 'RANKED'
+                  if (createGame !== 'PICTIONARY' && createMode === 'CASUAL' && !xuStakeValid) {
+                    setError('Mức cược Xu cần từ 200 đến 20.000.')
+                    return
+                  }
                   void run(async () => {
                     await create({
                       nickname: nick,
@@ -201,9 +231,10 @@ export function RoomDialogs() {
                       game: data.get('game') as GameKey,
                       visibility: data.get('visibility') as 'PUBLIC' | 'PRIVATE',
                       password: protect ? String(data.get('password') ?? '') : undefined,
-                      settings: { mode: ['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED',
+                      settings: { mode: createMode,
                         ...(['CHESS', 'XIANGQI'].includes(createGame) ? { timeSeconds: Number(data.get('seconds')), increment: Number(data.get('increment')), turnSeconds: Number(data.get('turnSeconds')) } : {}),
-                        ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}) }
+                        ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}),
+                        ...(createGame !== 'PICTIONARY' && createMode === 'CASUAL' ? { xuStake: resolveXuStake() } : {}) }
                     })
                     setDialog(null)
                   })
@@ -245,6 +276,7 @@ export function RoomDialogs() {
                   </Field>
                   {createGame === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="create-xiangqi-variant" />}
                   {['CHESS', 'XIANGQI'].includes(createGame) && <RoomClockSettings key={createGame} clock={createGame === dialog.game ? dialog.clock : undefined} />}
+                  {createGame !== 'PICTIONARY' && xuStakeField('create')}
                   <Field id="room-name" label="Tên phòng">
                     <Input
                       id="room-name"

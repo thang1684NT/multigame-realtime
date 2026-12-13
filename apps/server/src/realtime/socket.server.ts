@@ -14,7 +14,7 @@ export function createRealtimeServer(prisma: PrismaClient, store = new LobbyStor
   const httpServer = createServer(app)
   const io = new SocketIOServer(httpServer, socketOptions())
   installRealtimeMetrics(io)
-  registerLobbyHandlers(io, store, new ChatRepository(prisma))
+  registerLobbyHandlers(io, store, new ChatRepository(prisma), prisma)
 
   return { app, httpServer, io, store }
 }

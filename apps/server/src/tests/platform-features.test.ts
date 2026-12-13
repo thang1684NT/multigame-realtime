@@ -229,6 +229,7 @@ describe('P0–P2 persisted game flows', () => {
     })
     const code = created.room.code
     expect((await ack(d.socket, 'room:bot', { code, difficulty: 'hard' })).ok).toBe(true)
+    server.store.getRoom(code)!.players.find(player => player.isBot)!.ready = true
     expect((await ack(d.socket, 'game:start', { code })).ok).toBe(true)
     await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(d.socket, 'caro:move', { code, row: 7, col: 7 })).ok).toBe(true)

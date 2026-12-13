@@ -21,7 +21,6 @@ import { xiangqiSkinStyle } from '../../../features/xiangqi-skins/resolve'
 import { GameBackButton } from '../../../components/common/GameBackButton'
 import { gameHubPath } from '../../../lib/game-navigation'
 import { GameStartEffect } from '../../../features/game/components/GameStartEffect'
-import { XuStakePanel } from '../../../features/xu/components/XuStakePanel'
 import { xuBothAccepted } from '../../../features/xu/hooks'
 
 const XiangqiGame = lazy(() => import('../index'))
@@ -71,7 +70,6 @@ export function XiangqiRoom({ room }: { room: ActiveRoom }) {
           <div className="xq-waiting-art"><h2>Chờ khai cuộc</h2><p>{XIANGQI_VARIANTS[variant].label} · {room.players.length}/2 người chơi</p></div>
           <div className="xq-waiting-body"><XiangqiDivider /><div className="xq-waiting-players" aria-label="Danh sách thành viên">{(['b', 'r'] as const).map((color, index) => <XiangqiPlayerCard key={color} room={room} player={room.players[index === 0 ? 1 : 0]} color={color} now={Date.now()} />)}</div><p className="xq-muted">{room.players.length < 2 ? 'Mời bạn bằng mã phòng, hoặc luyện tập cùng kỳ thủ máy.' : 'Hai kỳ thủ đã nhập cuộc. Cùng sẵn sàng khai cuộc.'} Màu đỏ/đen được bốc ngẫu nhiên mỗi ván; bên đỏ đi trước.</p>
             {pendingRanked && <p className="xq-muted ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : `Bấm Sẵn sàng trong ${readySecondsLeft}s`}</p>}
-            <XuStakePanel room={room} />
             <div className="xq-waiting-actions">{self && <XiangqiButton variant={self.ready ? 'secondary' : 'primary'} busy={action.busy} onClick={() => void action.run(() => action.command('room:ready', { code: room.code, ready: !self.ready }))}><Check size={17} />{self.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'}</XiangqiButton>}{canStart && <XiangqiButton busy={action.busy} onClick={() => void action.run(() => action.command('game:start', { code: room.code }))}>Bắt đầu cờ tướng →</XiangqiButton>}</div>
             {host && room.players.length < 2 && room.settings?.mode !== 'RANKED' && <div className="xq-waiting-bot"><XiangqiBotPicker id="xq-waiting-level" value={botElo} onChange={setBotElo} /><XiangqiButton variant="secondary" busy={action.busy} onClick={() => void action.run(() => action.command('room:bot', { code: room.code, elo: botElo }))}><Bot size={17} />Thêm bot</XiangqiButton></div>}
           </div>

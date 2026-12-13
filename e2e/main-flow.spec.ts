@@ -54,7 +54,6 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
     await expect(
       second.getByRole('heading', { name: 'Bạn đã thua ván này', exact: true })
     ).toBeVisible()
-    await placeXu(page); await placeXu(second)
     await second
       .locator('.match-result')
       .getByRole('button', { name: 'Sẵn sàng chơi lại', exact: true })

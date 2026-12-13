@@ -98,7 +98,6 @@ test('large chess board, capture history, check effects and sidebar controls', a
     await expect(page.locator('.scoreboard-score')).toContainText('Chess Black')
     await expect(page.locator('.scoreboard-score strong').last()).toHaveText('1')
     await page.screenshot({ path: 'docs/ui/qa/chess-defeat-1366.png', animations: 'disabled' })
-    await placeXu(page); await placeXu(second)
     await page.locator('.match-result').getByRole('button', { name: 'Sẵn sàng chơi lại', exact: true }).click()
     await second.locator('.match-result').getByRole('button', { name: 'Sẵn sàng chơi lại', exact: true }).click()
     await expect(page.locator('.match-result')).toHaveCount(0)
