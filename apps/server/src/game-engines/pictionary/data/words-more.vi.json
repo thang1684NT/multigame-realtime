@@ -1,0 +1,33 @@
+{
+  "de": [
+    "con heo", "con bò", "con dê", "con cừu", "con chuột", "con sóc", "con nhím", "con vẹt", "con cò", "con đại bàng",
+    "con công", "con cá sấu", "con kiến", "con nhện", "con chuồn chuồn", "con sao biển", "con tôm", "con hà mã", "con ngựa vằn", "con gấu trúc",
+    "con cáo", "con sói", "con lạc đà", "con chim sẻ", "con bạch tuộc", "con sứa", "con cá ngựa", "con tắc kè", "con đom đóm", "con ve sầu",
+    "cái giường", "cái tủ", "ghế sô pha", "cái gương", "cái lược", "kính lúp", "cái đinh", "cái búa", "cái cưa", "cái thang",
+    "cái xô", "cái chổi", "cái nồi", "cái chảo", "cái thìa", "cái nĩa", "con dao", "cái bát", "cái đĩa", "ấm trà",
+    "ngọn nến", "bóng đèn", "cái tivi", "tủ lạnh", "máy giặt", "tai nghe", "cái loa", "đèn lồng", "con thuyền", "xe máy",
+    "ô tô", "xe tải", "xe lửa", "tên lửa", "khinh khí cầu", "tàu ngầm", "xe cứu hỏa", "cái mỏ neo", "cái lều", "cái võng",
+    "mặt trời", "mặt trăng", "ngôi sao", "đám mây", "cơn mưa", "cầu vồng", "bông tuyết", "tia sét", "ngọn lửa", "cái cây",
+    "bông hoa", "chiếc lá", "cây dừa", "cây xương rồng", "cây nấm", "quả dâu", "quả lê", "quả đào", "quả bơ", "quả ớt",
+    "củ cà rốt", "bắp ngô", "hoa hướng dương", "hoa sen", "trái tim", "bàn tay", "bàn chân", "con mắt", "cái mũi", "cái răng"
+  ],
+  "vua": [
+    "bác sĩ", "cô giáo", "công an", "lính cứu hỏa", "đầu bếp", "phi công", "nông dân", "ngư dân", "ca sĩ", "họa sĩ",
+    "thợ may", "thợ cắt tóc", "người đưa thư", "ảo thuật gia", "chú hề", "cướp biển", "hiệp sĩ", "công chúa", "nhà vua", "phù thủy",
+    "đánh răng", "tắm biển", "đi bộ", "trèo cây", "nhảy dù", "đá cầu", "bóng rổ", "bóng chuyền", "đấu kiếm", "bắn cung",
+    "trượt patin", "kéo co", "nhảy lò cò", "đánh đàn", "thổi sáo", "đánh trống", "xếp hình", "gói bánh chưng", "múa lân", "đua thuyền",
+    "chọi gà", "bịt mắt bắt dê", "ô ăn quan", "rước đèn", "cưỡi voi", "gặt lúa", "cấy mạ", "chèo thuyền", "xây nhà", "sơn tường",
+    "bánh trung thu", "bánh tráng", "chả giò", "bún bò huế", "mì quảng", "hủ tiếu", "bánh cuốn", "bánh bao", "bánh flan", "sữa chua",
+    "nước mía", "nước dừa", "kẹo bông", "bỏng ngô", "bánh tét", "nước mắm", "cà phê sữa đá", "lẩu", "thịt nướng", "bánh khọt",
+    "nhà sàn", "nhà thờ", "ngôi đền", "tòa tháp", "siêu thị", "vườn thú", "công trường", "cánh đồng", "ruộng bậc thang", "hang động",
+    "đảo hoang", "bến xe", "bưu điện", "nhà bếp", "phòng ngủ", "hồ bơi", "vườn hoa", "đường hầm", "cầu khỉ", "lũy tre"
+  ],
+  "kho": [
+    "hạnh phúc", "cô đơn", "ngạc nhiên", "xấu hổ", "tức giận", "buồn ngủ", "đói bụng", "lạnh cóng", "nóng bức", "may mắn",
+    "kẹt xe", "ngập lụt", "mất điện", "cháy rừng", "động đất", "núi lửa phun trào", "sóng thần", "hạn hán", "ô nhiễm", "tái chế",
+    "đám cưới", "tết trung thu", "giao thừa", "lì xì", "tốt nghiệp", "đi thi", "quay cóp", "trễ học", "ngủ nướng", "nhổ răng",
+    "chụp ảnh tự sướng", "lướt mạng", "sạc pin", "mật khẩu", "trí tuệ nhân tạo", "vũ trụ", "hành tinh", "phi hành gia", "kính thiên văn", "la bàn",
+    "bản đồ kho báu", "đồng hồ cát", "mê cung", "bóng ma", "giấc mơ", "tiếng vang", "cái bóng", "thời gian", "tuổi thơ", "tình bạn",
+    "tiết kiệm", "bí mật", "nói dối", "im lặng", "vội vàng", "chờ đợi", "nhớ nhà", "say xe", "nổi tiếng", "tàng hình"
+  ]
+}

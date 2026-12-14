@@ -1,0 +1,263 @@
+{
+  "result": "PASS",
+  "evidence": "Real engine/socket on an isolated local SQLite QA server; curated legal positions",
+  "results": [
+    {
+      "key": "P",
+      "variant": "OPEN",
+      "hostSide": "r",
+      "legalMove": "a5a6",
+      "notices": [
+        {
+          "title": "ĂN TỐT",
+          "animations": 16
+        },
+        {
+          "title": "ĂN TỐT",
+          "animations": 0
+        },
+        {
+          "title": "ĂN TỐT",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "A",
+      "variant": "OPEN",
+      "hostSide": "b",
+      "legalMove": "d7d8",
+      "notices": [
+        {
+          "title": "ĂN SĨ",
+          "animations": 16
+        },
+        {
+          "title": "ĂN SĨ",
+          "animations": 0
+        },
+        {
+          "title": "ĂN SĨ",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "B",
+      "variant": "OPEN",
+      "hostSide": "r",
+      "legalMove": "a6a7",
+      "notices": [
+        {
+          "title": "ĂN TƯỢNG",
+          "animations": 16
+        },
+        {
+          "title": "ĂN TƯỢNG",
+          "animations": 0
+        },
+        {
+          "title": "ĂN TƯỢNG",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "N",
+      "variant": "OPEN",
+      "hostSide": "b",
+      "legalMove": "a7b7",
+      "notices": [
+        {
+          "title": "ĂN MÃ",
+          "animations": 16
+        },
+        {
+          "title": "ĂN MÃ",
+          "animations": 0
+        },
+        {
+          "title": "ĂN MÃ",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "R",
+      "variant": "OPEN",
+      "hostSide": "r",
+      "legalMove": "a5a6",
+      "notices": [
+        {
+          "title": "ĂN XE",
+          "animations": 16
+        },
+        {
+          "title": "ĂN XE",
+          "animations": 0
+        },
+        {
+          "title": "ĂN XE",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "C",
+      "variant": "OPEN",
+      "hostSide": "b",
+      "legalMove": "b5b6",
+      "notices": [
+        {
+          "title": "ĂN PHÁO",
+          "animations": 16
+        },
+        {
+          "title": "ĂN PHÁO",
+          "animations": 0
+        },
+        {
+          "title": "ĂN PHÁO",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "HIDDEN",
+      "variant": "HIDDEN",
+      "hostSide": "r",
+      "legalMove": "a5a6",
+      "notices": [
+        {
+          "title": "ĂN QUÂN ÚP",
+          "animations": 16
+        },
+        {
+          "title": "ĂN QUÂN ÚP",
+          "animations": 0
+        },
+        {
+          "title": "ĂN QUÂN ÚP",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "REVEALED",
+      "variant": "HIDDEN",
+      "hostSide": "b",
+      "legalMove": "d7d8",
+      "notices": [
+        {
+          "title": "ĂN SĨ",
+          "animations": 16
+        },
+        {
+          "title": "ĂN SĨ",
+          "animations": 0
+        },
+        {
+          "title": "ĂN SĨ",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "CHECK",
+      "variant": "OPEN",
+      "hostSide": "r",
+      "legalMove": "d7e7",
+      "notices": [
+        {
+          "title": "CHIẾU TƯỚNG",
+          "animations": 2
+        },
+        {
+          "title": "CHIẾU TƯỚNG",
+          "animations": 0
+        },
+        {
+          "title": "CHIẾU TƯỚNG",
+          "animations": 2
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "CAPTURE_CHECK",
+      "variant": "OPEN",
+      "hostSide": "b",
+      "legalMove": "e5e6",
+      "notices": [
+        {
+          "title": "ĂN TỐT",
+          "subtitle": "CHIẾU TƯỚNG",
+          "animations": 16
+        },
+        {
+          "title": "ĂN TỐT",
+          "subtitle": "CHIẾU TƯỚNG",
+          "animations": 0
+        },
+        {
+          "title": "ĂN TỐT",
+          "subtitle": "CHIẾU TƯỚNG",
+          "animations": 16
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    },
+    {
+      "key": "MATE",
+      "variant": "OPEN",
+      "hostSide": "r",
+      "legalMove": "e7e8",
+      "notices": [
+        {
+          "title": "CHIẾU HẾT",
+          "animations": 24
+        },
+        {
+          "title": "CHIẾU HẾT",
+          "animations": 0
+        },
+        {
+          "title": "CHIẾU HẾT",
+          "animations": 24
+        }
+      ],
+      "shadow": "rgba(6, 6, 5, 0.25) 0px 12px 28px 0px, rgb(229, 199, 137) 0px 1px 0px 0px inset",
+      "reloadNoReplay": "PASS",
+      "overflow375": 0
+    }
+  ],
+  "errors": []
+}

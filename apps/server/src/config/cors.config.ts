@@ -1,0 +1,1 @@
+export function resolveAllowedOrigins(): string[] { return (process.env.ALLOWED_ORIGINS?.trim() ?? 'http://127.0.0.1:5180,http://localhost:5180').split(',').map(value => value.trim()).filter(value => value.length > 0 && value !== '*') }

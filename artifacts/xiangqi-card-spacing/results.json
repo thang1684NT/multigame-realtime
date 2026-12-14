@@ -1,0 +1,240 @@
+{
+  "result": "PASS",
+  "combinations": 8,
+  "gap": 16,
+  "errors": [],
+  "results": [
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "expanded": false,
+      "board": {
+        "x": 291.59375,
+        "y": 166,
+        "width": 478.796875,
+        "right": 770.390625,
+        "bottom": 703.875
+      },
+      "self": {
+        "x": 99.59375,
+        "y": 245.390625,
+        "width": 176,
+        "right": 275.59375,
+        "bottom": 540.625
+      },
+      "opponent": {
+        "x": 786.390625,
+        "y": 245.390625,
+        "width": 176,
+        "right": 962.390625,
+        "bottom": 540.625
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "expanded": true,
+      "board": {
+        "x": 264.59375,
+        "y": 130,
+        "width": 532.796875,
+        "right": 797.390625,
+        "bottom": 727.875
+      },
+      "self": {
+        "x": 72.59375,
+        "y": 239.390625,
+        "width": 176,
+        "right": 248.59375,
+        "bottom": 534.625
+      },
+      "opponent": {
+        "x": 813.390625,
+        "y": 239.390625,
+        "width": 176,
+        "right": 989.390625,
+        "bottom": 534.625
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "expanded": false,
+      "board": {
+        "x": 473,
+        "y": 209.328125,
+        "width": 670,
+        "right": 1143,
+        "bottom": 959.65625
+      },
+      "self": {
+        "x": 257,
+        "y": 394.953125,
+        "width": 200,
+        "right": 457,
+        "bottom": 690.1875
+      },
+      "opponent": {
+        "x": 1159,
+        "y": 394.953125,
+        "width": 200,
+        "right": 1359,
+        "bottom": 690.1875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "expanded": true,
+      "board": {
+        "x": 401.203125,
+        "y": 130,
+        "width": 813.59375,
+        "right": 1214.796875,
+        "bottom": 1039.875
+      },
+      "self": {
+        "x": 185.203125,
+        "y": 395.390625,
+        "width": 200,
+        "right": 385.203125,
+        "bottom": 690.625
+      },
+      "opponent": {
+        "x": 1230.796875,
+        "y": 395.390625,
+        "width": 200,
+        "right": 1430.796875,
+        "bottom": 690.625
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "expanded": false,
+      "board": {
+        "x": 229,
+        "y": 237.78125,
+        "width": 338,
+        "right": 567,
+        "bottom": 619.21875
+      },
+      "self": {
+        "x": 37,
+        "y": 238.953125,
+        "width": 176,
+        "right": 213,
+        "bottom": 534.1875
+      },
+      "opponent": {
+        "x": 583,
+        "y": 238.953125,
+        "width": 176,
+        "right": 759,
+        "bottom": 534.1875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "expanded": true,
+      "board": {
+        "x": 225,
+        "y": 205.328125,
+        "width": 346,
+        "right": 571,
+        "bottom": 595.65625
+      },
+      "self": {
+        "x": 33,
+        "y": 210.953125,
+        "width": 176,
+        "right": 209,
+        "bottom": 506.1875
+      },
+      "opponent": {
+        "x": 587,
+        "y": 210.953125,
+        "width": 176,
+        "right": 763,
+        "bottom": 506.1875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "expanded": false,
+      "board": {
+        "x": 19,
+        "y": 295.875,
+        "width": 337,
+        "right": 356,
+        "bottom": 680.09375
+      },
+      "self": {
+        "x": 19,
+        "y": 688.09375,
+        "width": 337,
+        "right": 356,
+        "bottom": 761.96875
+      },
+      "opponent": {
+        "x": 19,
+        "y": 164,
+        "width": 337,
+        "right": 356,
+        "bottom": 237.875
+      },
+      "overflow": 0
+    },
+    {
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "expanded": true,
+      "board": {
+        "x": 17,
+        "y": 257.875,
+        "width": 341,
+        "right": 358,
+        "bottom": 646.53125
+      },
+      "self": {
+        "x": 17,
+        "y": 654.53125,
+        "width": 341,
+        "right": 358,
+        "bottom": 728.40625
+      },
+      "opponent": {
+        "x": 17,
+        "y": 126,
+        "width": 341,
+        "right": 358,
+        "bottom": 199.875
+      },
+      "overflow": 0
+    }
+  ]
+}

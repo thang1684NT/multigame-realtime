@@ -1,0 +1,727 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Game {
+  CARO
+  PICTIONARY
+  CHESS
+  XIANGQI
+  UNO
+  MEONO
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Room {
+  id         String     @id @default(cuid())
+  ownerId    String     @default("")
+  name       String
+  game       Game
+  visibility Visibility
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model LiveRoom {
+  id         String        @id @default(uuid())
+  code       String
+  name       String
+  game       Game
+  createdAt  DateTime      @default(now())
+  messages   ChatMessage[]
+  invites    RoomInvite[]
+
+  @@index([code, createdAt])
+}
+
+model ChatMessage {
+  id               String   @id @default(uuid())
+  roomId           String
+  room             LiveRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  senderSocketId   String
+  clientMessageId  String
+  nickname         String
+  text             String
+  sentAt           DateTime @default(now())
+  kind             String   @default("CHAT")
+  deletedAt        DateTime?
+  reactions        ChatReaction[]
+
+  @@unique([roomId, senderSocketId, clientMessageId])
+  @@index([roomId, sentAt, id])
+}
+
+model ChatReaction {
+  id        String      @id @default(uuid())
+  messageId String
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  actorId   String
+  emoji     String
+  createdAt DateTime    @default(now())
+  @@unique([messageId, actorId, emoji])
+}
+
+model Account {
+  id           String   @id @default(uuid())
+  username     String?  @unique
+  email        String?  @unique
+  passwordHash String?
+  displayName  String
+  avatarUrl    String?
+  role         String   @default("PLAYER")
+  isGuest      Boolean  @default(true)
+  settings     Json     @default("{}")
+  bannedUntil  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions     Session[]
+  ratings      Rating[]
+  achievements Achievement[]
+  matchMemberships MatchParticipant[]
+  partyMembership PartyMember?
+  sentRoomInvites RoomInvite[] @relation("RoomInviteSender")
+  receivedRoomInvites RoomInvite[] @relation("RoomInviteRecipient")
+  wallet       Wallet?
+  xuWallet     XuWallet?
+  xuEntries    XuTransaction[]
+  xuStakesA    MatchStake[] @relation("MatchStakePlayerA")
+  xuStakesB    MatchStake[] @relation("MatchStakePlayerB")
+  ownedSkins   OwnedSkin[]
+  equippedSkins EquippedSkin[]
+  walletEntries WalletTransaction[]
+  topupOrders  TopupOrder[]
+  ownedBundles OwnedBundle[]
+  bundlePurchases BundlePurchase[]
+  chessRatings ChessRating[]
+  xiangqiRatings XiangqiRating[]
+
+  @@index([createdAt, id])
+  @@index([isGuest, createdAt])
+  @@index([role, createdAt])
+  @@index([bannedUntil])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  tokenHash    String   @unique
+  accountId    String
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  lastSocketId String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model RuntimeSnapshot {
+  id        String   @id
+  state     Json
+  updatedAt DateTime @updatedAt
+}
+
+model RoomCheckpoint {
+  namespace String
+  roomCode  String
+  sequence  Int
+  state     Json
+  updatedAt DateTime @updatedAt
+  @@id([namespace, roomCode])
+}
+
+model RoomEvent {
+  id           String @id @default(uuid())
+  namespace    String
+  roomCode     String
+  sequence     Int
+  actorId      String
+  actionId     String
+  fingerprint  String
+  event        String
+  serverTime   DateTime
+  delta        Json
+  response     Json
+  @@unique([namespace, roomCode, sequence])
+  @@unique([namespace, actorId, actionId])
+}
+
+model MatchRecord {
+  id           String   @id
+  roomCode     String
+  game         Game
+  mode         String   @default("CASUAL")
+  chessPool    String?
+  xiangqiVariant String?
+  status       String   @default("IN_GAME")
+  participants Json
+  config       Json
+  result       Json?
+  finalState   Json?
+  actions      Json     @default("[]")
+  startedAt    DateTime @default(now())
+  endedAt      DateTime?
+  memberships  MatchParticipant[]
+  @@index([game, endedAt])
+  @@index([startedAt(sort: Desc), id])
+  @@index([endedAt, id])
+  @@index([chessPool, endedAt])
+  @@index([xiangqiVariant, endedAt])
+}
+
+model BotProfile {
+  id        String @id
+  name      String
+  engineElo Int
+  enabled   Boolean @default(true)
+  ratings   ChessRating[]
+  xiangqiRatings XiangqiRating[]
+}
+
+model XiangqiRating {
+  id              String @id @default(uuid())
+  ownerKey        String
+  accountId       String?
+  account         Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  botId           String?
+  bot             BotProfile? @relation(fields: [botId], references: [id], onDelete: Cascade)
+  variant         String
+  rating          Int @default(800)
+  peakRating      Int @default(800)
+  placementPlayed Int @default(0)
+  played          Int @default(0)
+  wins            Int @default(0)
+  losses          Int @default(0)
+  draws           Int @default(0)
+  updatedAt       DateTime @updatedAt
+  @@unique([ownerKey, variant])
+  @@index([variant, rating])
+  @@index([accountId])
+}
+
+model XiangqiRatingChange {
+  id        String @id @default(uuid())
+  matchId   String
+  ownerKey  String
+  variant   String
+  before    Int
+  after     Int
+  k         Int
+  expected  Float
+  createdAt DateTime @default(now())
+  @@unique([matchId, ownerKey])
+  @@index([ownerKey, variant])
+}
+
+model ChessRating {
+  id              String @id @default(uuid())
+  ownerKey        String
+  accountId       String?
+  account         Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  botId           String?
+  bot             BotProfile? @relation(fields: [botId], references: [id], onDelete: Cascade)
+  pool            String
+  rating          Int @default(800)
+  peakRating      Int @default(800)
+  placementPlayed Int @default(0)
+  played          Int @default(0)
+  wins            Int @default(0)
+  losses          Int @default(0)
+  draws           Int @default(0)
+  updatedAt       DateTime @updatedAt
+  @@unique([ownerKey, pool])
+  @@index([pool, rating])
+  @@index([accountId])
+}
+
+model ChessRatingChange {
+  id        String @id @default(uuid())
+  matchId   String
+  ownerKey  String
+  pool      String
+  before    Int
+  after     Int
+  k         Int
+  expected  Float
+  createdAt DateTime @default(now())
+  @@unique([matchId, ownerKey])
+  @@index([ownerKey, pool])
+}
+
+model ChessSeasonRating {
+  id              String @id @default(uuid())
+  seasonId        String
+  ownerKey        String
+  pool            String
+  rating          Int
+  played          Int @default(0)
+  @@unique([seasonId, ownerKey, pool])
+  @@index([seasonId, pool, rating])
+}
+
+model MatchParticipant {
+  matchId   String
+  accountId String
+  match     MatchRecord @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@id([matchId, accountId])
+  @@index([accountId, matchId])
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  game      Game
+  rating    Int      @default(1000)
+  played    Int      @default(0)
+  rankedPlayed Int   @default(0)
+  wins      Int      @default(0)
+  losses    Int      @default(0)
+  draws     Int      @default(0)
+  updatedAt DateTime @updatedAt
+  @@unique([accountId, game])
+  @@index([game, rating])
+}
+
+model RatingChange {
+  id        String   @id @default(uuid())
+  matchId   String
+  accountId String
+  game      Game
+  before    Int
+  after     Int
+  formula   String   @default("elo-v1-k32")
+  createdAt DateTime @default(now())
+  @@unique([matchId, accountId])
+}
+
+model Friendship {
+  id          String   @id @default(uuid())
+  lowId       String
+  highId      String
+  requesterId String
+  status      String   @default("PENDING")
+  updatedAt   DateTime @updatedAt
+  @@unique([lowId, highId])
+  @@index([highId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  accountId String
+  text      String
+  payload   Json     @default("{}")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([accountId, createdAt])
+  @@index([accountId, readAt])
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reporterId  String
+  targetId    String?
+  roomCode    String?
+  messageId   String?
+  reason      String
+  status      String   @default("OPEN")
+  resolution  String?
+  reviewerId  String?
+  createdAt   DateTime @default(now())
+  @@index([createdAt(sort: Desc), id])
+  @@index([status, createdAt(sort: Desc), id])
+  @@index([targetId, createdAt(sort: Desc), id])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  targetId  String?
+  details   Json     @default("{}")
+  createdAt DateTime @default(now())
+  @@index([createdAt, id])
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+}
+
+model SkinItem {
+  id           String @id @default(uuid())
+  slug         String @unique
+  name         String
+  description  String @default("")
+  // Owning game: CHESS | XIANGQI | "" (legacy/unassigned, inferred from category)
+  game         String @default("")
+  category     String
+  rarity       String @default("COMMON")
+  price        Int @default(0)
+  active       Boolean @default(true)
+  featured     Boolean @default(false)
+  // Bundle components are sold only as part of a bundle, never individually.
+  sellIndividually Boolean @default(true)
+  // Optional second price in Xu (casual-play currency); only skins flagged here can be bought with Xu.
+  acceptsXu    Boolean @default(false)
+  xuPrice      Int     @default(0)
+  previewImage String?
+  collection   String @default("")
+  theme        Json @default("{}")
+  sortOrder    Int @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  owners       OwnedSkin[]
+  equipped     EquippedSkin[]
+  bundleItems  SkinBundleItem[]
+  @@index([active, category, sortOrder])
+  @@index([game, active])
+}
+
+model Wallet {
+  accountId String @id
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  balance   Int @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model WalletTransaction {
+  id             String @id @default(uuid())
+  accountId      String
+  account        Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String @unique
+  // Unique source links: a top-up order / bundle purchase can be credited/charged once.
+  topupOrderId   String? @unique
+  bundlePurchaseId String? @unique
+  topupOrder     TopupOrder? @relation(fields: [topupOrderId], references: [id], onDelete: SetNull)
+  bundlePurchase BundlePurchase? @relation(fields: [bundlePurchaseId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  @@index([accountId, createdAt, id])
+  @@index([kind, createdAt])
+}
+
+/// Xu wallet: casual-play currency (1 Vang = 1000 Xu). Balance is AVAILABLE xu;
+/// xu locked in an active MatchStake is already debited, so it is not part of this balance.
+model XuWallet {
+  accountId String   @id
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model XuTransaction {
+  id             String     @id @default(uuid())
+  accountId      String
+  account        Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String     @unique
+  matchStakeId   String?
+  matchStake     MatchStake? @relation(fields: [matchStakeId], references: [id], onDelete: SetNull)
+  createdAt      DateTime   @default(now())
+
+  @@index([accountId, createdAt, id])
+  @@index([kind, createdAt])
+  @@index([matchStakeId])
+}
+
+/// Singleton platform Xu wallet: collects the 5% rake (RAKE_INCOME) and pays house grants.
+model SystemWallet {
+  id        String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Append-only ledger of the system wallet (rake in, house grants out).
+model SystemXuLedger {
+  id             String     @id @default(uuid())
+  amount         Int
+  balanceAfter   Int
+  kind           String
+  reason         String
+  idempotencyKey String     @unique
+  accountId      String?
+  matchStakeId   String?
+  matchStake     MatchStake? @relation(fields: [matchStakeId], references: [id], onDelete: SetNull)
+  createdAt      DateTime   @default(now())
+
+  @@index([kind, createdAt])
+  @@index([accountId, createdAt])
+  @@index([matchStakeId])
+}
+
+/// One Xu stake escrowed by both players of a casual CARO/CHESS/XIANGQI match.
+/// Status: PENDING (one side held) -> HELD (both held) -> SETTLED | REFUNDED | CANCELLED.
+model MatchStake {
+  id         String   @id @default(uuid())
+  roomCode   String
+  matchId    String?  @unique
+  game       Game
+  stake      Int
+  rakeBps    Int      @default(500)
+  status     String   @default("PENDING")
+  playerAId  String
+  playerA    Account  @relation("MatchStakePlayerA", fields: [playerAId], references: [id], onDelete: Cascade)
+  playerBId  String
+  playerB    Account  @relation("MatchStakePlayerB", fields: [playerBId], references: [id], onDelete: Cascade)
+  winnerId   String?
+  payout     Int?
+  rakeAmount Int      @default(0)
+  entries    XuTransaction[]
+  systemEntries SystemXuLedger[]
+  createdAt  DateTime @default(now())
+  settledAt  DateTime?
+
+  @@index([roomCode, status, createdAt])
+  @@index([status, createdAt])
+  @@index([playerAId])
+  @@index([playerBId])
+}
+
+model TopupPackage {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  amountVnd Int
+  coins     Int
+  version   Int      @default(1)
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    TopupOrder[]
+}
+
+model TopupOrder {
+  id            String   @id @default(uuid())
+  accountId     String
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  requestId     String
+  requestHash   String
+  packageId     String?
+  pkg           TopupPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  // Snapshot at creation time; later package edits never change a pending order.
+  amountVnd     Int
+  coins         Int
+  packageVersion Int @default(1)
+  orderCode     BigInt   @unique
+  paymentLinkId String?  @unique
+  status        String   @default("CREATING")
+  providerStatus String?
+  currency      String   @default("VND")
+  checkoutUrl   String?
+  qrCode        String?
+  expiresAt     DateTime?
+  paidAt        DateTime?
+  creditedAt    DateTime?
+  bankReference String?
+  failureReason String?
+  attemptCount  Int      @default(0)
+  reconcileNextAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  walletEntry   WalletTransaction?
+  @@unique([accountId, requestId])
+  @@index([accountId, createdAt, id])
+  @@index([status, reconcileNextAt])
+}
+
+model PaymentEvent {
+  id          String   @id @default(uuid())
+  source      String
+  fingerprint String   @unique
+  orderCode   BigInt?
+  verified    Boolean  @default(false)
+  result      String
+  payload     Json     @default("{}")
+  createdAt   DateTime @default(now())
+  @@index([orderCode, createdAt])
+}
+
+model SkinBundle {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  game         String
+  name         String
+  description  String   @default("")
+  rarity       String   @default("COMMON")
+  price        Int
+  version      Int      @default(1)
+  active       Boolean  @default(true)
+  previewImage String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  items        SkinBundleItem[]
+  owners       OwnedBundle[]
+  purchases    BundlePurchase[]
+  @@index([game, active, sortOrder])
+}
+
+model SkinBundleItem {
+  id        String     @id @default(uuid())
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  skinId    String
+  skin      SkinItem   @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  category  String
+  weight    Int        @default(1)
+  @@unique([bundleId, category])
+  @@unique([bundleId, skinId])
+}
+
+model OwnedBundle {
+  id        String     @id @default(uuid())
+  accountId String
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  source    String     @default("PURCHASE")
+  acquiredAt DateTime  @default(now())
+  @@unique([accountId, bundleId])
+  @@index([accountId, acquiredAt])
+}
+
+model BundlePurchase {
+  id        String     @id @default(uuid())
+  accountId String
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bundleId  String
+  bundle    SkinBundle @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  bundleVersion Int    @default(1)
+  requestId String
+  requestHash String
+  listPrice Int
+  discount  Int        @default(0)
+  paidAmount Int
+  alreadyOwnedCount Int @default(0)
+  snapshot  Json       @default("{}")
+  walletEntry WalletTransaction?
+  createdAt DateTime   @default(now())
+  @@unique([accountId, requestId])
+  @@index([accountId, createdAt, id])
+}
+
+model OwnedSkin {
+  id         String @id @default(uuid())
+  accountId  String
+  account    Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  skinId     String
+  skin       SkinItem @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  paid       Int @default(0)
+  acquiredAt DateTime @default(now())
+  @@unique([accountId, skinId])
+  @@index([accountId, acquiredAt])
+}
+
+model EquippedSkin {
+  id        String @id @default(uuid())
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Loadout is per game: CHESS | XIANGQI | "" (legacy rows migrated by category)
+  game      String @default("")
+  category  String
+  skinId    String
+  skin      SkinItem @relation(fields: [skinId], references: [id], onDelete: Restrict)
+  @@unique([accountId, game, category])
+  @@index([accountId, game])
+}
+
+model Achievement {
+  id        String   @id @default(uuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  key       String
+  createdAt DateTime @default(now())
+  @@unique([accountId, key])
+}
+
+model Season {
+  id        String   @id @default(uuid())
+  name      String
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+}
+
+model SeasonRating {
+  id        String @id @default(uuid())
+  seasonId  String
+  accountId String
+  game      Game
+  rating    Int    @default(1000)
+  played    Int    @default(0)
+  @@unique([seasonId, accountId, game])
+  @@index([seasonId, game, rating])
+}
+
+model PlatformConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Party {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  hostId    String
+  members   Json
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  memberships PartyMember[]
+}
+
+model PartyMember {
+  accountId String @id
+  partyId   String
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  party     Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime @default(now())
+  @@index([partyId, joinedAt, accountId])
+}
+
+model RoomInvite {
+  id          String @id @default(uuid())
+  roomId      String
+  room        LiveRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      Account @relation("RoomInviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   Account @relation("RoomInviteRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  status      String @default("PENDING")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([roomId, senderId, recipientId])
+  @@index([recipientId, status, expiresAt])
+}
+
+/// One appeal per ban: a banned player explains why the ban should be lifted; staff accept (unban) or reject.
+model BanAppeal {
+  id          String    @id @default(uuid())
+  accountId   String
+  /// The ban being appealed, identified by its end time (Account.bannedUntil when the appeal was sent).
+  bannedUntil DateTime
+  text        String
+  status      String    @default("PENDING")
+  reviewerId  String?
+  note        String?
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@unique([accountId, bannedUntil])
+  @@index([status, createdAt])
+  @@index([accountId, createdAt])
+}

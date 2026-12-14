@@ -1,0 +1,139 @@
+/* Use the available stage for both normal play and native browser fullscreen. */
+.game-shell .xq-playing-screen .xq-room-header { min-height: var(--space-10); flex: none; gap: var(--space-2); }
+.xq-room .xq-room-title { min-width: 0; }
+.xq-room .xq-room-header > .xq-expand { margin-left: auto; flex: none; }
+.xq-room .xq-stage-heading { display: none; }
+.xq-room .xq-play-area { position: relative; }
+.xq-room .game-start-effect { --accent: var(--xq-brass); --focus: var(--xq-ink); --app-bg: var(--xq-surface); border-radius: inherit; }
+.xq-room .xq-player-seat { display: flex; flex-direction: column; gap: var(--space-2); }
+.xq-room .xq-seat-toolbar { flex: none; height: calc(var(--space-12) + var(--space-2)); min-height: 0; width: 100%; }
+.xq-room .xq-own-tools { display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr); grid-template-rows: var(--space-5) var(--space-8); gap: var(--space-1) var(--space-2); }
+.xq-room .xq-own-tools > span { grid-column: 1 / -1; font-size: var(--font-size-xs); color: var(--xq-muted); white-space: nowrap; }
+.xq-room .xq-own-tools .xq-icon-button { width: var(--space-8); height: var(--space-8); min-height: var(--space-8); }
+.xq-room .xq-own-tools .xq-expand { justify-content: center; min-width: 0; white-space: nowrap; }
+.xq-room .xq-opponent-tools { display: flex; align-items: end; }
+.xq-room .xq-opponent-tools .xq-match-actions { position: relative; width: 100%; }
+.xq-room .xq-opponent-tools .xq-action-pair { display: flex; gap: var(--space-2); }
+.xq-room .xq-opponent-tools .xq-action-pair > button { flex: 1; min-width: 0; min-height: var(--space-8); padding: var(--space-1); gap: var(--space-1); font-size: var(--font-size-xs); white-space: nowrap; }
+@media (max-width: 480px) {
+  .xq-room .xq-opponent-tools .xq-action-pair > button { white-space: normal; line-height: 1.2; }
+  .xq-room .xq-opponent-tools .xq-action-pair > button > svg { display: none; }
+}
+.xq-room .xq-opponent-tools .xq-draw-notice { position: absolute; z-index: 7; left: 0; right: 0; top: 100%; margin: var(--space-2) 0 0; }
+.xq-room .xq-stage:has(> .xq-result-reopen) .xq-stage-heading { visibility: hidden; }
+.xq-room .xq-stage > .xq-result-reopen { position: absolute; z-index: 5; top: 0; left: 50%; transform: translateX(-50%); min-height: var(--space-8); width: max-content; max-width: 100%; padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); }
+.xq-room .xq-sidebar,
+.xq-room .xq-sidebar .xq-tab-content,
+.xq-room .xq-sidebar .chat-log,
+.xq-room .xq-sidebar .xq-tabs { scrollbar-width: none; }
+.xq-room .xq-sidebar::-webkit-scrollbar,
+.xq-room .xq-sidebar .xq-tab-content::-webkit-scrollbar,
+.xq-room .xq-sidebar .chat-log::-webkit-scrollbar,
+.xq-room .xq-sidebar .xq-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.xq-room .xq-player-name strong { display: block; white-space: nowrap; overflow-wrap: normal; text-overflow: ellipsis; font-size: var(--font-size-sm); }
+.xq-room .xq-player-rank { flex-wrap: nowrap; min-width: 0; }
+.xq-room .xq-player-rank .xq-rank-badge { min-width: 0; white-space: nowrap; }
+.xq-room .xq-player-rank .xq-rank-badge > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.xq-room .xq-player-account { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.xq-room .xq-card-captures { grid-column: 1 / -1; grid-row: 5; width: 100%; margin: 0; align-self: start; min-height: 0; max-height: 100%; overflow: auto; padding: var(--space-2); }
+.xq-card-captures > small { display: flex; align-items: center; justify-content: space-between; color: var(--xq-muted); font-size: var(--font-size-xs); white-space: nowrap; }
+.xq-card-captures > span { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--space-6); }
+.xq-card-captures > span:empty::after { content: '—'; color: var(--xq-muted); }
+.xq-room .xq-board-footer { font-size: var(--font-size-xs); }
+.xq-room .xq-stage-error { position: absolute; z-index: 5; bottom: var(--space-4); left: var(--space-4); right: var(--space-4); }
+@media (min-width: 901px) {
+  .game-shell .main-content:has(.xq-playing-screen) { padding-bottom: 0; }
+  .game-shell .xq-playing-screen { display: flex; flex-direction: column; height: calc(100dvh - 44px); min-height: 0; }
+  .xq-playing-screen .xq-room-playing { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(256px, 18vw, 320px); gap: var(--space-3); margin-bottom: var(--space-3); }
+  .xq-playing-screen .xq-play-area { container-type: size; min-height: 0; display: block; padding: var(--space-3); }
+  .xq-playing-screen .xq-stage {
+    --xq-player-width: clamp(192px, 12vw, 240px);
+    --xq-match-board-width: min(calc(100cqw - 2 * var(--xq-player-width) - 2 * var(--space-4)), calc((100cqh - var(--space-2)) * .9));
+    position: relative; height: 100%; max-width: none;
+    grid-template-columns: var(--xq-player-width) minmax(0, var(--xq-match-board-width)) var(--xq-player-width);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'self board opponent';
+    gap: var(--space-2) var(--space-4); align-items: center;
+  }
+  .xq-playing-screen .xq-player-seat { height: min(calc(8 * var(--space-12) + var(--space-8)), 100%); }
+  .xq-playing-screen .xq-player-arena {
+    display: grid; flex: 1; height: auto; min-height: 0; width: 100%; padding: var(--space-4); gap: var(--space-2);
+    grid-template-columns: var(--space-12) minmax(0, 1fr);
+    grid-template-rows: calc(2 * var(--space-10) + var(--space-2)) var(--space-8) var(--space-1) var(--space-8) minmax(0, 1fr);
+    align-content: start;
+  }
+  .xq-playing-screen .xq-player-arena .xq-avatar { grid-column: 1; grid-row: 1; width: var(--space-12); height: var(--space-12); padding: var(--space-1); align-self: center; }
+  .xq-playing-screen .xq-player-arena .xq-player-identity { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: var(--space-5) var(--space-4) var(--space-6); gap: var(--space-1); align-self: center; padding: 0; }
+  .xq-playing-screen .xq-player-arena .xq-player-name { align-items: center; gap: var(--space-1); }
+  .xq-playing-screen .xq-player-arena .xq-side { position: static; }
+  .xq-playing-screen .xq-player-arena .xq-player-rank,
+  .xq-playing-screen .xq-player-arena .xq-player-account { margin: 0; font-size: var(--font-size-xs); }
+  .xq-playing-screen .xq-player-arena .xq-player-rank > span:last-child:not(.xq-rank-badge) { display: none; }
+  .xq-playing-screen .xq-player-arena .xq-player-clock { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: space-between; padding: 0; margin: 0; min-width: 0; border: 0; }
+  .xq-playing-screen .xq-player-arena .xq-player-clock > strong { font-size: calc(var(--font-size-h2) * 1.2); line-height: 1.2; }
+  .xq-playing-screen .xq-player-arena .xq-player-clock > span { margin: 0; font-size: var(--font-size-xs); }
+  .xq-playing-screen .xq-player-arena .xq-player-progress { position: static; grid-column: 1 / -1; grid-row: 3; height: var(--space-1); }
+  .xq-playing-screen .xq-player-arena .xq-player-state { grid-column: 1 / -1; grid-row: 4; align-self: start; }
+  .xq-playing-screen .xq-room-playing > .xq-sidebar { height: 100%; min-height: 0; overflow-y: auto; padding-bottom: var(--space-2); }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .xq-playing-screen .xq-stage { --xq-player-width: 144px; }
+  .xq-playing-screen .xq-player-arena { grid-template-columns: var(--space-8) minmax(0, 1fr); padding: var(--space-2); }
+  .xq-playing-screen .xq-player-arena .xq-avatar { width: var(--space-8); height: var(--space-8); }
+  .xq-playing-screen .xq-player-clock { flex-wrap: wrap; }
+}
+.game-shell .xq-room:is(:fullscreen, .xq-room-expanded) {
+  display: flex; flex-direction: column; position: fixed; inset: 0; width: 100%; height: 100dvh; min-height: 0; max-width: none;
+  padding: var(--space-2); overflow: hidden; background: var(--xq-background-overlay), var(--xq-background-image) center / cover no-repeat var(--xq-bg);
+}
+.xq-room:is(:fullscreen, .xq-room-expanded) > .xq-room-header { flex: none; }
+.xq-room:is(:fullscreen, .xq-room-expanded) .xq-room-layout { width: 100%; max-width: none; flex: 1; min-height: 0; margin: 0; grid-template-columns: minmax(0, 1fr); }
+.xq-room:is(:fullscreen, .xq-room-expanded) .xq-room-layout > .xq-sidebar { display: none; }
+.xq-room:is(:fullscreen, .xq-room-expanded) .xq-stage { --xq-match-board-width: min(calc(100cqw - 2 * var(--xq-player-width) - 2 * var(--space-4)), calc((100cqh - var(--space-2)) * .9)); }
+.xq-room .fullscreen-chat-dock { --panel: var(--xq-surface); --panel-raised: var(--xq-surface-raised); --text: var(--xq-ink); --muted: var(--xq-muted); --line: var(--xq-border); --focus: var(--xq-brass); --accent: var(--xq-cinnabar); --accent-text: var(--xq-button-text); }
+.xq-actions-compact { position: relative; }
+.xq-actions-compact .xq-action-pair { display: flex; gap: var(--space-2); }
+.xq-actions-compact .xq-action-pair > button { display: grid; place-items: center; width: var(--space-12); height: var(--space-12); min-height: var(--space-12); padding: 0; border-radius: 50%; box-shadow: var(--shadow-small); }
+.xq-actions-compact .xq-draw-notice,
+.xq-actions-compact > .field-error { position: absolute; right: 0; bottom: calc(100% + var(--space-3)); width: min(300px, calc(100vw - var(--space-8) - var(--space-12) - var(--space-2))); margin: 0; }
+.xq-actions-compact .xq-incoming-draw { border-color: var(--xq-brass); color: var(--xq-brass); }
+@media (max-width: 900px) {
+  .xq-playing-screen .xq-room-layout { grid-template-columns: minmax(0, 1fr); }
+  .xq-playing-screen .xq-stage { --xq-match-board-width: min(100%, 540px); max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; grid-template-areas: 'self opponent' 'board board'; gap: var(--space-3); }
+  .xq-playing-screen .xq-player-arena { height: 100%; min-height: 0; grid-template-columns: var(--space-8) minmax(0, 1fr); grid-template-rows: var(--space-8) auto auto auto; padding: var(--space-2); }
+  .xq-playing-screen .xq-player-arena .xq-avatar { width: var(--space-8); height: var(--space-8); }
+  .xq-playing-screen .xq-player-arena .xq-player-clock { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: space-between; text-align: left; padding-top: var(--space-2); }
+  .xq-playing-screen .xq-player-arena .xq-player-state { grid-column: 1 / -1; grid-row: 3; }
+  .xq-playing-screen .xq-player-arena .xq-card-captures { grid-row: 4; }
+  .xq-playing-screen .xq-player-arena .xq-player-rank { display: none; }
+  .xq-playing-screen .xq-board-footer { width: 100%; }
+  .xq-playing-screen .xq-board-surround { width: min(100%, var(--xq-match-board-width)); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-play-area { flex: 1; container-type: size; display: block; min-height: 0; padding: var(--space-2); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-stage { --xq-match-board-width: min(100cqw, calc((100cqh - 3 * var(--space-12)) * .9)); height: 100%; grid-template-rows: calc(2 * var(--space-12) + var(--space-8)) minmax(0, 1fr); gap: var(--space-2); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-seat-toolbar { height: var(--space-8); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-own-tools { grid-template-rows: var(--space-8); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-own-tools > span { display: none; }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-seat { min-height: 0; height: 100%; }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena { display: grid; flex: 1; height: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: center; padding: var(--space-2); gap: var(--space-1); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-identity { grid-column: 1; grid-row: 1; }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-name > strong { font-size: var(--font-size-xs); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-avatar,
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-state,
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-progress,
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-card-captures,
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-side { display: none; }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-account { display: flex; font-size: var(--font-size-xs); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-clock { grid-column: 2; grid-row: 1; display: block; min-width: 0; padding: 0; }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-clock > strong { font-size: var(--font-size-body); }
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-player-arena .xq-player-clock > span { font-size: var(--font-size-xs); }
+}
+@media (max-width: 900px) and (max-height: 600px) {
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-stage { --xq-match-board-width: min(100cqw, calc((100cqh - 2 * var(--space-12)) * .9)); grid-template-rows: calc(var(--space-12) + var(--space-10)) minmax(0, 1fr); gap: var(--space-1); }
+}
+.xq-room .xq-stage:has(> .xq-result-reopen) { padding-top: var(--space-10); }
+@media (min-width: 901px) {
+  .xq-room .xq-stage:has(> .xq-result-reopen) { --xq-match-board-width: min(calc(100cqw - 2 * var(--xq-player-width) - 2 * var(--space-4)), calc((100cqh - var(--space-12)) * .9)); }
+}
+@media (max-width: 900px) {
+  .xq-room:is(:fullscreen, .xq-room-expanded) .xq-stage:has(> .xq-result-reopen) { --xq-match-board-width: min(100cqw, calc((100cqh - 4 * var(--space-12)) * .9)); }
+}

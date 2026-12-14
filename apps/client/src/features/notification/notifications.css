@@ -1,0 +1,108 @@
+.notification-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.notification-toolbar .segmented-tabs {
+  margin: 0;
+}
+.notification-toolbar .segmented-tabs span {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--focus);
+  background: var(--panel);
+}
+.notification-list .notice-row.read {
+  opacity: 1;
+}
+.notification-list .read .notice-icon {
+  background: var(--panel-soft);
+  color: var(--muted);
+}
+.notification-list .notice-row:not(.read) p {
+  font-weight: 650;
+}
+.notification-list .notice-row .icon-button {
+  flex-shrink: 0;
+  color: var(--focus);
+}
+.notification-destination {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+.notification-destination a {
+  color: var(--focus);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.notification-no-invites {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-4);
+}
+.notification-invites .invite-card {
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: calc(var(--space-12) * 2);
+}
+.notification-invites .invite-card:target {
+  border-color: var(--focus);
+}
+.notification-invites .invite-actions,
+.notification-roles {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.notification-roles {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-sm);
+}
+.modal .notification-roles {
+  margin-block: var(--space-4);
+}
+.notification-roles legend {
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.notification-roles label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+.notification-roles label:has(:checked) {
+  background: var(--panel-raised);
+  border-color: var(--focus);
+}
+.notification-roles input[type='radio'] {
+  width: var(--space-4);
+  height: var(--space-4);
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--focus);
+}
+@media (max-width: 480px) {
+  .notification-toolbar .segmented-tabs,
+  .notification-toolbar .btn {
+    width: 100%;
+  }
+  .notification-toolbar .segmented-tabs button,
+  .notification-invites .invite-actions .btn,
+  .notification-roles label {
+    justify-content: center;
+    flex: 1 1 auto;
+    padding-inline: var(--space-2);
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@multigame/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./meono": { "types": "./meono.d.ts", "import": "./meono.js" },
+    "./clocks": { "types": "./clocks.d.ts", "import": "./clocks.js" },
+    "./xiangqi": { "types": "./xiangqi.d.ts", "import": "./xiangqi.js" },
+    "./skin-effects": { "types": "./skin-effects.d.ts", "import": "./skin-effects.js" },
+    "./cosmetics": { "types": "./cosmetics.d.ts" },
+    "./admin": { "types": "./admin.d.ts" },
+    ".": {
+      "types": "./types.d.ts",
+      "import": "./schemas.js"
+    },
+    "./chess": {
+      "types": "./chess.d.ts",
+      "import": "./chess.js"
+    },
+    "./uno": {
+      "types": "./uno.d.ts",
+      "import": "./uno.js"
+    },
+    "./schemas": {
+      "types": "./schemas.d.ts",
+      "import": "./schemas.js"
+    }
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

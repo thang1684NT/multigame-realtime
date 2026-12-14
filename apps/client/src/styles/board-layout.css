@@ -1,0 +1,204 @@
+/* Size the square against the stage, including space for skin ornaments. */
+.game-shell .board-room .board-workspace {
+  --arena-card-width: clamp(192px, 12vw, 240px);
+  --arena-card-inset: max(var(--space-2), calc(50% - var(--room-board-size) / 2 - var(--arena-card-width) - var(--space-10)));
+}
+.game-shell .room-title .match-heading { color: var(--text); font-weight: 650; }
+.game-shell .board-room .skin-announcements { bottom: calc(100% + var(--space-2)); transform: translateX(-50%) scale(.7); transform-origin: center bottom; }
+.game-shell .board-room .board-workspace .arena-players .person-name > strong { display: block; font-size: var(--font-size-sm); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.game-shell .board-room .board-workspace .arena-players .person-name > small { font-size: var(--font-size-xs); white-space: nowrap; overflow: hidden; }
+.game-shell .board-room .board-workspace .arena-players .person-name > .rank-badge { display: flex; width: 100%; max-width: 100%; gap: var(--space-1); }
+.game-shell .board-room .board-workspace .arena-players .rank-badge > span:last-child { min-width: 0; }
+.game-shell .board-room .board-workspace .arena-players .rank-badge strong { display: block; font-size: var(--font-size-xs); line-height: 1.4; white-space: nowrap; overflow-wrap: normal; overflow: hidden; text-overflow: ellipsis; }
+.game-shell .board-room .board-workspace .arena-players .rank-badge .rank-emblem { width: var(--space-6); height: var(--space-6); border-radius: var(--radius-sm); }
+.game-shell .board-room .board-workspace .arena-players .player-turn-label { margin: 0; font-size: var(--font-size-xs); }
+.game-shell .board-room .board-workspace .arena-players .player-turn-status:has(.time-warning) .player-turn-label { display: none; }
+.game-shell .board-room .board-workspace .arena-players .captured-rail { margin-top: 0; }
+.game-shell .board-room .board-workspace .arena-players .captured-rail > header > span { font-size: var(--font-size-xs); white-space: nowrap; }
+.game-shell .board-room .board-workspace .chess-board-surround {
+  width: var(--room-board-size);
+  height: var(--room-board-size);
+  max-width: none;
+  flex: none;
+}
+.game-shell .board-room .board-workspace .game-screen .chess-grid,
+.game-shell .board-room .board-workspace .game-screen .caro-grid {
+  width: var(--room-board-size);
+  height: var(--room-board-size);
+  max-width: none;
+  max-height: none;
+  flex: none;
+  aspect-ratio: 1;
+}
+@media (min-width: 901px) {
+  .game-shell .main-content:has(.board-room) { padding-bottom: 0; }
+  .game-shell .board-room { display: flex; flex-direction: column; height: calc(100dvh - 44px); min-height: 0; }
+  .game-shell .board-room > .room-header,
+  .game-shell .board-room > .spectator-toolbar { flex: none; }
+  .game-shell .board-room .board-workspace {
+    --room-board-size: min(calc(100cqw - 2 * var(--arena-card-width) - 4 * var(--space-4)), calc(100cqh - 2 * var(--space-8)));
+    --chess-board-size: var(--room-board-size);
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) 224px;
+    min-height: 0;
+    flex: 1;
+    margin-bottom: var(--space-3);
+  }
+  .game-shell .board-room .room-stage { container-type: size; }
+  .game-shell .board-room .board-workspace .arena-players .player-tile { top: 50%; }
+  .game-shell .board-room .board-workspace .arena-players .player-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: calc(2 * var(--space-10) + var(--space-2)) var(--space-8) var(--space-1) var(--space-8) minmax(0, 1fr);
+    gap: var(--space-2);
+    height: min(calc(7 * var(--space-12) + var(--space-4)), calc(100% - var(--space-8)));
+    min-height: 0;
+    padding: var(--space-4);
+    align-content: start;
+  }
+  .game-shell .board-room .board-workspace .arena-players .player-identity { display: grid; grid-template-columns: var(--space-12) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: var(--space-3) 0 0; }
+  .game-shell .board-room .board-workspace .arena-players .player-emblem { width: var(--space-12); height: var(--space-12); margin: 0; }
+  .game-shell .board-room .board-workspace .arena-players .player-emblem > .chess-piece { width: var(--space-10); height: var(--space-12); }
+  .game-shell .board-room .board-workspace .arena-players .person-name { display: grid; grid-template-rows: var(--space-5) var(--space-4) var(--space-6); gap: var(--space-1); }
+  .game-shell .board-room .board-workspace .arena-players .person-name > .rank-badge { grid-row: 3; }
+  .game-shell .board-room .board-workspace .arena-players .player-clock-row { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .game-shell .board-room .board-workspace .arena-players .player-tile:has(> .player-ready-row) { grid-template-rows: calc(2 * var(--space-10) + var(--space-2)) var(--space-8) var(--space-8) var(--space-8) minmax(0, 1fr); }
+  .game-shell .board-room .board-workspace .arena-players .player-ready-row { grid-column: 1 / -1; grid-row: 3; min-height: var(--space-8); margin: 0; flex-wrap: nowrap; gap: var(--space-2); }
+  .game-shell .board-room .board-workspace .arena-players .player-ready-row:has(button) > .muted { display: none; }
+  .game-shell .board-room .board-workspace .arena-players .player-ready-row button { white-space: nowrap; }
+  .game-shell .board-room .board-workspace .arena-players .player-total-time { font-size: calc(var(--font-size-h2) * 1.2); }
+  .game-shell .board-room .board-workspace .arena-players .turn-progress { grid-row: 3; margin: 0; }
+  .game-shell .board-room .board-workspace .arena-players .player-turn-status { grid-row: 4; display: grid; align-content: start; gap: var(--space-1); }
+  .game-shell .board-room .board-workspace .arena-players .time-warning { font-size: var(--font-size-xs); line-height: 1.2; }
+  .game-shell .board-room .board-workspace .arena-players .captured-rail { grid-row: 5; align-self: start; max-height: 100%; overflow: auto; }
+  .game-shell .board-room .board-workspace .game-screen { display: flex; flex-direction: column; min-height: 0; }
+  .game-shell .board-room .board-workspace .game-screen > .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 0;
+    padding: var(--space-8) calc(var(--arena-card-width) + var(--space-8));
+  }
+}
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow: hidden;
+  background: var(--page-bg);
+  color: var(--text);
+}
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) > .room-header,
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) > .spectator-toolbar { flex: none; }
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace {
+  --room-board-size: min(calc(100cqw - 2 * var(--arena-card-width) - 4 * var(--space-4)), calc(100cqh - 2 * var(--space-8)));
+  --chess-board-size: var(--room-board-size);
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) .room-stage { container-type: size; min-height: 0; }
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .game-screen { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .game-screen > .panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-8) calc(var(--arena-card-width) + var(--space-8));
+}
+.game-shell .room-member-list .player-tile > .row-menu,
+.game-shell .board-room .board-workspace .arena-players .player-tile > .row-menu { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 3; }
+.game-shell .player-tile:has(> .row-menu) .player-identity { padding-right: var(--space-8); }
+.game-shell .board-workspace .arena-players .player-tile:has(> .row-menu[open]) { z-index: 5; }
+.game-shell .board-workspace .arena-players .row-menu > div { max-width: calc(100vw - var(--space-8)); }
+.game-shell .board-room .board-workspace .arena-players .row-menu { top: var(--space-1); }
+.game-shell .board-room .board-workspace .arena-players .row-menu summary { display: grid; place-items: center; width: var(--space-6); height: var(--space-6); padding: 0; line-height: 1; }
+.game-shell .room-sidebar > .chess-sidebar-tools { flex: none; }
+.chess-action-status { display: grid; gap: var(--space-2); }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .game-shell .board-room .board-workspace { --arena-card-width: 128px; }
+  .game-shell .board-room .board-workspace .arena-players .player-identity { grid-template-columns: var(--space-8) minmax(0, 1fr); gap: var(--space-1); }
+  .game-shell .board-room .board-workspace .arena-players .player-emblem { width: var(--space-8); height: var(--space-8); }
+  .game-shell .board-room .board-workspace .arena-players .player-emblem > .chess-piece { width: var(--space-6); height: var(--space-8); }
+}
+@media (max-width: 900px) {
+  .game-shell .board-room .board-workspace { --room-board-size: min(calc(100vw - 56px), 540px); --chess-board-size: var(--room-board-size); }
+  .game-shell .board-room .has-board-frame .chess-board-surround::after { inset: calc(-1 * var(--space-3)); padding: var(--space-3); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace { gap: 0; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .room-stage { flex: 1; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .game-screen { gap: var(--space-2); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .game-screen > .panel {
+    --room-board-size: min(calc(100cqw - var(--space-8)), calc(100cqh - 2 * var(--space-10)));
+    --chess-board-size: var(--room-board-size);
+    container-type: size;
+    flex: 1;
+    height: auto;
+    padding: 0;
+  }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players { flex: none; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 76px;
+    padding: var(--space-2);
+    gap: var(--space-2);
+    top: auto;
+  }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-identity { flex-direction: row; gap: var(--space-2); min-width: 0; width: auto; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-emblem { flex: none; width: var(--space-8); height: var(--space-8); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-emblem > .chess-piece { width: var(--space-6); height: var(--space-8); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .captured-rail,
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .rank-badge,
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .player-status-copy,
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .player-turn-label,
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .player-turn-status,
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .player-ready-row { display: none; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .person-name > .rank-badge { display: none; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .person-name strong { font-size: var(--font-size-xs); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-clock-row { margin: 0; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-total-time { font-size: var(--font-size-body); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .room-title h1 { max-width: 36vw; }
+}
+@media (max-width: 520px) { .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-emblem { display: none; } }
+@media (max-width: 900px) and (max-height: 600px) {
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .arena-players .player-tile { min-height: var(--space-12); }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .arena-players .player-emblem { display: none; }
+  .game-shell .board-room:is(:fullscreen, .is-fullscreen) .board-workspace .game-screen > .panel { --room-board-size: min(calc(100cqw - var(--space-8)), calc(100cqh - var(--space-12) - var(--space-4))); }
+}
+.fullscreen-chat-dock { position: fixed; z-index: 20; right: max(var(--space-4), env(safe-area-inset-right)); bottom: max(var(--space-4), env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: var(--space-3); }
+.fullscreen-chat-actions { display: flex; align-items: center; gap: var(--space-2); }
+.game-shell .fullscreen-chat-actions .chess-actions-compact { position: relative; display: block; padding: 0; border: 0; background: transparent; }
+.fullscreen-chat-actions .chess-side-actions { display: flex; flex-direction: row; gap: var(--space-2); }
+.game-shell .fullscreen-chat-actions .chess-side-actions > .btn { display: grid; place-items: center; flex: none; width: var(--space-12); height: var(--space-12); min-height: var(--space-12); padding: 0; border-radius: 50%; box-shadow: var(--shadow-small); }
+.fullscreen-chat-actions .btn[aria-busy='true'] > svg { display: none; }
+.fullscreen-chat-actions .has-draw-offer { border-color: var(--focus); background: var(--panel-raised); color: var(--focus); }
+.fullscreen-chat-actions .chess-action-status { position: absolute; right: 0; bottom: calc(100% + var(--space-3)); width: min(300px, calc(100vw - var(--space-8) - var(--space-12) - var(--space-2))); }
+.fullscreen-chat-actions .chess-check-notice { flex-wrap: wrap; }
+.fullscreen-chat-toggle { position: relative; display: grid; place-items: center; width: var(--space-12); height: var(--space-12); border: 1px solid var(--line); border-radius: 50%; background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-small); }
+.fullscreen-chat-toggle:hover { border-color: var(--focus); color: var(--focus); }
+.fullscreen-chat-unread { position: absolute; top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1)); min-width: var(--space-5); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-text); font-size: var(--font-size-xs); line-height: 1; }
+.fullscreen-chat-preview { width: min(300px, calc(100vw - var(--space-8))); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); box-shadow: var(--shadow-small); text-align: left; }
+.fullscreen-chat-preview > span:first-child { display: grid; gap: var(--space-1); }
+.fullscreen-chat-preview strong { color: var(--focus); font-size: var(--font-size-xs); }
+.fullscreen-chat-preview span > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: var(--font-size-sm); }
+.fullscreen-chat-panel { display: flex; flex-direction: column; width: min(360px, calc(100vw - var(--space-8))); height: min(440px, calc(100dvh - 104px)); min-height: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+.fullscreen-chat-panel > header { display: flex; flex: none; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); font-size: var(--font-size-sm); }
+.game-shell .fullscreen-chat-panel .chat-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; border: 0; box-shadow: none; }
+.fullscreen-chat-panel .chat-panel > .list-heading { display: none; }
+.game-shell .fullscreen-chat-panel .chat-log { flex: 1; height: auto; min-height: 0; max-height: none; }
+.game-shell .fullscreen-chat-panel .chat-reactions { display: none; }
+@media (prefers-reduced-motion: no-preference) { .fullscreen-chat-preview { animation: chat-preview-enter 160ms ease-out; } }
+@keyframes chat-preview-enter { from { opacity: 0; transform: translateY(var(--space-2)); } to { opacity: 1; transform: none; } }

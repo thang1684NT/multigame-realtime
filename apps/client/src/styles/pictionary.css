@@ -1,0 +1,676 @@
+/* Pictionary table: word strip on top, then players, board with tools, and guesses + chat. */
+.game-shell .room-workspace.pictionary-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pic-board {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Word strip */
+.pic-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'role word status' 'bar bar bar';
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.pic-role {
+  grid-area: role;
+  min-width: 0;
+}
+.pic-role h2 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.pic-role p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+.pic-role .pic-previous strong {
+  color: var(--warning);
+}
+.pic-word {
+  grid-area: word;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--space-1) var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+}
+.pic-syllable {
+  display: flex;
+  align-items: flex-end;
+  min-height: 44px;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pic-word.is-hint .pic-letter {
+  min-width: 18px;
+  margin: 0 3px;
+  text-align: center;
+}
+.pic-blank {
+  width: 18px;
+  height: var(--space-1);
+  margin: 0 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+}
+.pic-side-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+.pic-clock {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.pic-clock.low {
+  color: var(--accent);
+}
+.pic-side-status button.pic-end-round {
+  min-height: 34px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+}
+.pic-timebar {
+  grid-area: bar;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+}
+.pic-timebar i {
+  display: block;
+  height: 100%;
+  background: var(--violet);
+  transition: width 0.5s linear;
+}
+.pic-timebar.low i {
+  background: var(--accent);
+}
+
+/* Three columns */
+.pic-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 290px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.pic-players {
+  min-height: 0;
+  overflow: auto;
+}
+.pic-players .player-identity {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.pic-players .player-score {
+  margin-left: auto;
+  padding-right: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pic-players .player-tile:has(.row-menu) .player-score {
+  margin-right: var(--space-6);
+}
+.game-shell .pic-players .room-member-list .player-tile.has-guessed {
+  background: var(--success-soft);
+}
+.pic-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+.pic-paper-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  container-type: size;
+}
+/* The box keeps the bitmap's shape: letterboxing would shift strokes away from the pointer. */
+.pic-paper-area .draw-canvas {
+  width: min(100cqw, calc(100cqh * 640 / 380));
+  height: auto;
+  aspect-ratio: 640 / 380;
+  background: var(--canvas-paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  touch-action: none;
+}
+
+/* Break between rounds */
+.pic-break {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  color: var(--text);
+  text-align: center;
+}
+.pic-break p {
+  margin: 0;
+}
+.pic-break strong {
+  display: block;
+  font-size: 2rem;
+}
+.pic-break .pic-break-score {
+  color: var(--success);
+  font-weight: 600;
+}
+.pic-break .pic-break-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+.pic-break-next span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--space-1) solid var(--violet);
+  border-radius: var(--radius-pill);
+  font-size: 1.25rem;
+}
+
+/* Word choice */
+.pic-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.pic-choices span {
+  width: 100%;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.pic-choices button {
+  width: auto;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.pic-choices button[aria-pressed='true'] {
+  border-color: var(--violet);
+  background: var(--violet);
+  color: var(--panel);
+}
+.pic-choices-overlay {
+  position: absolute;
+  top: var(--space-2);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pic-choices-overlay .pic-choices {
+  max-width: 92%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.pic-rotate-tip {
+  display: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 800px) {
+  .pic-rotate-tip {
+    display: block;
+  }
+}
+
+/* Gallery of finished drawings */
+.pic-gallery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+.pic-gallery canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pic-gallery p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+/* Final ranking */
+.match-result.pic-result {
+  max-height: calc(100% - var(--space-4));
+  overflow-y: auto;
+}
+/* The ranking is the picture here: a smaller medal keeps the buttons on screen. */
+.match-result.pic-result.expanded {
+  padding-block: var(--space-4);
+}
+.match-result.pic-result .result-medal {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.pic-ranking {
+  list-style: none;
+  width: min(100%, 320px);
+  max-height: 200px;
+  margin: 0 auto;
+  padding: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-1);
+  flex: none;
+}
+.pic-ranking li {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--panel-soft);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+.pic-ranking li.first {
+  background: var(--accent-soft);
+}
+.pic-ranking li.me {
+  border-color: var(--violet);
+}
+.pic-rank {
+  font-weight: 700;
+}
+.pic-rank-ready {
+  color: var(--success);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+.pic-rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Drawing tools */
+.pic-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.pic-tool-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pic-tools button.pic-swatch {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.pic-tools button.pic-swatch[aria-pressed='true'] {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.pic-tools button.pic-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+}
+.pic-tools button.pic-tool[aria-pressed='true'] {
+  border-color: var(--violet);
+  background: var(--violet);
+  color: var(--panel);
+}
+.pic-tools button.pic-tool:disabled {
+  opacity: 0.4;
+}
+.pic-tools button.pic-clear {
+  margin-left: var(--space-6);
+  color: var(--danger);
+}
+.pic-dot {
+  display: block;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+/* Guesses and chat */
+.pic-side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.pic-chat {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+.game-shell .pic-chat .chat-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  box-shadow: none;
+}
+.game-shell .pic-chat .chat-panel > button.secondary {
+  align-self: center;
+  min-height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.pic-guess-notice {
+  margin: 0 0 var(--space-2);
+  color: var(--success);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.pic-guess-notice.close {
+  color: var(--warning);
+}
+.pic-chat .guess-form + .chat-form {
+  padding-top: 0;
+}
+
+@media (max-width: 1100px) and (min-width: 801px) {
+  .pic-columns {
+    grid-template-columns: 180px minmax(0, 1fr) 250px;
+  }
+  .pic-word {
+    padding-inline: var(--space-4);
+  }
+  .pic-syllable {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .pic-board {
+    height: auto;
+    gap: var(--space-2);
+  }
+  .pic-strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'role status' 'word word' 'bar bar';
+  }
+  .pic-clock {
+    font-size: 1.5rem;
+  }
+  .pic-word {
+    min-height: 48px;
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-lg);
+    gap: 0 var(--space-3);
+  }
+  .pic-syllable {
+    min-height: 36px;
+    font-size: 1.5rem;
+  }
+  .pic-word.is-hint .pic-letter {
+    min-width: 13px;
+    margin: 0 2px;
+  }
+  .pic-blank {
+    width: 13px;
+    margin: 0 2px var(--space-2);
+  }
+  .pic-columns {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  /* Players become a row of avatars with scores, so the board comes up the screen. */
+  .game-shell .pic-players .room-member-list {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+  }
+  .game-shell .pic-players .room-member-list .player-tile {
+    flex: 0 0 auto;
+    padding: var(--space-1) var(--space-2);
+  }
+  .pic-players .player-identity {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .pic-players .person-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .pic-players .player-score {
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-size-xs);
+  }
+  .pic-players .player-tile:has(.row-menu) .player-score {
+    margin-right: 0;
+  }
+  .pic-paper-area {
+    display: block;
+    container-type: normal;
+  }
+  .pic-paper-area .draw-canvas {
+    display: block;
+    width: min(100%, max(240px, calc((100dvh - 300px) * 640 / 380)));
+    margin-inline: auto;
+  }
+  .pic-tools {
+    gap: var(--space-3);
+  }
+  .pic-tool-group:first-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    justify-items: center;
+  }
+  .pic-tools button.pic-swatch {
+    width: 36px;
+    height: 36px;
+  }
+  .pic-tools button.pic-clear {
+    margin-left: var(--space-4);
+  }
+  /* The input sits right under the board, so it stays visible above the phone keyboard. */
+  .pic-chat .chat-composer {
+    order: -1;
+  }
+  .game-shell .pic-chat .list-heading {
+    display: none;
+  }
+  .game-shell .pic-chat .chat-panel .chat-log {
+    max-height: 220px;
+    min-height: 80px;
+  }
+}
+
+/* A phone held sideways: the board takes the screen, tools stand beside it, the chrome shrinks away. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .site-shell.game-shell:has(.pic-board) .main-header,
+  .site-shell.game-shell:has(.pic-board) .mobile-chat-button {
+    display: none;
+  }
+  .site-shell.game-shell:has(.pic-board) .main-content {
+    padding: 0 var(--space-2) var(--space-1);
+  }
+  .site-shell.game-shell:has(.pic-board) .room-header {
+    min-height: 36px;
+    padding: 0;
+  }
+  .game-shell .room-workspace.pictionary-workspace {
+    display: block;
+    height: calc(100dvh - 44px);
+    min-height: 0;
+  }
+  .game-shell .pictionary-workspace .room-stage,
+  .game-shell .pictionary-workspace .game-screen,
+  .pic-board {
+    height: 100%;
+  }
+  .pic-board {
+    gap: var(--space-1);
+  }
+  .pic-strip {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'role word status' 'bar bar bar';
+    gap: var(--space-1) var(--space-2);
+  }
+  .pic-role p {
+    display: none;
+  }
+  .pic-word {
+    min-height: 30px;
+    padding: 0 var(--space-4);
+  }
+  .pic-syllable {
+    min-height: 26px;
+    font-size: 1.05rem;
+  }
+  .pic-blank {
+    margin-bottom: var(--space-1);
+  }
+  .pic-clock {
+    font-size: 1.15rem;
+  }
+  .pic-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .pic-players,
+  .pic-rotate-tip {
+    display: none;
+  }
+  .pic-stage {
+    flex-direction: row;
+  }
+  .pic-paper-area {
+    display: grid;
+    container-type: size;
+  }
+  .pic-paper-area .draw-canvas {
+    width: min(100cqw, calc(100cqh * 640 / 380));
+  }
+  .pic-tools {
+    display: grid;
+    grid-template-columns: repeat(3, 32px);
+    align-content: start;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    overflow-y: auto;
+  }
+  .pic-tools .pic-tool-group,
+  .pic-tools .pic-tool-group:first-child {
+    display: contents;
+  }
+  .pic-tools button.pic-tool,
+  .pic-tools button.pic-swatch {
+    width: 30px;
+    height: 30px;
+  }
+  .pic-tools button.pic-clear {
+    margin: 0;
+  }
+  .pic-side {
+    width: 220px;
+  }
+  /* The drawer needs the width for the board and tools. */
+  .pic-board:has(.pic-tools) .pic-side {
+    display: none;
+  }
+  .game-shell .pic-chat .list-heading {
+    display: none;
+  }
+  .pic-chat .chat-composer {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pic-timebar i {
+    transition: none;
+  }
+}

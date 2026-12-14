@@ -1,0 +1,582 @@
+.game-shell .chess-workspace {
+  --chess-board-size: min(calc(100vw - 492px), calc(100dvh - 132px));
+}
+.chess-board-surround {
+  display: grid;
+  grid-template-columns: 44px minmax(0, auto) 44px;
+  gap: 12px;
+  align-items: center;
+  max-width: 100%;
+}
+.captured-rail {
+  align-self: center;
+  width: 44px;
+  max-height: var(--chess-board-size);
+  padding: 9px 4px;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 13px;
+  overflow: auto;
+  scrollbar-width: thin;
+  text-align: center;
+}
+.captured-rail > header {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.captured-rail > header > span {
+  color: var(--muted);
+  font-size: 0.47rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+.captured-rail strong {
+  font-size: 0.57rem;
+  line-height: 1.4;
+  font-weight: 650;
+  color: var(--text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.captured-rail-pieces {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.captured-rail-pieces > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 34px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chess-square-light);
+}
+.captured-rail-pieces > .captured-ivory {
+  background: var(--chess-square-dark);
+}
+.captured-rail-pieces > .captured-rail-empty {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.game-shell .chess-arena > .panel.chess-modern {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--chess-stage-gradient);
+  overflow: visible;
+}
+.game-shell .chess-workspace .game-screen .chess-grid {
+  width: var(--chess-board-size);
+  max-width: 100%;
+  flex: none;
+  margin: 0;
+  border: 5px solid var(--chess-frame);
+  border-radius: 12px;
+  box-shadow:
+    var(--chess-board-shadow),
+    inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  gap: 0;
+}
+.game-shell .chess-workspace .game-screen .chess-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline-offset: -3px;
+}
+.game-shell .chess-workspace .chess-cell.light-square {
+  background: linear-gradient(
+    145deg,
+    var(--chess-square-light),
+    color-mix(in srgb, var(--chess-square-light) 90%, var(--chess-frame))
+  );
+}
+.game-shell .chess-workspace .chess-cell.dark-square {
+  background: linear-gradient(
+    145deg,
+    var(--chess-square-dark),
+    color-mix(in srgb, var(--chess-square-dark) 90%, var(--chess-frame))
+  );
+}
+.game-shell .chess-workspace .chess-cell.last-from {
+  box-shadow: inset 0 0 0 100px var(--chess-move-tint);
+}
+.game-shell .chess-workspace .chess-cell.last-to {
+  box-shadow:
+    inset 0 0 0 100px var(--chess-move-tint),
+    inset 0 0 0 2px var(--chess-move-line);
+}
+.game-shell .chess-workspace .chess-cell.selected-square {
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    inset 0 0 0 100px var(--chess-selection-tint);
+}
+.game-shell .chess-workspace .chess-cell.legal-square::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  width: 22%;
+  height: 22%;
+  background: var(--chess-legal-dot);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  left: 39%;
+  top: 39%;
+  pointer-events: none;
+}
+.game-shell .chess-workspace .chess-cell.legal-square:has(.piece-holder)::before {
+  inset: 5%;
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-width: 3px;
+}
+.game-shell .chess-workspace .chess-cell:not(:disabled):hover {
+  box-shadow: inset 0 0 0 3px var(--focus);
+}
+.game-shell .chess-workspace .piece-holder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  text-shadow: none;
+  pointer-events: none;
+}
+.chess-piece {
+  width: 86%;
+  height: 94%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px var(--piece-shadow));
+}
+.chess-piece.ivory {
+  --piece-highlight: var(--ivory-highlight);
+  --piece-fill: var(--ivory-fill);
+  --piece-shade: var(--ivory-shade);
+  --piece-outline: var(--ivory-outline);
+}
+.chess-piece.obsidian {
+  --piece-highlight: var(--obsidian-highlight);
+  --piece-fill: var(--obsidian-fill);
+  --piece-shade: var(--obsidian-shade);
+  --piece-outline: var(--obsidian-outline);
+}
+.piece-arrived {
+  animation: chess-piece-arrive 0.2s ease-out;
+}
+.game-shell .chess-workspace .chess-cell.king-in-check {
+  background: radial-gradient(ellipse, var(--chess-check-center), var(--chess-check-edge));
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+.chess-cell.king-in-check::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 2px solid var(--danger);
+  border-radius: 50%;
+  box-shadow: 0 0 18px var(--danger);
+  animation: chess-check-pulse 1.4s ease-out infinite;
+  z-index: 1;
+  pointer-events: none;
+}
+.capture-burst {
+  position: absolute;
+  inset: 5%;
+  z-index: 6;
+  pointer-events: none;
+}
+.capture-burst > .chess-piece {
+  position: absolute;
+  inset: 0;
+  animation: captured-piece-fade 0.9s ease-out forwards;
+}
+.capture-burst > i {
+  position: absolute;
+  left: 48%;
+  top: 48%;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: capture-spark 0.65s ease-out forwards;
+  --spark-x: -30px;
+  --spark-y: -25px;
+}
+.capture-burst > i:nth-of-type(2) {
+  --spark-x: 30px;
+  --spark-y: -25px;
+  background: var(--warning);
+}
+.capture-burst > i:nth-of-type(3) {
+  --spark-x: -30px;
+  --spark-y: 25px;
+  background: var(--focus);
+}
+.capture-burst > i:nth-of-type(4) {
+  --spark-x: 30px;
+  --spark-y: 25px;
+}
+.chess-event-announcement {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  z-index: 7;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: clamp(0.85rem, 1.5vw, 1.2rem);
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  box-shadow: var(--shadow-small);
+  pointer-events: none;
+  animation: chess-word-event 1.3s ease-out forwards;
+  white-space: nowrap;
+}
+.chess-event-announcement.check-event {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.game-shell .chess-workspace .room-members {
+  padding: 8px;
+}
+.game-shell .chess-workspace .room-members > .section-heading {
+  display: none;
+}
+.game-shell .chess-workspace .player-total-time {
+  font-size: 1.1rem;
+}
+.game-shell .chess-workspace .player-identity strong {
+  font-size: 0.75rem;
+}
+.game-shell .chess-workspace .player-turn-time {
+  font-size: 0.65rem;
+}
+.game-shell .chess-workspace .player-tile.has-turn .person-name small {
+  color: var(--accent);
+  font-weight: 700;
+}
+.chess-sidebar-tools {
+  display: grid;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.captured-armies {
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 13px;
+  padding: 9px 11px;
+}
+.captured-armies h3 {
+  margin: 0 0 5px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+.captured-army {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 27px;
+}
+.captured-army > span {
+  min-width: 40px;
+  max-width: 90px;
+  font-size: 0.65rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.captured-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  min-height: 25px;
+}
+.captured-pieces > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 29px;
+  padding: 1px;
+  background: var(--chess-square-light);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.captured-pieces > span:has(.ivory) {
+  background: var(--chess-square-dark);
+}
+.captured-pieces small {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+.chess-side-actions {
+  display: flex;
+  gap: 8px;
+}
+.chess-side-actions > .btn {
+  flex: 1;
+  min-height: 34px;
+  font-size: 0.68rem;
+  padding: 7px 9px;
+}
+.chess-side-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+.chess-side-error .icon-button {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+.chess-check-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 11px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+}
+.chess-check-notice strong {
+  font-size: 0.75rem;
+}
+.chess-check-notice span {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.promotion-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.promotion-choices > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 5px;
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--text);
+  border-radius: 12px;
+  font-size: 0.8rem;
+}
+.promotion-choices .chess-piece {
+  width: 48px;
+  height: 58px;
+}
+.promotion-choices > button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@keyframes chess-piece-arrive {
+  from {
+    opacity: 0.6;
+    transform: translateY(-8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes chess-check-pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+@keyframes captured-piece-fade {
+  from {
+    opacity: 0.8;
+    transform: translateY(0) scale(0.9) rotate(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-32px) scale(0.35) rotate(-18deg);
+  }
+}
+@keyframes capture-spark {
+  to {
+    transform: translate(var(--spark-x), var(--spark-y)) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes chess-word-event {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.9);
+  }
+  15%,
+  65% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(1);
+  }
+}
+@media (max-width: 800px) {
+  .chess-board-surround {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .chess-board-surround > .chess-grid {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .chess-board-surround > .captured-rail {
+    grid-row: 2;
+    width: auto;
+    padding: 5px 7px;
+    border-radius: 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    max-height: 70px;
+  }
+  .captured-rail > header {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 29px;
+    gap: 2px;
+  }
+  .captured-rail-pieces {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .captured-rail-pieces > span {
+    width: 20px;
+    height: 25px;
+  }
+  .game-shell .chess-workspace .chess-sidebar-tools {
+    display: block;
+  }
+  .game-shell .chess-workspace .chess-side-actions {
+    flex-direction: row;
+  }
+  .game-shell .chess-workspace {
+    --chess-board-size: min(calc(100vw - 42px), 520px);
+  }
+  .game-shell .chess-arena > .panel.chess-modern {
+    padding: 7px;
+    height: auto;
+    min-height: 0;
+  }
+  .game-shell .chess-workspace .game-screen .chess-grid {
+    width: var(--chess-board-size);
+    border-width: 4px;
+    margin: 0;
+  }
+  .game-shell .chess-workspace .room-sidebar {
+    display: grid;
+    gap: 7px;
+  }
+  .game-shell .chess-workspace .room-members {
+    padding: 5px;
+  }
+  .game-shell .chess-workspace .player-total-time {
+    font-size: 0.95rem;
+  }
+  .game-shell .chess-workspace .player-turn-time {
+    font-size: 0.6rem;
+  }
+  .game-shell .chess-workspace .player-identity strong {
+    font-size: 0.66rem;
+  }
+  .game-shell .chess-workspace .room-sidebar .desktop-chat {
+    display: none;
+  }
+  .chess-sidebar-tools {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .captured-armies {
+    padding: 5px 8px;
+  }
+  .captured-armies h3 {
+    font-size: 0.58rem;
+    margin-bottom: 2px;
+  }
+  .captured-army {
+    min-height: 20px;
+    gap: 5px;
+  }
+  .captured-pieces {
+    min-height: 20px;
+  }
+  .captured-pieces > span {
+    width: 16px;
+    height: 20px;
+  }
+  .captured-army > span {
+    font-size: 0.55rem;
+    min-width: 30px;
+    max-width: 55px;
+  }
+  .captured-pieces small {
+    font-size: 0.52rem;
+  }
+  .chess-side-actions {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .chess-side-actions > .btn {
+    min-height: 27px;
+    padding: 5px 7px;
+    font-size: 0.58rem;
+  }
+  .chess-check-notice,
+  .chess-side-error {
+    grid-column: 1 / -1;
+  }
+  .chess-event-announcement {
+    top: 14px;
+    padding: 7px 12px;
+  }
+}

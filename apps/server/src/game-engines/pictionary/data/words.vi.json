@@ -1,0 +1,37 @@
+{
+  "dong_vat": [
+    "con mèo", "con chó", "con voi", "con hổ", "con gấu",
+    "con thỏ", "con rùa", "con cá heo", "con bướm", "con ong",
+    "con vịt", "con gà trống", "con ngựa", "con khỉ", "con sư tử",
+    "con chim cánh cụt", "con cú mèo", "con mực", "con cua", "con ếch",
+    "con rắn", "con hươu cao cổ", "con cá mập", "con ốc sên"
+  ],
+  "do_vat": [
+    "cái bàn", "cái ghế", "cái ô", "đồng hồ", "xe đạp",
+    "xe buýt", "máy bay", "con tàu", "quyển sách", "cây bút chì",
+    "cái kéo", "điện thoại", "máy tính", "cái đèn pin", "cái quạt",
+    "kính mắt", "ba lô", "chìa khóa", "cây đàn guitar", "máy ảnh",
+    "cái mũ", "đôi giày", "cái cốc", "bàn chải"
+  ],
+  "am_thuc": [
+    "phở bò", "bánh mì", "bún chả", "cơm tấm", "bánh chưng",
+    "trà sữa", "cà phê", "kem ốc quế", "quả táo", "quả chuối",
+    "quả dưa hấu", "quả xoài", "quả dứa", "quả nho", "quả cam",
+    "bánh sinh nhật", "bánh pizza", "mì tôm", "trứng ốp la", "nem rán",
+    "chè đậu xanh", "bánh xèo", "xôi gấc", "gỏi cuốn"
+  ],
+  "dia_danh": [
+    "bãi biển", "ngọn núi", "cầu rồng", "chùa một cột", "vịnh hạ long",
+    "công viên", "thư viện", "trường học", "bệnh viện", "sân bóng",
+    "rạp chiếu phim", "nhà ga", "sân bay", "sa mạc", "khu rừng",
+    "thác nước", "hòn đảo", "ngọn hải đăng", "lâu đài", "chợ nổi",
+    "cầu vàng", "hồ hoàn kiếm", "bảo tàng", "quán cà phê"
+  ],
+  "hoat_dong": [
+    "bơi lội", "đá bóng", "câu cá", "đạp xe", "chạy bộ",
+    "nhảy dây", "nấu ăn", "đọc sách", "nghe nhạc", "chụp ảnh",
+    "leo núi", "cắm trại", "trượt tuyết", "đánh cầu lông", "tưới cây",
+    "vẽ tranh", "hát karaoke", "ngủ gật", "rửa bát", "quét nhà",
+    "lướt sóng", "thả diều", "chơi cờ", "tập yoga"
+  ]
+}

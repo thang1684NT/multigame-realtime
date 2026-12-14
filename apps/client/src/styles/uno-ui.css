@@ -1,0 +1,270 @@
+/* =============================================================
+   MỘT! UI system — one shared skeleton, UNO's own skin.
+   Same mechanism as chess/xiangqi: shared primitives (Button, Select,
+   Modal, chat, cards) are reused as-is; this file only paints them with
+   the --uno-* tokens while inside an UNO shell (.uno-hub-shell /
+   .uno-room-shell), UNO modal content (.uno-system) or an UNO dialog
+   (.uno-modal / any .modal opened under an UNO shell). Semantic token
+   remapping itself lives in theme.tokens.css next to the xiangqi block.
+
+   UNO card language (used by hub panels, room rail, waiting seats,
+   result and colour dialogs alike):
+   - surface: dark glass --uno-surface / --uno-glass-dark over artwork
+   - line: 1px --uno-line-dark, radius: --radius-lg (22px) for panels
+   - shadow: soft ink shadow + inset top highlight
+   - signature: the four-colour strip (red/yellow/green/blue) on feature
+     cards, yellow as the single accent/focus colour.
+   ============================================================= */
+
+/* ---------- Shared buttons & icon buttons in UNO skin ---------- */
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .btn.primary,
+.uno-modal .btn.primary,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .btn.primary {
+  background: linear-gradient(120deg, var(--uno-red), var(--uno-yellow));
+  color: var(--accent-text);
+  border-color: transparent;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--uno-red) 32%, transparent);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .btn.secondary,
+.uno-modal .btn.secondary,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .btn.secondary {
+  background: var(--uno-glass-dark-soft);
+  border-color: var(--uno-line-dark);
+  color: var(--uno-on-dark);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system, .uno-modal) .btn:focus-visible,
+:is(.uno-hub-shell, .uno-room-shell, .uno-system, .uno-modal) .icon-button:focus-visible {
+  outline: 2px solid var(--uno-yellow);
+  outline-offset: 2px;
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .icon-button,
+.uno-modal .icon-button {
+  background: var(--uno-glass-dark-soft);
+  border-color: var(--uno-line-dark);
+  color: var(--uno-on-dark);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .icon-button:hover,
+.uno-modal .icon-button:hover {
+  border-color: color-mix(in srgb, var(--uno-yellow) 55%, transparent);
+  color: var(--uno-yellow);
+}
+
+/* UNO's own buttons (.uno-btn in the room, .mot-cta on the hub) share the
+   same metrics and weight as the shared .btn, in the UNO body font. */
+.uno-room .uno-btn,
+.mot-hub .mot-cta {
+  font-family: var(--font-family-uno-body, var(--font-family-base));
+  font-weight: 800;
+  min-height: 40px;
+}
+.uno-room .uno-btn:focus-visible,
+.mot-hub .mot-cta:focus-visible {
+  outline: 2px solid var(--uno-yellow);
+  outline-offset: 2px;
+}
+
+/* ---------- Dropdowns & inputs (shared Select/Input) ---------- */
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .select-trigger,
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .input,
+.uno-modal .select-trigger,
+.uno-modal .input,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .select-trigger,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .input {
+  min-height: 40px;
+  border-radius: var(--radius);
+  border-color: var(--uno-line-dark);
+  background: var(--uno-glass-dark-soft);
+  color: var(--uno-on-dark);
+  font-family: var(--font-family-uno-body, var(--font-family-base));
+  font-weight: 700;
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .select-trigger:hover,
+.uno-modal .select-trigger:hover {
+  border-color: color-mix(in srgb, var(--uno-yellow) 50%, transparent);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .select-options,
+.uno-modal .select-options,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .select-options {
+  background: var(--uno-surface-raised);
+  border-color: var(--uno-line-dark);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--uno-ink) 60%, transparent);
+  color: var(--uno-on-dark);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .select-option[aria-selected='true'],
+.uno-modal .select-option[aria-selected='true'] {
+  background: color-mix(in srgb, var(--uno-yellow) 18%, transparent);
+  color: var(--uno-yellow);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .select-option[data-active='true'],
+.uno-modal .select-option[data-active='true'] {
+  background: color-mix(in srgb, var(--uno-on-dark) 8%, transparent);
+}
+:is(.uno-hub-shell, .uno-room-shell, .uno-system) .field label,
+.uno-modal .field label {
+  color: var(--uno-on-dark-soft);
+}
+
+/* Hub stake filter: the shared Select sits inside the pill, inline on one
+   row at the same 42px height as the neighbouring CTA buttons. */
+.uno-hub-shell .mot-stake .field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  margin: 0;
+}
+.uno-hub-shell .mot-stake .field label {
+  margin: 0;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  flex: none;
+}
+.uno-hub-shell .mot-stake .select-control { width: auto; flex: none; }
+.uno-hub-shell .mot-stake .select-trigger {
+  width: auto;
+  min-height: 34px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--uno-surface-raised);
+  font-size: 0.72rem;
+}
+
+/* ---------- Popups (shared Modal / DialogProvider) ---------- */
+.uno-modal,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal {
+  background: var(--uno-surface);
+  border: 1px solid var(--uno-line-dark);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 30px 80px color-mix(in srgb, var(--uno-ink) 70%, transparent);
+  color: var(--uno-on-dark);
+  padding: var(--space-6);
+}
+.uno-modal::before,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: linear-gradient(90deg, var(--uno-red) 0 25%, var(--uno-yellow) 25% 50%, var(--uno-green) 50% 75%, var(--uno-blue) 75% 100%);
+  pointer-events: none;
+}
+.uno-modal .modal-heading h2,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .modal-heading h2 {
+  font-family: var(--font-family-uno, var(--font-family-base));
+}
+.uno-modal .modal-heading p,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .modal-heading p {
+  color: var(--uno-on-dark-muted);
+}
+/* Close (X) button: a true 40px circle that never stretches in the heading
+   row, with theme-adaptive surface/line so it stays visible on light panels. */
+.uno-modal .modal-heading .icon-button,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .modal-heading .icon-button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex: none;
+  align-self: flex-start;
+  aspect-ratio: 1;
+  /* No visible ring at rest — the circle only appears on hover/focus. */
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.uno-modal .modal-heading .icon-button:hover,
+:is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .modal-heading .icon-button:hover {
+  background: var(--panel-raised);
+  border-color: var(--uno-yellow);
+  color: var(--uno-yellow);
+}
+
+/* ---------- UNO card language ---------- */
+/* Feature + panel cards across hub and room rail share one surface recipe. */
+.uno-hub-shell .mot-panel,
+.uno-hub-shell .mot-stat-strip > div,
+.uno-room-shell .uno-side-summary,
+.uno-room-shell .uno-side-panel,
+.uno-room-shell .uno-room-head {
+  border: 1px solid var(--uno-line-dark);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--uno-ink) 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--uno-on-dark) 8%, transparent);
+}
+.uno-hub-shell .mot-panel { border-radius: var(--radius-lg); }
+.uno-room-shell .uno-side-summary,
+.uno-room-shell .uno-side-panel { border-radius: var(--radius-lg); }
+.uno-room-shell .uno-room-head { border-radius: var(--radius-lg); }
+.uno-hub-shell .mot-hero { border-radius: calc(var(--radius-lg) + var(--space-2)); }
+.uno-room-shell .uno-wait-seats li { border-radius: 16px; }
+
+/* Lobby entry card (home + hubs): UNO skin on the shared .game-card. */
+.game-card.uno {
+  font-family: var(--font-family-uno-body, var(--font-family-base));
+  border: 1px solid var(--uno-line-dark);
+  border-radius: var(--radius-lg);
+  background: var(--uno-surface);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--uno-ink) 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--uno-on-dark) 8%, transparent);
+}
+.game-card.uno:hover {
+  border-color: color-mix(in srgb, var(--uno-yellow) 55%, transparent);
+}
+.game-card.uno h2 { font-family: var(--font-family-uno, var(--font-family-base)); }
+.game-card.uno .play-button {
+  background: linear-gradient(120deg, var(--uno-red), var(--uno-yellow));
+  color: var(--uno-on-dark);
+}
+
+/* Shared seat stack for multiplayer card games. */
+.room-preview .room-player-stack { display: inline-flex; align-items: center; }
+.room-preview .room-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  overflow: hidden;
+}
+.room-preview .room-slot + .room-slot { margin-left: -7px; }
+.room-preview .room-slot.is-empty { border-style: dashed; background: transparent; opacity: 0.75; }
+.room-preview .room-slot.is-host { border-color: var(--accent); z-index: 1; }
+.room-preview-uno .room-slot.is-host { border-color: var(--uno-yellow); box-shadow: 0 0 0 1px var(--uno-yellow); z-index: 1; }
+.room-preview .room-slot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+/* ---------- Display type: Baloo 2 for UNO headings ---------- */
+.uno-hub-shell .mot-wordmark,
+.uno-hub-shell .mot-panel h2,
+.uno-hub-shell .mot-ranked-elo strong,
+.uno-hub-shell .mot-stat-strip dd {
+  font-family: var(--font-family-uno, var(--font-family-base));
+}
+
+/* ---------- Fullscreen floating chat in UNO skin ---------- */
+.uno-room-shell .fullscreen-chat-panel {
+  background: var(--uno-surface);
+  border-color: var(--uno-line-dark);
+  border-radius: var(--radius-lg);
+  color: var(--uno-on-dark);
+}
+.uno-room-shell .fullscreen-chat-toggle {
+  background: var(--uno-glass-dark);
+  border-color: var(--uno-line-dark);
+  color: var(--uno-on-dark);
+}
+.uno-room-shell .fullscreen-chat-toggle:hover {
+  border-color: color-mix(in srgb, var(--uno-yellow) 55%, transparent);
+  color: var(--uno-yellow);
+}
+.uno-room-shell .fullscreen-chat-preview {
+  background: var(--uno-surface-raised);
+  border-color: var(--uno-line-dark);
+  color: var(--uno-on-dark);
+}

@@ -1,0 +1,972 @@
+.game-shell {
+  --room-board-size: min(calc(100vw - 380px), calc(100dvh - 240px));
+}
+.game-shell .main-header {
+  min-height: 58px;
+  height: 58px;
+  padding: 7px 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.game-shell .brand {
+  font-size: 1.1rem;
+}
+.game-shell .brand svg {
+  width: 30px;
+  height: 26px;
+}
+.game-shell .main-nav {
+  padding: 2px;
+}
+.game-shell .main-nav a {
+  padding: 7px 17px;
+  font-size: 0.73rem;
+}
+.game-shell .header-tools {
+  gap: 12px;
+}
+.game-shell .header-tools .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.72rem;
+}
+.game-shell .theme-switch {
+  min-height: 28px;
+}
+.game-shell .theme-switch svg {
+  width: 14px;
+  height: 14px;
+  padding: 3px 5px;
+}
+.game-shell .site-footer {
+  display: none;
+}
+.game-shell .main-content {
+  padding: 0 20px 12px;
+}
+.game-shell .room-header {
+  margin: 0;
+  padding: 9px 0;
+  min-height: 58px;
+  gap: 12px;
+}
+.game-shell .room-title {
+  gap: 8px;
+}
+.game-shell .room-title > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.game-shell .room-title .eyebrow {
+  font-size: 0.61rem;
+}
+.game-shell .room-title h1 {
+  font-size: 1rem;
+  margin: 0;
+  max-width: 35vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-shell .room-header-tools {
+  gap: 6px;
+}
+.game-shell .room-header-tools .icon-button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+.game-shell .room-code-chip {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+}
+.game-shell .room-workspace {
+  grid-template-columns: minmax(0, 1fr) 278px;
+  gap: 14px;
+  height: calc(100dvh - 128px);
+  min-height: 420px;
+  align-items: stretch;
+}
+.game-shell .room-stage {
+  position: relative;
+  min-height: 0;
+}
+.game-shell .game-screen {
+  height: 100%;
+}
+.game-shell .game-screen > .panel {
+  height: 100%;
+  padding: 14px 18px;
+  border-radius: 18px;
+  overflow: auto;
+  position: relative;
+}
+.game-shell .game-screen .caro-section,
+.game-shell .game-screen .chess-section {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 9px;
+  overflow: visible;
+}
+.game-shell .game-screen .caro-header {
+  width: 100%;
+  align-items: center;
+  margin: 0;
+  min-height: 28px;
+}
+.game-shell .game-screen .caro-header h2,
+.game-shell .game-screen .chess-section > h2 {
+  font-size: 0.85rem;
+  margin: 0;
+}
+.game-shell .game-screen .caro-players {
+  display: none;
+}
+.game-shell .game-screen .caro-status-group {
+  gap: 4px;
+}
+.game-shell .game-screen .status-pill {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--panel-raised);
+  color: var(--text);
+}
+.game-shell .game-screen .status-pill.online {
+  color: var(--focus);
+}
+.game-shell .game-screen .chess-section > h2 {
+  align-self: flex-start;
+  position: absolute;
+  top: 18px;
+  left: 18px;
+}
+.game-shell .game-screen .chess-section > p[role='status'] {
+  min-height: 28px;
+  font-size: 0.76rem;
+  margin: 0;
+  align-self: flex-end;
+}
+.game-shell .game-screen .caro-board-scroll {
+  padding: 0;
+  width: 100%;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: visible;
+}
+.game-shell .game-screen .caro-grid {
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  grid-template-rows: repeat(15, minmax(0, 1fr));
+  width: var(--room-board-size);
+  max-width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  gap: 1px;
+  border: 1px solid var(--board-line);
+  background: var(--board-line);
+  padding: 1px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.game-shell .game-screen .caro-cell {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  aspect-ratio: 1;
+  background: var(--board-cell);
+  font-size: clamp(12px, 1.4vw, 24px);
+  color: var(--text);
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.game-shell .game-screen .caro-cell.mark-x {
+  color: var(--accent);
+}
+.game-shell .game-screen .caro-cell.mark-o {
+  color: var(--focus);
+}
+.game-shell .game-screen .caro-cell.last-cell {
+  background: var(--panel-raised);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.game-shell .game-screen .caro-cell.win-cell {
+  background: var(--accent-soft);
+  animation: winning-cell 1.3s ease-in-out infinite;
+}
+.game-shell .game-screen .caro-cell:not(:disabled):hover {
+  background: var(--accent-soft);
+}
+.game-shell .game-screen .editor-actions {
+  justify-content: center;
+  margin: 0;
+  gap: 8px;
+  order: 3;
+}
+.game-shell .game-screen .editor-actions button {
+  min-height: 30px;
+  padding: 6px 11px;
+  font-size: 0.68rem;
+}
+.game-shell .game-screen .board-history {
+  position: absolute;
+  bottom: 17px;
+  left: 18px;
+  z-index: 3;
+  max-width: calc(100% - 36px);
+}
+.game-shell .game-screen .board-history > summary {
+  font-size: 0.65rem;
+}
+.game-shell .game-screen .board-history[open] {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  max-height: 65vh;
+  overflow: auto;
+  width: 270px;
+}
+.game-shell .game-screen .board-history .move-history {
+  margin-top: 8px;
+}
+.game-shell .game-screen .board-history label {
+  font-size: 0.7rem;
+  margin-top: 12px;
+}
+.game-shell .game-screen .chess-grid {
+  width: var(--room-board-size);
+  aspect-ratio: 1;
+  max-width: 100%;
+  min-height: 0;
+  margin: auto;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  border: 2px solid var(--board-line);
+  flex-shrink: 1;
+}
+.game-shell .game-screen .chess-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  font-size: clamp(23px, 4.4vh, 54px);
+}
+.game-shell .game-screen .chess-cell:disabled {
+  opacity: 1;
+}
+.game-shell .game-screen .chess-cell.white-piece > span {
+  color: var(--piece-white);
+  text-shadow:
+    1px 1px 1px var(--piece-dark),
+    -1px -1px 1px var(--piece-dark);
+}
+.game-shell .game-screen .chess-cell.black-piece > span {
+  color: var(--piece-dark);
+  text-shadow: 0 1px 1px var(--piece-white);
+}
+.game-shell .game-screen .chess-cell small {
+  font-size: 0.55rem;
+  opacity: 0.65;
+  color: var(--piece-dark);
+}
+.game-shell .game-screen .selected-square {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.game-shell .room-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.game-shell .room-members {
+  flex-shrink: 0;
+  padding: 12px;
+  border-radius: 16px;
+}
+.game-shell .room-members .section-heading {
+  margin-bottom: 8px;
+}
+.game-shell .room-members .section-heading h2 {
+  font-size: 0.8rem;
+}
+.game-shell .room-member-list {
+  display: grid;
+  gap: 8px;
+}
+.game-shell .room-member-list .player-tile {
+  display: block;
+  position: relative;
+  padding: 9px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  background: var(--panel-soft);
+  overflow: visible;
+  min-width: 0;
+}
+.game-shell .player-identity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.game-shell .player-identity .person-name {
+  flex: 1;
+  min-width: 0;
+}
+.game-shell .player-identity strong {
+  font-size: 0.73rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-shell .player-identity small {
+  font-size: 0.61rem;
+}
+.game-shell .player-tile.has-turn {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 20px var(--accent-soft);
+}
+.game-shell .player-tile.is-ready .avatar {
+  box-shadow: 0 0 0 3px var(--success-soft);
+  animation: ready-pulse 0.45s ease-out;
+}
+.game-shell .player-clock-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+  margin-top: 9px;
+}
+.game-shell .player-total-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.game-shell .player-total-time svg {
+  color: var(--muted);
+}
+.game-shell .player-turn-time {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--focus);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+.game-shell .player-turn-time.urgent {
+  color: var(--danger);
+  animation: timer-alert 0.75s ease-in-out infinite;
+}
+.game-shell .turn-progress {
+  height: 3px;
+  background: var(--line-soft);
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.game-shell .turn-progress i {
+  height: 100%;
+  display: block;
+  background: var(--focus);
+  transition: width 0.2s linear;
+}
+.game-shell .player-ready-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.62rem;
+}
+.game-shell .ready-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success);
+}
+.game-shell .ready-waiting-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--warning);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.game-shell .ready-small {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.62rem;
+  font-weight: 650;
+}
+.game-shell .player-ready-row .text-link {
+  font-size: 0.62rem;
+}
+.game-shell .room-sidebar .desktop-chat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-radius: 16px;
+}
+.game-shell .desktop-chat .chat-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.game-shell .chat-panel .list-heading {
+  padding: 12px;
+}
+.game-shell .chat-panel .list-heading h2 {
+  font-size: 0.76rem;
+}
+.game-shell .chat-panel .chat-log {
+  flex: 1;
+  height: auto;
+  min-height: 60px;
+  max-height: none;
+  overflow: auto;
+  padding: 8px 12px;
+}
+.game-shell .chat-panel .chat-form {
+  padding: 10px;
+}
+.game-shell .chat-panel > .secondary {
+  margin: 0 12px 4px;
+  font-size: 0.6rem;
+  min-height: 25px;
+}
+.game-shell .chat-panel .chat-item {
+  margin-bottom: 12px;
+}
+.game-shell .chat-panel .chat-reactions {
+  display: none;
+}
+.game-shell .chat-item:hover .chat-reactions,
+.game-shell .chat-item:focus-within .chat-reactions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.game-shell .chat-bubble {
+  font-size: 0.72rem;
+}
+.game-shell .waiting-stage {
+  min-height: 100%;
+  height: 100%;
+}
+.game-shell .waiting-content {
+  min-height: 100%;
+  padding: 28px;
+}
+.game-shell .waiting-content h2 {
+  font-size: clamp(2rem, 5vh, 4rem);
+}
+.match-result {
+  position: absolute;
+  z-index: 8;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  border-radius: 22px;
+  padding: 24px;
+  text-align: center;
+  overflow: hidden;
+}
+.match-result.expanded {
+  width: min(450px, calc(100% - 28px));
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  animation: result-enter 0.4s ease-out;
+}
+.match-result.won {
+  border-color: var(--warning);
+  box-shadow:
+    0 0 70px var(--accent-soft),
+    var(--shadow);
+}
+.match-result.lost {
+  border-color: var(--focus);
+}
+.match-result .result-medal {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  margin: 0 auto 14px;
+  background: var(--accent-soft);
+  color: var(--warning);
+  animation: medal-enter 0.65s cubic-bezier(0.2, 1.4, 0.5, 1);
+}
+.match-result.lost .result-medal {
+  color: var(--focus);
+  background: var(--panel-raised);
+}
+.match-result .result-copy {
+  position: relative;
+}
+.match-result .result-copy h2 {
+  font-size: 1.8rem;
+  margin: 8px 0 10px;
+}
+.match-result .result-copy p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+.match-result .result-close {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+}
+.match-result .rematch-readiness {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.rematch-readiness > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 5px 9px;
+}
+.rematch-readiness > span.ready {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+/* Casual end-of-match readiness: both players, big bright state word. */
+.rematch-readiness-prominent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.rematch-readiness-prominent .rematch-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  text-align: left;
+}
+.rematch-readiness-prominent .rematch-player.ready {
+  border-style: solid;
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 16%, var(--panel));
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 35%, transparent);
+}
+.rematch-readiness-prominent .rematch-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+  background: var(--panel);
+}
+.rematch-readiness-prominent .rematch-player.ready .rematch-dot {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+.rematch-readiness-prominent .rematch-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.rematch-readiness-prominent .rematch-state {
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--warning);
+}
+.rematch-readiness-prominent .rematch-player.ready .rematch-state {
+  color: var(--success);
+  font-size: 0.95rem;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--success) 55%, transparent);
+}
+.match-result .result-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  position: relative;
+}
+.match-result .result-actions .btn {
+  font-size: 0.72rem;
+  padding-inline: 13px;
+  min-height: 38px;
+}
+.match-result > small {
+  font-size: 0.63rem;
+}
+.match-result.collapsed {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 12px;
+}
+.match-result.collapsed .eyebrow,
+.match-result.collapsed .rematch-readiness,
+.match-result.collapsed > small {
+  display: none;
+}
+.match-result.collapsed .result-copy h2 {
+  font-size: 0.9rem;
+  margin: 0 0 10px;
+}
+.result-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.result-confetti i {
+  position: absolute;
+  left: calc(var(--particle) * 7%);
+  top: -10px;
+  width: 5px;
+  height: 9px;
+  background: var(--accent);
+  animation: confetti-fall 2.8s calc(var(--particle) * -0.16s) ease-in infinite;
+}
+.result-confetti i:nth-child(2n) {
+  background: var(--focus);
+  border-radius: 50%;
+}
+.result-confetti i:nth-child(3n) {
+  background: var(--warning);
+}
+.match-result.lost .result-confetti,
+.match-result.draw .result-confetti,
+.match-result.spectator .result-confetti {
+  display: none;
+}
+@keyframes winning-cell {
+  50% {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+@keyframes ready-pulse {
+  0% {
+    transform: scale(0.8);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes timer-alert {
+  50% {
+    opacity: 0.6;
+  }
+}
+@keyframes result-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -45%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes medal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes confetti-fall {
+  to {
+    transform: translateY(450px) rotate(340deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 1100px) and (min-width: 801px) {
+  .game-shell .room-workspace {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+  .game-shell .game-screen .board-history {
+    position: static;
+    order: 4;
+  }
+}
+@media (max-width: 800px) {
+  .game-shell {
+    --room-board-size: min(calc(100vw - 44px), calc(100dvh - 340px));
+  }
+  .game-shell .main-header {
+    grid-template-columns: 1fr auto;
+    height: 48px;
+    min-height: 48px;
+    gap: 8px;
+    padding: 6px 14px;
+  }
+  .game-shell .main-nav {
+    display: none;
+  }
+  .game-shell .header-tools {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .game-shell .brand {
+    font-size: 0.95rem;
+  }
+  .game-shell .brand svg {
+    width: 25px;
+  }
+  .game-shell .main-content {
+    padding: 0 10px 10px;
+  }
+  .game-shell .room-header {
+    min-height: 50px;
+    flex-wrap: nowrap;
+    padding: 6px 0;
+    gap: 4px;
+  }
+  .game-shell .room-title > div {
+    display: block;
+  }
+  .game-shell .room-title .eyebrow {
+    font-size: 0.49rem;
+  }
+  .game-shell .room-title h1 {
+    font-size: 0.78rem;
+    max-width: 30vw;
+  }
+  .game-shell .room-title > .icon-button {
+    width: 26px;
+  }
+  .game-shell .room-header-tools {
+    width: auto;
+    margin: 0;
+    gap: 2px;
+  }
+  .game-shell .room-header-tools .icon-button {
+    width: 27px;
+    height: 27px;
+    min-height: 27px;
+  }
+  .game-shell .room-code-chip {
+    padding: 5px 6px;
+    font-size: 0.6rem;
+    gap: 5px;
+  }
+  .game-shell .room-workspace {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .game-shell .room-sidebar {
+    order: -1;
+    display: block;
+  }
+  .game-shell .room-sidebar .desktop-chat {
+    display: none;
+  }
+  .game-shell .room-members {
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .game-shell .room-members > .section-heading {
+    display: none;
+  }
+  .game-shell .room-member-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .game-shell .room-member-list .player-tile {
+    padding: 7px;
+  }
+  .game-shell .player-identity {
+    gap: 6px;
+  }
+  .game-shell .player-identity .avatar {
+    width: 25px;
+    height: 25px;
+    font-size: 0.6rem;
+  }
+  .game-shell .room-member-list .person-name strong {
+    font-size: 0.64rem;
+  }
+  .game-shell .room-member-list .person-name small {
+    font-size: 0.53rem;
+  }
+  .game-shell .player-total-time {
+    font-size: 0.95rem;
+    gap: 4px;
+  }
+  .game-shell .player-turn-time {
+    font-size: 0.53rem;
+    gap: 2px;
+  }
+  .game-shell .player-clock-row {
+    margin-top: 5px;
+  }
+  .game-shell .player-ready-row {
+    flex-wrap: wrap;
+    font-size: 0.52rem;
+    gap: 3px;
+  }
+  .game-shell .player-ready-row .ready-small {
+    font-size: 0.53rem;
+    padding: 5px;
+  }
+  .game-shell .room-stage {
+    min-height: 0;
+  }
+  .game-shell .game-screen > .panel {
+    min-height: 0;
+    height: auto;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .game-shell .game-screen .caro-header {
+    flex-direction: row;
+    gap: 4px;
+    align-items: center;
+  }
+  .game-shell .game-screen .caro-header h2 {
+    font-size: 0.66rem;
+  }
+  .game-shell .game-screen .status-pill {
+    font-size: 0.55rem;
+    padding: 4px 6px;
+  }
+  .game-shell .game-screen .caro-board-scroll {
+    flex: none;
+  }
+  .game-shell .game-screen .caro-cell {
+    font-size: 13px;
+  }
+  .game-shell .game-screen .editor-actions {
+    width: 100%;
+    gap: 5px;
+  }
+  .game-shell .game-screen .editor-actions button {
+    font-size: 0.6rem;
+    min-height: 30px;
+    padding: 6px 8px;
+  }
+  .game-shell .game-screen .board-history {
+    position: static;
+    align-self: start;
+    order: 4;
+    max-width: 100%;
+  }
+  .game-shell .game-screen .board-history summary {
+    font-size: 0.58rem;
+  }
+  .game-shell .game-screen .chess-section > h2 {
+    top: 14px;
+    left: 10px;
+    font-size: 0.72rem;
+  }
+  .game-shell .game-screen .chess-grid {
+    margin: 0;
+    flex: none;
+  }
+  .game-shell .game-screen .chess-cell {
+    font-size: clamp(22px, 7vw, 36px);
+  }
+  .game-shell .game-screen .chess-section > p[role='status'] {
+    font-size: 0.65rem;
+  }
+  .game-shell .waiting-stage {
+    min-height: min(520px, calc(100dvh - 230px));
+  }
+  .game-shell .waiting-content {
+    padding: 20px;
+  }
+  .match-result.expanded {
+    padding: 22px 14px;
+  }
+  .match-result .result-copy h2 {
+    font-size: 1.5rem;
+  }
+  .game-shell .mobile-chat-button {
+    bottom: 14px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Xu stake panel (casual CARO/CHESS/XIANGQI pre-match escrow) */
+.xu-stake-panel { display: grid; gap: 10px; width: min(100%, 520px); margin: 14px auto 0; padding: 14px 16px; text-align: left; }
+.xu-stake-panel > header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; }
+.xu-stake-panel > header h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 0.98rem; }
+.xu-stake-panel > header span { color: var(--muted, inherit); font-size: 0.85rem; }
+.xu-stake-panel p { margin: 0; font-size: 0.88rem; }
+.xu-stake-players { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.xu-stake-players li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.88rem; }
+.xu-stake-players em { font-style: normal; opacity: 0.75; }
+.xu-stake-players em.accepted { color: var(--success, inherit); font-weight: 700; opacity: 1; }
+.xu-stake-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.xu-stake-presets button { min-width: 64px; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 0.85rem; }
+.xu-stake-presets button.active { border-color: currentColor; font-weight: 700; }
+.xu-stake-presets button:disabled { opacity: 0.5; cursor: wait; }
+.xu-stake-custom { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.xu-stake-custom input { width: 150px; }
+.xu-stake-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.88rem; }
+.link-button { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-decoration: underline; }
+
+/* Per-player Xu stake badge on the table (replaces Elo display) */
+.xu-bet-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 3px 9px; border: 1px solid var(--line-soft); border-radius: 999px; color: var(--muted); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.xu-bet-badge.accepted { color: var(--success); border-color: var(--success); }
+.xu-bet-badge.ranked { color: var(--accent); }
+
+/* Net Xu movement on the result screen */
+.result-xu-delta { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-soft); font-weight: 700; font-size: 0.9rem; }

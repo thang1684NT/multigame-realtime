@@ -4,7 +4,7 @@
 
 | Họ tên | MSSV | Vai trò ban đầu |
 |---|---|---|
-|  |  | Product/Spec owner |
+| Dương Khánh Hòa | DE180869 | Tech lead |
 |  |  | Tech lead |
 |  |  | QA/Test lead |
 |  |  | Security & DevOps lead |

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cờ Tướng – nâng cấp trận đấu</title>
+  <link rel="stylesheet" href="../../apps/client/src/styles/theme.tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page-bg); color: var(--text); font-family: var(--font-family-base); line-height: 1.6; padding: var(--space-6); }
+    main { max-width: 1440px; margin: auto; }
+    h1 { font-size: var(--font-size-h1); margin: 0 0 var(--space-3); }
+    p { color: var(--muted); }
+    a { color: var(--focus); }
+    nav { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-6); }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-5); }
+    figure { margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    img { display: block; width: 100%; height: 330px; object-fit: contain; object-position: top; background: var(--panel-soft); }
+    figcaption { padding-top: var(--space-3); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Cờ Tướng · nâng cấp trận đấu</h1>
+  <p>40/40 tổ hợp bố cục, 4/4 E2E Xiangqi, popup/chơi lại, Hoàng Mộc, font local, chia màu và hiệu ứng. Bấm ảnh để xem bản đầy đủ.</p>
+  <nav aria-label="Bằng chứng kiểm chứng"><a href="README.md">Báo cáo</a><a href="results.json">Bố cục và PvP</a><a href="finish-results.json">Chiếu hết</a><a href="reconnect-results.json">Reconnect và bàn phím</a></nav>
+  <div class="gallery">
+    <figure><a href="open-dark-1366x768.png"><img src="open-dark-1366x768.png" alt="Bàn Hoàng Mộc tối, thẻ người chơi rộng và sát bàn ở 1366×768"></a><figcaption>Desktop tối · thẻ 176px · cách bàn 8px</figcaption></figure>
+    <figure><a href="open-dark-1366x768-expanded.png"><img src="open-dark-1366x768-expanded.png" alt="Bàn mở rộng toàn cửa sổ và sidebar ở 1366×768"></a><figcaption>Mở rộng bàn · giữ sidebar</figcaption></figure>
+    <figure><a href="hidden-light-1366x900.png"><img loading="lazy" src="hidden-light-1366x900.png" alt="Cờ úp theme sáng, mặt úp trống và viền hai màu"></a><figcaption>Cờ úp · theme sáng</figcaption></figure>
+    <figure><a href="hidden-light-375x812-expanded.png"><img loading="lazy" src="hidden-light-375x812-expanded.png" alt="Bàn cờ úp mở rộng ở 375px, không tràn ngang"></a><figcaption>Mobile 375px · mở rộng</figcaption></figure>
+    <figure><a href="open-capture.png"><img loading="lazy" src="open-capture.png" alt="Quân ngửa bị chém tách đôi với đường kiếm và tia lửa"></a><figcaption>Ăn quân ngửa · dừng ảnh ở 220ms</figcaption></figure>
+    <figure><a href="hidden-capture.png"><img loading="lazy" src="hidden-capture.png" alt="Hiệu ứng chém quân úp với hai nửa mặt trống, giữ privacy"></a><figcaption>Ăn quân úp · hai nửa vẫn trống</figcaption></figure>
+    <figure><a href="checkmate-red-host.png"><img loading="lazy" src="checkmate-red-host.png" alt="Hiệu ứng chém tướng và banner Chiếu hết"></a><figcaption>Chiếu hết · dừng ảnh ở 500ms</figcaption></figure>
+    <figure><a href="checkmate-win-popup-black-host.png"><img loading="lazy" src="checkmate-win-popup-black-host.png" alt="Popup chiến thắng có lý do chiếu hết và nút sẵn sàng chơi lại"></a><figcaption>Popup thắng · lý do · chơi lại</figcaption></figure>
+    <figure><a href="open-loss-popup-375.png"><img loading="lazy" src="open-loss-popup-375.png" alt="Popup thua do đầu hàng ở 375px có nút chơi lại và xem bàn"></a><figcaption>Popup thua · mobile 375px</figcaption></figure>
+  </div>
+  <p>Thế chiếu hết dựng để QA bằng engine/socket thật trên máy chủ SQLite riêng. Các giới hạn PostgreSQL/bot calibration/full E2E mọi game ghi trong báo cáo. Chưa deploy.</p>
+</main>
+</body>
+</html>

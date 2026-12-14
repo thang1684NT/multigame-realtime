@@ -1,0 +1,1991 @@
+{
+  "result": "PASS",
+  "combinations": 32,
+  "results": [
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 305.59375,
+          "y": 166.078125,
+          "width": 450.796875,
+          "height": 500.875
+        },
+        "frame": {
+          "x": 291.59375,
+          "y": 152.078125,
+          "width": 478.796875,
+          "height": 537.875
+        },
+        "footer": {
+          "x": 291.59375,
+          "y": 697.953125,
+          "width": 478.796875,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 1075,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 436.53125,
+          "width": 288,
+          "height": 261.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 305.59375,
+          "y": 166.078125,
+          "width": 450.796875,
+          "height": 500.875
+        },
+        "frame": {
+          "x": 291.59375,
+          "y": 152.078125,
+          "width": 478.796875,
+          "height": 537.875
+        },
+        "footer": {
+          "x": 291.59375,
+          "y": 697.953125,
+          "width": 478.796875,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 1075,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 436.53125,
+          "width": 288,
+          "height": 261.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 246.203125,
+          "y": 166.078125,
+          "width": 569.59375,
+          "height": 632.875
+        },
+        "frame": {
+          "x": 232.203125,
+          "y": 152.078125,
+          "width": 597.59375,
+          "height": 669.875
+        },
+        "footer": {
+          "x": 232.203125,
+          "y": 829.953125,
+          "width": 597.59375,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 788
+        },
+        "draw": {
+          "x": 1075,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 436.53125,
+          "width": 288,
+          "height": 393.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 246.203125,
+          "y": 166.078125,
+          "width": 569.59375,
+          "height": 632.875
+        },
+        "frame": {
+          "x": 232.203125,
+          "y": 152.078125,
+          "width": 597.59375,
+          "height": 669.875
+        },
+        "footer": {
+          "x": 232.203125,
+          "y": 829.953125,
+          "width": 597.59375,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 788
+        },
+        "draw": {
+          "x": 1075,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 436.53125,
+          "width": 288,
+          "height": 393.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 486,
+          "y": 214.75,
+          "width": 644,
+          "height": 715.546875
+        },
+        "frame": {
+          "x": 472,
+          "y": 200.75,
+          "width": 672,
+          "height": 752.546875
+        },
+        "footer": {
+          "x": 472,
+          "y": 961.296875,
+          "width": 672,
+          "height": 40
+        },
+        "self": {
+          "x": 257,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 1199,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1392,
+          "y": 100,
+          "width": 288,
+          "height": 968
+        },
+        "draw": {
+          "x": 1409,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1392,
+          "y": 436.53125,
+          "width": 288,
+          "height": 573.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 486,
+          "y": 214.75,
+          "width": 644,
+          "height": 715.546875
+        },
+        "frame": {
+          "x": 472,
+          "y": 200.75,
+          "width": 672,
+          "height": 752.546875
+        },
+        "footer": {
+          "x": 472,
+          "y": 961.296875,
+          "width": 672,
+          "height": 40
+        },
+        "self": {
+          "x": 257,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 1199,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1392,
+          "y": 100,
+          "width": 288,
+          "height": 968
+        },
+        "draw": {
+          "x": 1409,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1392,
+          "y": 436.53125,
+          "width": 288,
+          "height": 573.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 195,
+          "y": 190.96875,
+          "width": 406,
+          "height": 451.109375
+        },
+        "frame": {
+          "x": 181,
+          "y": 176.96875,
+          "width": 434,
+          "height": 488.109375
+        },
+        "footer": {
+          "x": 181,
+          "y": 673.078125,
+          "width": 434,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 222.953125,
+          "width": 128,
+          "height": 312.28125
+        },
+        "opponent": {
+          "x": 631,
+          "y": 240,
+          "width": 128,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 792,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 809,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 792,
+          "y": 436.53125,
+          "width": 288,
+          "height": 261.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 195,
+          "y": 190.96875,
+          "width": 406,
+          "height": 451.109375
+        },
+        "frame": {
+          "x": 181,
+          "y": 176.96875,
+          "width": 434,
+          "height": 488.109375
+        },
+        "footer": {
+          "x": 181,
+          "y": 673.078125,
+          "width": 434,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 222.953125,
+          "width": 128,
+          "height": 312.28125
+        },
+        "opponent": {
+          "x": 631,
+          "y": 240,
+          "width": 128,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 792,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 809,
+          "y": 338.140625,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 792,
+          "y": 436.53125,
+          "width": 288,
+          "height": 261.46875
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 266,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 252,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 252,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 252,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 252,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 1040,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1437.1875,
+          "width": 236,
+          "height": 40
+        },
+        "conversation": {
+          "x": 546,
+          "y": 1182.890625,
+          "width": 514,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 266,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 252,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 252,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 252,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 252,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 1040,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1437.1875,
+          "width": 236,
+          "height": 40
+        },
+        "conversation": {
+          "x": 546,
+          "y": 1182.890625,
+          "width": 514,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1024,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 238,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 224,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 224,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 224,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 224,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 984,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1437.1875,
+          "width": 222,
+          "height": 40
+        },
+        "conversation": {
+          "x": 518,
+          "y": 1182.890625,
+          "width": 486,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 1024,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 238,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 224,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 224,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 224,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 224,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 984,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1437.1875,
+          "width": 222,
+          "height": 40
+        },
+        "conversation": {
+          "x": 518,
+          "y": 1182.890625,
+          "width": 486,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 110,
+          "y": 317.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 96,
+          "y": 303.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 96,
+          "y": 1111.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 96,
+          "y": 957.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 96,
+          "y": 149.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 1180.890625,
+          "width": 748,
+          "height": 431
+        },
+        "draw": {
+          "x": 27,
+          "y": 1435.1875,
+          "width": 163,
+          "height": 40
+        },
+        "conversation": {
+          "x": 390,
+          "y": 1180.890625,
+          "width": 368,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 598
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 110,
+          "y": 317.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 96,
+          "y": 303.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 96,
+          "y": 1111.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 96,
+          "y": 957.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 96,
+          "y": 149.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 1180.890625,
+          "width": 748,
+          "height": 431
+        },
+        "draw": {
+          "x": 27,
+          "y": 1435.1875,
+          "width": 163,
+          "height": 40
+        },
+        "conversation": {
+          "x": 390,
+          "y": 1180.890625,
+          "width": 368,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 598
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 29,
+          "y": 289.859375,
+          "width": 317,
+          "height": 352.21875
+        },
+        "frame": {
+          "x": 19,
+          "y": 279.859375,
+          "width": 337,
+          "height": 384.21875
+        },
+        "footer": {
+          "x": 19,
+          "y": 803.953125,
+          "width": 337,
+          "height": 40
+        },
+        "self": {
+          "x": 19,
+          "y": 672.078125,
+          "width": 337,
+          "height": 73.875
+        },
+        "opponent": {
+          "x": 19,
+          "y": 147.984375,
+          "width": 337,
+          "height": 73.875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 864.953125,
+          "width": 355,
+          "height": 727.453125
+        },
+        "draw": {
+          "x": 27,
+          "y": 1097.96875,
+          "width": 156.5,
+          "height": 40
+        },
+        "conversation": {
+          "x": 10,
+          "y": 1195.40625,
+          "width": 355,
+          "height": 339
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 790
+      }
+    },
+    {
+      "variant": "Cờ ngửa",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 29,
+          "y": 289.859375,
+          "width": 317,
+          "height": 352.21875
+        },
+        "frame": {
+          "x": 19,
+          "y": 279.859375,
+          "width": 337,
+          "height": 384.21875
+        },
+        "footer": {
+          "x": 19,
+          "y": 803.953125,
+          "width": 337,
+          "height": 40
+        },
+        "self": {
+          "x": 19,
+          "y": 672.078125,
+          "width": 337,
+          "height": 73.875
+        },
+        "opponent": {
+          "x": 19,
+          "y": 147.984375,
+          "width": 337,
+          "height": 73.875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 864.953125,
+          "width": 355,
+          "height": 727.453125
+        },
+        "draw": {
+          "x": 27,
+          "y": 1097.96875,
+          "width": 156.5,
+          "height": 40
+        },
+        "conversation": {
+          "x": 10,
+          "y": 1195.40625,
+          "width": 355,
+          "height": 339
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 790
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 305.59375,
+          "y": 166.078125,
+          "width": 450.796875,
+          "height": 500.875
+        },
+        "frame": {
+          "x": 291.59375,
+          "y": 152.078125,
+          "width": 478.796875,
+          "height": 537.875
+        },
+        "footer": {
+          "x": 291.59375,
+          "y": 697.953125,
+          "width": 478.796875,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 1075,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 480.875,
+          "width": 288,
+          "height": 217.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1366,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 305.59375,
+          "y": 166.078125,
+          "width": 450.796875,
+          "height": 500.875
+        },
+        "frame": {
+          "x": 291.59375,
+          "y": 152.078125,
+          "width": 478.796875,
+          "height": 537.875
+        },
+        "footer": {
+          "x": 291.59375,
+          "y": 697.953125,
+          "width": 478.796875,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 231.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 1075,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 480.875,
+          "width": 288,
+          "height": 217.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 246.203125,
+          "y": 166.078125,
+          "width": 569.59375,
+          "height": 632.875
+        },
+        "frame": {
+          "x": 232.203125,
+          "y": 152.078125,
+          "width": 597.59375,
+          "height": 669.875
+        },
+        "footer": {
+          "x": 232.203125,
+          "y": 829.953125,
+          "width": 597.59375,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 788
+        },
+        "draw": {
+          "x": 1075,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 480.875,
+          "width": 288,
+          "height": 349.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1366,
+        "height": 900
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 246.203125,
+          "y": 166.078125,
+          "width": 569.59375,
+          "height": 632.875
+        },
+        "frame": {
+          "x": 232.203125,
+          "y": 152.078125,
+          "width": 597.59375,
+          "height": 669.875
+        },
+        "footer": {
+          "x": 232.203125,
+          "y": 829.953125,
+          "width": 597.59375,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 874.75,
+          "y": 297.46875,
+          "width": 150.25,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1058,
+          "y": 100,
+          "width": 288,
+          "height": 788
+        },
+        "draw": {
+          "x": 1075,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1058,
+          "y": 480.875,
+          "width": 288,
+          "height": 349.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 486,
+          "y": 214.75,
+          "width": 644,
+          "height": 715.546875
+        },
+        "frame": {
+          "x": 472,
+          "y": 200.75,
+          "width": 672,
+          "height": 752.546875
+        },
+        "footer": {
+          "x": 472,
+          "y": 961.296875,
+          "width": 672,
+          "height": 40
+        },
+        "self": {
+          "x": 257,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 1199,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1392,
+          "y": 100,
+          "width": 288,
+          "height": 968
+        },
+        "draw": {
+          "x": 1409,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1392,
+          "y": 480.875,
+          "width": 288,
+          "height": 529.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 486,
+          "y": 214.75,
+          "width": 644,
+          "height": 715.546875
+        },
+        "frame": {
+          "x": 472,
+          "y": 200.75,
+          "width": 672,
+          "height": 752.546875
+        },
+        "footer": {
+          "x": 472,
+          "y": 961.296875,
+          "width": 672,
+          "height": 40
+        },
+        "self": {
+          "x": 257,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "opponent": {
+          "x": 1199,
+          "y": 387.484375,
+          "width": 160,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 1392,
+          "y": 100,
+          "width": 288,
+          "height": 968
+        },
+        "draw": {
+          "x": 1409,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 1392,
+          "y": 480.875,
+          "width": 288,
+          "height": 529.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 195,
+          "y": 190.96875,
+          "width": 406,
+          "height": 451.109375
+        },
+        "frame": {
+          "x": 181,
+          "y": 176.96875,
+          "width": 434,
+          "height": 488.109375
+        },
+        "footer": {
+          "x": 181,
+          "y": 673.078125,
+          "width": 434,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 213.203125,
+          "width": 128,
+          "height": 331.78125
+        },
+        "opponent": {
+          "x": 631,
+          "y": 249.75,
+          "width": 128,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 792,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 809,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 792,
+          "y": 480.875,
+          "width": 288,
+          "height": 217.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1100,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 195,
+          "y": 190.96875,
+          "width": 406,
+          "height": 451.109375
+        },
+        "frame": {
+          "x": 181,
+          "y": 176.96875,
+          "width": 434,
+          "height": 488.109375
+        },
+        "footer": {
+          "x": 181,
+          "y": 673.078125,
+          "width": 434,
+          "height": 40
+        },
+        "self": {
+          "x": 37,
+          "y": 213.203125,
+          "width": 128,
+          "height": 331.78125
+        },
+        "opponent": {
+          "x": 631,
+          "y": 249.75,
+          "width": 128,
+          "height": 295.234375
+        },
+        "sidebar": {
+          "x": 792,
+          "y": 100,
+          "width": 288,
+          "height": 656
+        },
+        "draw": {
+          "x": 809,
+          "y": 382.484375,
+          "width": 123,
+          "height": 40
+        },
+        "conversation": {
+          "x": 792,
+          "y": 480.875,
+          "width": 288,
+          "height": 217.125
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 0
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 266,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 252,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 252,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 252,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 252,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 1040,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1466.75,
+          "width": 236,
+          "height": 40
+        },
+        "conversation": {
+          "x": 546,
+          "y": 1182.890625,
+          "width": 514,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1080,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 266,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 252,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 252,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 252,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 252,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 1040,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1466.75,
+          "width": 236,
+          "height": 40
+        },
+        "conversation": {
+          "x": 546,
+          "y": 1182.890625,
+          "width": 514,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1024,
+        "height": 768
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 238,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 224,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 224,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 224,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 224,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 984,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1466.75,
+          "width": 222,
+          "height": 40
+        },
+        "conversation": {
+          "x": 518,
+          "y": 1182.890625,
+          "width": 486,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 1024,
+        "height": 768
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 238,
+          "y": 319.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 224,
+          "y": 305.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 224,
+          "y": 1113.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 224,
+          "y": 959.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 224,
+          "y": 151.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 20,
+          "y": 1182.890625,
+          "width": 984,
+          "height": 431
+        },
+        "draw": {
+          "x": 37,
+          "y": 1466.75,
+          "width": 222,
+          "height": 40
+        },
+        "conversation": {
+          "x": 518,
+          "y": 1182.890625,
+          "width": 486,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 858
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 110,
+          "y": 317.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 96,
+          "y": 303.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 96,
+          "y": 1111.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 96,
+          "y": 957.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 96,
+          "y": 149.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 1180.890625,
+          "width": 748,
+          "height": 431
+        },
+        "draw": {
+          "x": 27,
+          "y": 1464.75,
+          "width": 163,
+          "height": 40
+        },
+        "conversation": {
+          "x": 390,
+          "y": 1180.890625,
+          "width": 368,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 598
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 768,
+        "height": 1024
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 110,
+          "y": 317.53125,
+          "width": 548,
+          "height": 608.875
+        },
+        "frame": {
+          "x": 96,
+          "y": 303.53125,
+          "width": 576,
+          "height": 645.875
+        },
+        "footer": {
+          "x": 96,
+          "y": 1111.890625,
+          "width": 576,
+          "height": 40
+        },
+        "self": {
+          "x": 96,
+          "y": 957.40625,
+          "width": 576,
+          "height": 95.6875
+        },
+        "opponent": {
+          "x": 96,
+          "y": 149.046875,
+          "width": 576,
+          "height": 95.6875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 1180.890625,
+          "width": 748,
+          "height": 431
+        },
+        "draw": {
+          "x": 27,
+          "y": 1464.75,
+          "width": 163,
+          "height": 40
+        },
+        "conversation": {
+          "x": 390,
+          "y": 1180.890625,
+          "width": 368,
+          "height": 431
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 598
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "dark",
+      "bounds": {
+        "board": {
+          "x": 29,
+          "y": 289.859375,
+          "width": 317,
+          "height": 352.21875
+        },
+        "frame": {
+          "x": 19,
+          "y": 279.859375,
+          "width": 337,
+          "height": 384.21875
+        },
+        "footer": {
+          "x": 19,
+          "y": 803.953125,
+          "width": 337,
+          "height": 40
+        },
+        "self": {
+          "x": 19,
+          "y": 672.078125,
+          "width": 337,
+          "height": 73.875
+        },
+        "opponent": {
+          "x": 19,
+          "y": 147.984375,
+          "width": 337,
+          "height": 73.875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 864.953125,
+          "width": 355,
+          "height": 770.5
+        },
+        "draw": {
+          "x": 27,
+          "y": 1141.015625,
+          "width": 156.5,
+          "height": 40
+        },
+        "conversation": {
+          "x": 10,
+          "y": 1238.453125,
+          "width": 355,
+          "height": 339
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 833
+      }
+    },
+    {
+      "variant": "Cờ úp",
+      "size": {
+        "width": 375,
+        "height": 812
+      },
+      "theme": "light",
+      "bounds": {
+        "board": {
+          "x": 29,
+          "y": 289.859375,
+          "width": 317,
+          "height": 352.21875
+        },
+        "frame": {
+          "x": 19,
+          "y": 279.859375,
+          "width": 337,
+          "height": 384.21875
+        },
+        "footer": {
+          "x": 19,
+          "y": 803.953125,
+          "width": 337,
+          "height": 40
+        },
+        "self": {
+          "x": 19,
+          "y": 672.078125,
+          "width": 337,
+          "height": 73.875
+        },
+        "opponent": {
+          "x": 19,
+          "y": 147.984375,
+          "width": 337,
+          "height": 73.875
+        },
+        "sidebar": {
+          "x": 10,
+          "y": 864.953125,
+          "width": 355,
+          "height": 770.5
+        },
+        "draw": {
+          "x": 27,
+          "y": 1141.015625,
+          "width": 156.5,
+          "height": 40
+        },
+        "conversation": {
+          "x": 10,
+          "y": 1238.453125,
+          "width": 355,
+          "height": 339
+        }
+      },
+      "overflow": {
+        "horizontal": 0,
+        "vertical": 833
+      }
+    }
+  ],
+  "errors": []
+}
