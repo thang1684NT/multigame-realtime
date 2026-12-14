@@ -223,7 +223,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       )
         throw new Error('Không thay đổi người chơi giữa ván Ranked.')
       if (input.action === 'KICK') {
-        if (room.matchId && !outcome(room)) {
+        if (room.matchId && !outcome(room) && !store.pictionaryContinuesWithout(room, input.target)) {
           const projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: true, abortReason: 'KICKED' } }
           afterRoomCommit(() => persistRoomProjection(prisma, projection))
         }

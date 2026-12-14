@@ -62,7 +62,7 @@ Role toàn hệ thống khác quyền host của từng phòng. Backend kiểm t
 - Mã phòng 6 ký tự; tùy chọn mật khẩu scrypt có salt, khóa người mới, spectator, ready, game/time/word pack.
 - Room runtime dùng WAITING/PLAYING; kết quả game nằm trong state, kết quả bền vững dùng IN_GAME/FINISHED/ABORTED. Không đổi cấu hình khi đang chơi.
 - Giữ chỗ 60 giây khi rớt mạng, thay socket ID khi trở lại đúng account. Có tin hệ thống vào/rời/mất kết nối/kết nối lại/chuyển host/start/end.
-- Hết grace: Caro/Chess xử thua nếu còn đối thủ; Pictionary hoặc ván không còn đối thủ bị hủy, không Elo. Spectator mất kết nối không kết thúc ván.
+- Hết grace: Caro/Chess xử thua nếu còn đối thủ; Pictionary chơi thường vẫn tiếp tục khi còn từ 2 người (người rời bị bỏ lượt); Pictionary Ranked hoặc ván không còn đối thủ bị hủy, không Elo. Spectator mất kết nối không kết thúc ván.
 - Casual khôi phục snapshot sau restart và tiếp tục tính clock theo thời gian thực. Ranked đang dở bị hủy khi restart vì snapshot có thể trễ; không thay đổi Elo. Kết quả đã commit không bị tính lại.
 - Phòng chờ/đã xong tự dọn sau 30 phút không hoạt động. Mẫu cấu hình lưu DB có thể nạp sang form tạo phòng ở sảnh.
 - Chat text/reaction lưu PostgreSQL; chat:send commit trước ack/broadcast. clientMessageId chống trùng và phát hiện cùng ID khác nội dung.

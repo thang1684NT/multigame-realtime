@@ -75,7 +75,13 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     const row = index >= 0 ? chessProfileQueries[index]?.data?.chessRatings?.find(item => item.pool === (room.settings?.chessPool ?? 'BLITZ')) : undefined
     return row ? { rating: row.rating, placementPlayed: row.placementPlayed } : undefined
   }
-  const players = arena
+  const picture = room.pictionaryState
+  const pictureStatus = (id: string) =>
+    !picture || !playing ? null : !picture.scores[id] ? 'Đang xem' : picture.drawerSocketId === id ? 'Đang vẽ' : picture.guessedSocketIds.includes(id) ? 'Đã đoán đúng' : 'Đang đoán'
+  const points = (id: string) => picture?.scores[id]?.score ?? 0
+  const players = picture
+    ? [...room.players].sort((a, b) => points(b.socketId) - points(a.socketId))
+    : arena
     ? [...room.players].sort(
         (a, b) => Number(b.socketId === (viewedPlayer ?? socketId)) - Number(a.socketId === (viewedPlayer ?? socketId))
       )
@@ -132,7 +138,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
             <li
               key={player.socketId}
               data-side={mark}
-              className={`player-tile ${frame ? 'has-player-frame' : ''} ${mine ? 'is-self' : ''} ${active && playing ? 'has-turn' : ''} ${urgent ? 'time-critical' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
+              className={`player-tile ${picture?.guessedSocketIds.includes(player.socketId) && playing ? 'has-guessed' : ''} ${frame ? 'has-player-frame' : ''} ${mine ? 'is-self' : ''} ${active && playing ? 'has-turn' : ''} ${urgent ? 'time-critical' : ''} ${player.ready && !playing ? 'is-ready' : ''}`}
             >
               {frame?.theme.frameImage && <span className="player-skin-ornament" style={{ backgroundImage: `url("${mediaUrl(frame.theme.frameImage)}")` }} aria-hidden="true" />}
               <div className="player-identity">
@@ -152,13 +158,15 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   </strong>
                   <small>
                     {arena && <i className={player.connected === false ? 'is-offline' : ''} aria-hidden="true" />}
-                    {mine
-                        ? 'Bạn'
-                        : player.connected === false
-                          ? 'Mất kết nối'
-                          : player.ready && !playing
-                            ? 'Sẵn sàng'
-                            : 'Người chơi'}
+                    {player.connected === false && !mine
+                        ? 'Mất kết nối'
+                        : pictureStatus(player.socketId)
+                          ? `${pictureStatus(player.socketId)}${mine ? ' · Bạn' : ''}`
+                          : mine
+                            ? 'Bạn'
+                            : player.ready && !playing
+                              ? 'Sẵn sàng'
+                              : 'Người chơi'}
                     {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark === 'r' ? 'Đỏ' : mark}`}
                   </small>
                   {room.game === 'CHESS' && (() => {
@@ -169,6 +177,12 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                   })()}
                   {room.game === 'XIANGQI' && player.rating !== undefined && <XiangqiRankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 0} />}
                 </div>
+                {picture && (
+                  <b className="player-score">
+                    {points(player.socketId)}
+                    <span className="sr-only"> điểm</span>
+                  </b>
+                )}
               </div>
               {host && !mine && !room.matchmakingManaged && (
                   <details className="row-menu" onKeyDown={event => {

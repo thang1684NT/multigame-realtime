@@ -1,3 +1,5 @@
+import { DrawingGallery } from '../../../games/pictionary/components/DrawingGallery'
+import { FinalRanking, rankPlayers } from '../../../games/pictionary/components/FinalRanking'
 import type { ActiveRoom } from '@multigame/contracts'
 import { ArrowLeft, Check, Flag, Handshake, Trophy, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -20,6 +22,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   const [expanded, setExpanded] = useState(true),
     socketId = useAppStore((state) => state.socket?.id),
     action = useRoomActions()
+  const [gallery, setGallery] = useState(false)
   const caro = room.caroState,
     chess = room.chessState,
     xiangqi = room.xiangqiState,
@@ -64,13 +67,21 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   const topPlayers = pict
     ? Object.entries(pict.scores).filter(([, score]) => score.score === topScore)
     : []
+  const myPlace = pict ? rankPlayers(pict.scores).find((row) => row.id === socketId)?.rank : undefined
   const draw =
     state?.winner === 'DRAW' ||
     Boolean(pict && topPlayers.length === Object.keys(pict.scores).length)
   const won =
     winner?.socketId === socketId || Boolean(pict && topPlayers.some(([id]) => id === socketId))
-  const outcome = draw ? 'draw' : won ? 'won' : self ? 'lost' : 'spectator'
-  const title = draw
+  // A party game has places rather than a single loser, so nobody else gets the defeat styling.
+  const outcome = draw ? 'draw' : won ? 'won' : self && !pict ? 'lost' : 'spectator'
+  const winners = topPlayers.map(([, score]) => score.nickname).join(' và ')
+  const pictTitle = draw
+    ? 'Cả bàn hòa nhau!'
+    : won
+      ? topPlayers.length > 1 ? 'Bạn đồng hạng nhất!' : 'Bạn thắng ván này!'
+      : `${winners} thắng ván này`
+  const title = pict ? pictTitle : draw
     ? 'Một ván ngang tài!'
     : won
       ? 'Bạn thắng rồi!'
@@ -78,19 +89,27 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         ? 'Bạn đã thua ván này'
         : `${winner?.nickname ?? topPlayers[0]?.[1].nickname ?? 'Người chơi'} chiến thắng!`
   const reason = room.finishReason ?? chess?.reason ?? xiangqi?.reason
-  const subtitle =
-    reason === 'TURN_TIMEOUT' || reason === 'TIMEOUT'
+  // The winner's title already says where they came.
+  const subtitle = myPlace && !won
+    ? `Bạn đứng thứ ${myPlace}`
+    : reason === 'TURN_TIMEOUT' || reason === 'TIMEOUT'
         ? 'Hết thời gian'
         : reason === 'RESIGN'
           ? 'Đầu hàng'
           : reason === 'CHECKMATE' ? 'Chiếu hết' : room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'
   const allReady = room.players.every((player) => player.ready || player.isBot)
+  const readyCount = room.players.filter((player) => player.ready).length
+  // One idle player must not hold up a party: the host can go ahead and they watch this game.
+  const canStartWithReady = Boolean(
+    pict && self && room.hostSocketId === socketId && self.ready && !allReady && readyCount >= 3 &&
+      room.settings?.mode !== 'RANKED' && !room.matchmakingManaged
+  )
   const ratingResult = room.ratingResults?.find(result => result.socketId === (self ? socketId : view))
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
   return (
     <div
-      className={`match-result result-modern ${sakura ? 'sakura-result' : ''} ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
+      className={`match-result result-modern ${sakura ? 'sakura-result' : ''} ${pict ? 'pic-result' : ''} ${outcome} ${expanded ? 'expanded' : 'collapsed'}`}
       role="region"
       aria-label="Kết quả ván đấu"
       aria-live="polite"
@@ -114,6 +133,9 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         <h2>{sakura ? draw ? 'Nguyệt hòa · Ngang tài' : won ? 'Hoa khai · Chiến thắng' : self ? 'Hoa lạc · Hạ cờ' : title : title}</h2>
         {expanded && <p>{subtitle}</p>}
       </div>
+      {expanded && pict && (
+        <FinalRanking scores={pict.scores} me={socketId} ready={room.players.filter((player) => player.ready).map((player) => player.socketId)} />
+      )}
       {expanded && ratingResult && <div className="result-rating">
         {room.game === 'CHESS' && <RankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} compact />}
         {room.game === 'XIANGQI' && <XiangqiRankBadge rating={ratingResult.after} placementPlayed={ratingResult.placementPlayed} />}
@@ -121,8 +143,18 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
         <b className={ratingResult.after >= ratingResult.before ? 'positive' : 'negative'}>{ratingResult.after - ratingResult.before >= 0 ? '+' : ''}{ratingResult.after - ratingResult.before}</b>
       </div>}
       {expanded && self && xuResultDelta(room, socketId) && <div className="result-xu-delta" role="status">{xuResultDelta(room, socketId)}</div>}
-      {expanded && self && !room.matchmakingManaged && <RematchReadiness room={room} selfSocketId={socketId} />}
+      {expanded && self && !pict && !room.matchmakingManaged && <RematchReadiness room={room} selfSocketId={socketId} />}
       <div className="result-actions">
+        {canStartWithReady && (
+          <Button busy={action.busy} onClick={() => void action.run(() => action.command('game:start', { code: room.code }))}>
+            Chơi ngay với {readyCount} người
+          </Button>
+        )}
+        {expanded && pict && (pict.drawings ?? 0) > 0 && (
+          <Button variant="secondary" onClick={() => setGallery(true)}>
+            Xem {pict.drawings} bức tranh
+          </Button>
+        )}
         {self && room.matchmakingManaged ? <Button busy={action.busy} onClick={() => void action.run(async () => {
           await action.leave(gameHubPath(room))
           const options = { game: room.game, mode: 'RANKED' as const, pool: room.settings?.chessPool, ...(room.game === 'XIANGQI' ? { variant: room.settings?.xiangqiVariant ?? 'OPEN' } : {}) }
@@ -155,6 +187,7 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
           {action.error}
         </p>
       )}
+      {pict && <DrawingGallery open={gallery} onClose={() => setGallery(false)} roomCode={room.code} />}
     </div>
   )
 }

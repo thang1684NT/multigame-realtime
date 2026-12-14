@@ -4,7 +4,7 @@ import { SocketRateLimiter } from './socket-rate-limiter.js'
 export const accountPacketLimiter = new SocketRateLimiter()
 export const LOCAL_PACKET_QUOTAS: Readonly<Record<string, readonly [number, number]>> = {
   'caro:move': [20, 1000], 'chess:move': [20, 1000], 'xiangqi:move': [20, 1000],
-  'draw:stroke': [60, 2000], 'draw:clear': [6, 10000], 'guess:submit': [5, 5000],
+  'draw:stroke': [60, 2000], 'draw:clear': [6, 10000], 'draw:undo': [30, 10000], 'pictionary:choose': [12, 10000], 'pictionary:gallery': [10, 10000], 'guess:submit': [5, 5000],
   'caro:draw': [6, 10000], 'chess:draw': [6, 10000], 'xiangqi:draw': [6, 10000],
   'caro:undo': [6, 10000], 'match:resign': [6, 10000]
 }
