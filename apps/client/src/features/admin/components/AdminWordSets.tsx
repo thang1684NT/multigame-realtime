@@ -73,7 +73,7 @@ export function WordSetEditor({
         <h2>Chủ đề tùy chỉnh ({packs.length})</h2>
       </div>
       <form
-        className="admin-toolbar"
+        className="admin-toolbar admin-inline-form"
         aria-label="Tạo chủ đề mới"
         onSubmit={(e) => {
           e.preventDefault()

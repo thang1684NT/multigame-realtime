@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tổng quan vận hành · Multigame Control Room</title>
+  <meta name="description" content="Mockup tĩnh giao diện quản trị Multigame theo hướng Control Room tối.">
+  <link rel="stylesheet" href="control-room.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua tới nội dung quản trị</a>
+  <div class="mobile-scrim" data-menu-close></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html" aria-label="Multigame Control Room">
+        <span class="brand-mark">M</span>
+        <span class="brand-copy">
+          <strong>Multigame</strong>
+          <small>CONTROL ROOM</small>
+        </span>
+      </a>
+
+      <button class="env-switch" type="button" data-demo="Môi trường Production · khu vực ap-southeast-1">
+        <i class="env-dot"></i>
+        <strong>Production</strong>
+        <span>· ổn định</span>
+        <span class="ic-sm chev" data-icon="chevron-down"></span>
+      </button>
+
+      <div class="side-scroll">
+        <div class="nav-group">
+          <div class="nav-label">Tổng quan</div>
+          <a class="nav-item active" href="dashboard.html">
+            <span data-icon="layout-dashboard"></span><span>Tổng quan</span>
+          </a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Người chơi</div>
+          <a class="nav-item" href="users.html"><span data-icon="users"></span><span>Người dùng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Ví &amp; quà tặng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="wallet"></span><span>Ví &amp; quà tặng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Skin &amp; cửa hàng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="palette"></span><span>Skin &amp; cửa hàng</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Vận hành</div>
+          <a class="nav-item" href="#" data-demo="Trang Báo cáo vi phạm sẽ được thiết kế ở giai đoạn tiếp theo.">
+            <span data-icon="flag"></span><span>Báo cáo vi phạm</span><span class="nav-count">12</span>
+          </a>
+          <a class="nav-item" href="#" data-demo="Trang Kháng cáo khóa sẽ được thiết kế ở giai đoạn tiếp theo.">
+            <span data-icon="scale"></span><span>Kháng cáo khóa</span><span class="nav-dot"></span>
+          </a>
+          <a class="nav-item" href="#" data-demo="Trang Log chat sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="message-square"></span><span>Log chat</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Phòng hoạt động sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="door-open"></span><span>Phòng hoạt động</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Trận đấu sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="swords"></span><span>Trận đấu</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Nội dung</div>
+          <a class="nav-item" href="#" data-demo="Trang Trò chơi sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="gamepad-2"></span><span>Trò chơi</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Bộ từ sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="book-open"></span><span>Bộ từ</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Mùa xếp hạng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="trophy"></span><span>Mùa xếp hạng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Thông báo &amp; bảo trì sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="megaphone"></span><span>Thông báo &amp; bảo trì</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Hệ thống</div>
+          <a class="nav-item" href="#" data-demo="Trang Nhật ký hoạt động sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="clipboard-list"></span><span>Nhật ký hoạt động</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Cấu hình sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="settings"></span><span>Cấu hình</span></a>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="health-mini">
+          <i class="pulse"></i>
+          <strong>Tất cả dịch vụ ổn định</strong>
+          <span>99,99%</span>
+        </div>
+        <a class="side-user" href="user-detail.html">
+          <span class="avatar av-2">MA</span>
+          <span class="meta"><strong>Trần Minh Anh</strong><small>Quản trị viên</small></span>
+          <span class="ic-sm logout" data-icon="log-out"></span>
+        </a>
+        <a class="side-link" href="#" data-demo="Liên kết về trang chơi sẽ mở ứng dụng người chơi.">
+          <span data-icon="arrow-left"></span><span>Về trang chơi</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" type="button" aria-label="Mở điều hướng" data-menu-open>
+          <span data-icon="menu"></span>
+        </button>
+        <div class="crumbs">
+          <span class="home">Control Room</span><span class="sep">/</span><strong>Tổng quan</strong>
+        </div>
+        <button class="command-trigger" type="button" data-command-open>
+          <span class="ic-sm" data-icon="search"></span>
+          <span class="grow">Tìm người dùng, trận đấu, hành động…</span>
+          <span class="kbd">⌘K</span>
+        </button>
+        <div class="topbar-right">
+          <span class="live-chip"><i class="pulse"></i> Hệ thống ổn định</span>
+          <button class="icon-btn" type="button" aria-label="Trợ giúp" data-demo="Trung tâm trợ giúp vận hành sẽ được bổ sung sau.">
+            <span data-icon="circle-help"></span>
+          </button>
+          <button class="icon-btn" type="button" aria-label="Tìm kiếm nhanh" data-command-open>
+            <span class="ic-lg" data-icon="search"></span>
+          </button>
+          <button class="icon-btn" type="button" aria-label="3 thông báo mới" data-demo="3 thông báo mới: 3 báo cáo vi phạm đã quá SLA 24 giờ.">
+            <span data-icon="bell"></span><span class="notif-dot">3</span>
+          </button>
+          <button class="icon-btn" type="button" aria-label="Đổi giao diện" data-demo="Bản mockup hiện chỉ gồm giao diện Control Room tối.">
+            <span data-icon="sun"></span>
+          </button>
+          <span class="topbar-sep"></span>
+          <a class="top-account" href="user-detail.html">
+            <span class="avatar av-2">MA</span>
+            <span class="meta"><strong>Minh Anh</strong><small>Quản trị viên</small></span>
+            <span class="ic-sm chev" data-icon="chevron-down"></span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content" id="main">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Tổng quan vận hành</div>
+            <h1>Chào buổi tối, Minh Anh.</h1>
+            <p class="sub"><strong>Chủ nhật, 13/12/2026</strong> · 18:24 ICT · Cập nhật trực tiếp từ máy chủ</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" aria-label="Khoảng thời gian">
+              <button type="button" data-seg>Hôm nay</button>
+              <button type="button" class="active" data-seg>7 ngày</button>
+              <button type="button" data-seg>30 ngày</button>
+            </div>
+            <button class="btn btn-secondary" type="button" data-demo="Đã làm mới số liệu lúc 18:24:42.">
+              <span class="ic-sm" data-icon="refresh-cw"></span> Làm mới
+            </button>
+            <button class="btn btn-primary" type="button" data-demo="Bản mockup: báo cáo PDF sẽ được kết nối ở bước triển khai.">
+              <span class="ic-sm" data-icon="download"></span> Xuất báo cáo
+            </button>
+          </div>
+        </div>
+
+        <div class="alert-strip">
+          <span data-icon="triangle-alert"></span>
+          <span><strong>3 báo cáo vi phạm</strong> đã quá SLA 24 giờ · ưu tiên xử lý trước 18:30</span>
+          <a class="alert-link" href="#" data-demo="Mở hàng đợi báo cáo — sẽ được thiết kế ở giai đoạn tiếp theo.">Mở hàng đợi <span class="ic-sm" data-icon="arrow-up-right"></span></a>
+          <button class="icon-btn dismiss" type="button" aria-label="Ẩn cảnh báo" data-dismiss-alert>
+            <span class="ic-sm" data-icon="x"></span>
+          </button>
+        </div>
+
+        <section class="kpi-grid" aria-label="Chỉ số chính">
+          <a class="kpi" href="users.html" style="--kpi: var(--cyan)">
+            <div class="kpi-top"><span class="kpi-label">Người chơi hoạt động</span><span class="kpi-icon"><span data-icon="activity"></span></span></div>
+            <div class="kpi-value">1.284</div>
+            <div class="kpi-foot">
+              <span class="kpi-delta"><span data-icon="trending-up"></span> 8,4%</span>
+              <span class="kpi-note">so với hôm qua</span>
+              <svg class="sparkline" viewBox="0 0 100 32" aria-hidden="true">
+                <path class="area" d="M2 26 L16 23 L30 25 L44 17 L58 20 L72 12 L86 14 L98 6 L98 32 L2 32 Z"/>
+                <path class="line" d="M2 26 L16 23 L30 25 L44 17 L58 20 L72 12 L86 14 L98 6"/>
+              </svg>
+            </div>
+          </a>
+          <a class="kpi" href="#" data-demo="Mở danh sách trận đấu — sẽ được thiết kế ở giai đoạn tiếp theo." style="--kpi: var(--coral)">
+            <div class="kpi-top"><span class="kpi-label">Trận hoàn tất</span><span class="kpi-icon"><span data-icon="swords"></span></span></div>
+            <div class="kpi-value">3.412</div>
+            <div class="kpi-foot">
+              <span class="kpi-delta"><span data-icon="trending-up"></span> 12,1%</span>
+              <span class="kpi-note">trong 7 ngày</span>
+              <svg class="sparkline" viewBox="0 0 100 32" aria-hidden="true">
+                <path class="area" d="M2 27 L16 25 L30 19 L44 22 L58 15 L72 17 L86 10 L98 5 L98 32 L2 32 Z"/>
+                <path class="line" d="M2 27 L16 25 L30 19 L44 22 L58 15 L72 17 L86 10 L98 5"/>
+              </svg>
+            </div>
+          </a>
+          <a class="kpi" href="users.html" style="--kpi: var(--lavender)">
+            <div class="kpi-top"><span class="kpi-label">Người dùng mới</span><span class="kpi-icon"><span data-icon="user-plus"></span></span></div>
+            <div class="kpi-value">284</div>
+            <div class="kpi-foot">
+              <span class="kpi-delta"><span data-icon="trending-up"></span> 8,1%</span>
+              <span class="kpi-note">so với tuần trước</span>
+              <svg class="sparkline" viewBox="0 0 100 32" aria-hidden="true">
+                <path class="area" d="M2 23 L16 25 L30 18 L44 21 L58 14 L72 16 L86 9 L98 8 L98 32 L2 32 Z"/>
+                <path class="line" d="M2 23 L16 25 L30 18 L44 21 L58 14 L72 16 L86 9 L98 8"/>
+              </svg>
+            </div>
+          </a>
+          <a class="kpi is-alert" href="#" data-demo="Mở hàng đợi báo cáo — 12 báo cáo đang chờ xử lý." style="--kpi: var(--coral)">
+            <div class="kpi-top"><span class="kpi-label">Báo cáo chờ xử lý</span><span class="kpi-icon"><span data-icon="flag"></span></span></div>
+            <div class="kpi-value">12 <small>báo cáo</small></div>
+            <div class="kpi-foot">
+              <span class="kpi-delta is-down"><span data-icon="triangle-alert"></span> 3 quá SLA</span>
+              <span class="kpi-note">hạn xử lý 24 giờ</span>
+              <svg class="sparkline" viewBox="0 0 100 32" aria-hidden="true">
+                <path class="area" d="M2 24 L16 20 L30 22 L44 15 L58 18 L72 11 L86 14 L98 8 L98 32 L2 32 Z"/>
+                <path class="line" d="M2 24 L16 20 L30 22 L44 15 L58 18 L72 11 L86 14 L98 8"/>
+              </svg>
+            </div>
+          </a>
+        </section>
+
+        <div class="dash-grid">
+          <section class="card chart-card" aria-labelledby="activity-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="activity-title">Nhịp hoạt động</h2>
+                <p class="card-sub">Người chơi, trận đấu và giao dịch theo ngày · Asia/Bangkok</p>
+              </div>
+              <div class="seg" aria-label="Chọn chỉ số biểu đồ">
+                <button type="button" data-seg>Tổng hợp</button>
+                <button type="button" class="active" data-seg>Người chơi</button>
+                <button type="button" data-seg>Trận đấu</button>
+              </div>
+            </div>
+            <div class="chart-meta">
+              <div class="chart-total">
+                <strong>8.436</strong>
+                <span>lượt hoạt động</span>
+                <span class="kpi-delta"><span data-icon="trending-up"></span> 12,4%</span>
+              </div>
+              <div class="legend">
+                <span><i style="--c: var(--cyan)"></i> Người chơi</span>
+                <span><i style="--c: var(--coral)"></i> Trận đấu</span>
+                <span><i style="--c: var(--lavender)"></i> Lượt mua</span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <svg viewBox="0 0 760 210" role="img" aria-label="Biểu đồ hoạt động 7 ngày gần nhất">
+                <defs>
+                  <linearGradient id="areaPlayers" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="areaMatches" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ff705e" stop-opacity="0.12"/>
+                    <stop offset="100%" stop-color="#ff705e" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="#94a3b8" stroke-opacity="0.09">
+                  <line x1="38" x2="748" y1="24" y2="24"/>
+                  <line x1="38" x2="748" y1="63" y2="63"/>
+                  <line x1="38" x2="748" y1="102" y2="102"/>
+                  <line x1="38" x2="748" y1="141" y2="141"/>
+                  <line x1="38" x2="748" y1="180" y2="180"/>
+                </g>
+                <g fill="#8e9cb2" font-size="8" font-family="Be Vietnam Pro, sans-serif" opacity="0.55">
+                  <text x="4" y="27">2k</text>
+                  <text x="4" y="66">1.5k</text>
+                  <text x="4" y="105">1k</text>
+                  <text x="4" y="144">500</text>
+                  <text x="8" y="183">0</text>
+                </g>
+                <path d="M38 168 L155 154 L272 159 L389 128 L506 139 L623 109 L740 92 L740 180 L38 180 Z" fill="url(#areaPlayers)"/>
+                <path d="M38 176 L155 163 L272 168 L389 147 L506 155 L623 132 L740 122 L740 180 L38 180 Z" fill="url(#areaMatches)"/>
+                <path d="M38 168 L155 154 L272 159 L389 128 L506 139 L623 109 L740 92" fill="none" stroke="#5cc8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M38 176 L155 163 L272 168 L389 147 L506 155 L623 132 L740 122" fill="none" stroke="#ff705e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+                <path d="M38 180 L155 174 L272 177 L389 169 L506 173 L623 164 L740 160" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                <line x1="623" x2="623" y1="28" y2="180" stroke="#94a3b8" stroke-opacity="0.18" stroke-dasharray="3 4"/>
+                <circle cx="623" cy="109" r="4" fill="#141b2d" stroke="#5cc8ff" stroke-width="2"/>
+                <circle cx="623" cy="132" r="3.5" fill="#141b2d" stroke="#ff705e" stroke-width="2"/>
+                <circle cx="740" cy="92" r="4" fill="#5cc8ff"/>
+              </svg>
+              <div class="chart-tooltip" aria-hidden="true">
+                <small>12/12 · Thứ bảy</small>
+                <strong>1.196 người chơi</strong>
+                <span>Trận đấu <b>612</b></span>
+                <span>Lượt mua <b>48</b></span>
+              </div>
+            </div>
+            <div class="chart-axis">
+              <span>07/12</span><span>08/12</span><span>09/12</span><span>10/12</span><span>11/12</span><span>12/12</span><span>13/12</span>
+            </div>
+          </section>
+
+          <section class="card queue-card" aria-labelledby="queue-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="queue-title">Cần xử lý <span class="badge badge-coral">55</span></h2>
+                <p class="card-sub">Ưu tiên theo SLA và mức độ ảnh hưởng</p>
+              </div>
+              <a class="card-link" href="#" data-demo="Mở trung tâm xử lý — sẽ được thiết kế ở giai đoạn tiếp theo.">Tất cả <span class="ic-sm" data-icon="arrow-up-right"></span></a>
+            </div>
+            <div class="queue-list">
+              <a class="queue-item" href="#" data-demo="Mở hàng đợi 12 báo cáo vi phạm." style="--q: var(--coral); --q-soft: var(--coral-soft)">
+                <span class="queue-icon"><span data-icon="flag"></span></span>
+                <span class="queue-copy"><strong>Báo cáo vi phạm</strong><small>3 báo cáo quá SLA 24 giờ</small></span>
+                <span class="queue-count hot">12</span>
+                <span data-icon="chevron-right"></span>
+              </a>
+              <a class="queue-item" href="#" data-demo="Mở hàng đợi 4 kháng cáo khóa." style="--q: var(--lavender); --q-soft: var(--lavender-soft)">
+                <span class="queue-icon"><span data-icon="scale"></span></span>
+                <span class="queue-copy"><strong>Kháng cáo khóa</strong><small>1 kháng cáo chờ hơn 48 giờ</small></span>
+                <span class="queue-count">4</span>
+                <span data-icon="chevron-right"></span>
+              </a>
+              <a class="queue-item" href="users.html" style="--q: var(--amber); --q-soft: var(--amber-soft)">
+                <span class="queue-icon"><span data-icon="ban"></span></span>
+                <span class="queue-copy"><strong>Tài khoản đang khóa</strong><small>5 tài khoản hết hạn hôm nay</small></span>
+                <span class="queue-count">37</span>
+                <span data-icon="chevron-right"></span>
+              </a>
+              <a class="queue-item" href="#" data-demo="Mở danh sách phòng treo." style="--q: var(--cyan); --q-soft: var(--cyan-soft)">
+                <span class="queue-icon"><span data-icon="door-open"></span></span>
+                <span class="queue-copy"><strong>Phòng không hoạt động</strong><small>Không có tương tác hơn 2 giờ</small></span>
+                <span class="queue-count">2</span>
+                <span data-icon="chevron-right"></span>
+              </a>
+            </div>
+            <div class="queue-foot">
+              <span><span class="ic-sm" data-icon="clock"></span> Cập nhật 42 giây trước</span>
+              <a href="#" data-demo="Mở trung tâm xử lý — sẽ được thiết kế ở giai đoạn tiếp theo.">Mở hàng đợi <span class="ic-sm" data-icon="arrow-right"></span></a>
+            </div>
+          </section>
+        </div>
+
+        <div class="dash-bottom">
+          <section class="card" aria-labelledby="games-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="games-title">Trận theo trò chơi</h2>
+                <p class="card-sub">3.412 trận hoàn tất trong kỳ</p>
+              </div>
+              <span class="badge badge-outline">7 ngày</span>
+            </div>
+            <div class="game-bars">
+              <div class="game-bar-row" style="--g: var(--coral); --g-soft: var(--coral-soft)">
+                <span class="game-icon"><span data-icon="swords"></span></span>
+                <div class="game-bar-copy">
+                  <div class="line"><span>Cờ vua</span><b>1.284 · 37,6%</b></div>
+                  <div class="game-bar-track"><i style="width: 37.6%"></i></div>
+                </div>
+              </div>
+              <div class="game-bar-row" style="--g: var(--cyan); --g-soft: var(--cyan-soft)">
+                <span class="game-icon"><span data-icon="layout-grid"></span></span>
+                <div class="game-bar-copy">
+                  <div class="line"><span>Cờ tướng</span><b>892 · 26,1%</b></div>
+                  <div class="game-bar-track"><i style="width: 26.1%"></i></div>
+                </div>
+              </div>
+              <div class="game-bar-row" style="--g: var(--lavender); --g-soft: var(--lavender-soft)">
+                <span class="game-icon"><span data-icon="grid-3x3"></span></span>
+                <div class="game-bar-copy">
+                  <div class="line"><span>Caro</span><b>746 · 21,9%</b></div>
+                  <div class="game-bar-track"><i style="width: 21.9%"></i></div>
+                </div>
+              </div>
+              <div class="game-bar-row" style="--g: var(--amber); --g-soft: var(--amber-soft)">
+                <span class="game-icon"><span data-icon="palette"></span></span>
+                <div class="game-bar-copy">
+                  <div class="line"><span>Vẽ đoán chữ</span><b>490 · 14,4%</b></div>
+                  <div class="game-bar-track"><i style="width: 14.4%"></i></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="health-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="health-title">Sức khỏe hệ thống</h2>
+                <p class="card-sub">Kiểm tra lúc 18:24:42 ICT</p>
+              </div>
+              <span class="badge badge-green"><span class="dot dot-green"></span> Ổn định</span>
+            </div>
+            <div class="health-list">
+              <div class="health-row"><span data-icon="server"></span><span class="name">API server</span><span class="meta"><span class="value">p95 · 84ms</span><span class="ok"><i></i> OK</span></span></div>
+              <div class="health-row"><span data-icon="radio"></span><span class="name">Socket.IO</span><span class="meta"><span class="value">1.284 kết nối</span><span class="ok"><i></i> OK</span></span></div>
+              <div class="health-row"><span data-icon="database"></span><span class="name">PostgreSQL</span><span class="meta"><span class="value">12ms</span><span class="ok"><i></i> OK</span></span></div>
+              <div class="health-row"><span data-icon="zap"></span><span class="name">Redis</span><span class="meta"><span class="value">3ms</span><span class="ok"><i></i> OK</span></span></div>
+              <div class="health-row"><span data-icon="bot"></span><span class="name">Bot engine</span><span class="meta"><span class="value">3 engine sẵn sàng</span><span class="ok"><i></i> OK</span></span></div>
+            </div>
+            <div class="health-foot"><span data-icon="circle-check"></span> Không có sự cố trong 7 ngày gần nhất</div>
+          </section>
+
+          <section class="card activity-card" aria-labelledby="recent-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="recent-title">Hoạt động quản trị</h2>
+                <p class="card-sub">Các thao tác gần đây trong Control Room</p>
+              </div>
+              <a class="card-link" href="#" data-demo="Mở nhật ký hoạt động — sẽ được thiết kế ở giai đoạn tiếp theo.">Nhật ký <span class="ic-sm" data-icon="arrow-up-right"></span></a>
+            </div>
+            <div class="activity-list">
+              <div class="activity-item">
+                <span class="avatar avatar-sm av-2 activity-avatar">MA</span>
+                <div class="activity-copy">
+                  <p><strong>Minh Anh</strong> đã khóa tài khoản <em>@thanhtung</em> · 7 ngày</p>
+                  <time>5 phút trước · lý do: ngôn từ xúc phạm</time>
+                </div>
+              </div>
+              <div class="activity-item">
+                <span class="avatar avatar-sm av-3 activity-avatar">TH</span>
+                <div class="activity-copy">
+                  <p><strong>Thu Hà</strong> đã xử lý báo cáo <em>#RPT-2481</em></p>
+                  <time>18 phút trước · vi phạm quy tắc chat</time>
+                </div>
+              </div>
+              <div class="activity-item">
+                <span class="avatar avatar-sm av-1 activity-avatar">NA</span>
+                <div class="activity-copy">
+                  <p><strong>Hoàng Nam</strong> đã đổi vai trò <em>@giabao</em> → Điều hành viên</p>
+                  <time>1 giờ trước · được duyệt bởi Minh Anh</time>
+                </div>
+              </div>
+              <div class="activity-item">
+                <span class="avatar avatar-sm av-5 activity-avatar">SY</span>
+                <div class="activity-copy">
+                  <p><strong>Hệ thống</strong> đã mở mùa xếp hạng <em>Mùa 4</em></p>
+                  <time>2 giờ trước · tự động theo lịch</time>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="updated-line">
+          <span><span class="ic-sm" data-icon="refresh-cw"></span> Cập nhật lúc 18:24:42 · tự động làm mới sau 60 giây</span>
+          <span>Múi giờ Asia/Bangkok</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- command palette -->
+  <div class="palette-scrim"></div>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Tìm kiếm và lệnh nhanh">
+    <div class="palette-search">
+      <span data-icon="search"></span>
+      <input type="text" placeholder="Tìm trang, người dùng hoặc hành động…" aria-label="Tìm kiếm và lệnh nhanh" autocomplete="off">
+      <span class="kbd">ESC</span>
+    </div>
+    <div class="palette-body">
+      <div class="palette-section">Điều hướng</div>
+      <a class="palette-item is-active" href="dashboard.html" data-search="tổng quan dashboard tổng quan vận hành">
+        <span class="palette-icon"><span data-icon="layout-dashboard"></span></span>
+        <span class="copy"><strong>Tổng quan vận hành</strong><span>Dashboard · KPI, biểu đồ và hàng đợi xử lý</span></span>
+        <span class="hint">G D</span>
+      </a>
+      <a class="palette-item" href="users.html" data-search="người dùng người chơi tài khoản users">
+        <span class="palette-icon"><span data-icon="users"></span></span>
+        <span class="copy"><strong>Người dùng</strong><span>Tra cứu tài khoản, vai trò và trạng thái</span></span>
+        <span class="hint">G U</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Trang Báo cáo vi phạm sẽ được thiết kế ở giai đoạn tiếp theo." data-search="báo cáo vi phạm report">
+        <span class="palette-icon"><span data-icon="flag"></span></span>
+        <span class="copy"><strong>Báo cáo vi phạm</strong><span>12 báo cáo đang chờ · 3 quá SLA</span></span>
+        <span class="badge badge-coral">12</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Trang Trận đấu sẽ được thiết kế ở giai đoạn tiếp theo." data-search="trận đấu matches">
+        <span class="palette-icon"><span data-icon="swords"></span></span>
+        <span class="copy"><strong>Trận đấu</strong><span>Lịch sử, trạng thái và phát lại</span></span>
+      </a>
+      <div class="palette-section">Người dùng</div>
+      <a class="palette-item" href="user-detail.html" data-search="nguyễn hoàng nam hoangnam người chơi">
+        <span class="palette-icon"><span class="avatar avatar-sm av-1">NA</span></span>
+        <span class="copy"><strong>Nguyễn Hoàng Nam</strong><span>@hoangnam · Người chơi · Đang trực tuyến</span></span>
+        <span class="hint">Xem hồ sơ</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Hồ sơ Trần Minh Anh — mở trang chi tiết người dùng." data-search="trần minh anh minhanh quản trị viên">
+        <span class="palette-icon"><span class="avatar avatar-sm av-2">MA</span></span>
+        <span class="copy"><strong>Trần Minh Anh</strong><span>@minhanh · Quản trị viên</span></span>
+        <span class="hint">Xem hồ sơ</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Hồ sơ Lê Thu Hà — mở trang chi tiết người dùng." data-search="lê thu hà thuha điều hành viên">
+        <span class="palette-icon"><span class="avatar avatar-sm av-3">TH</span></span>
+        <span class="copy"><strong>Lê Thu Hà</strong><span>@thuha · Điều hành viên</span></span>
+        <span class="hint">Xem hồ sơ</span>
+      </a>
+      <div class="palette-section">Hành động nhanh</div>
+      <button class="palette-item" type="button" data-demo="Bản mockup: biểu mẫu tạo tài khoản sẽ được kết nối ở bước triển khai." data-search="tạo tài khoản create user">
+        <span class="palette-icon"><span data-icon="user-plus"></span></span>
+        <span class="copy"><strong>Tạo tài khoản</strong><span>Mở biểu mẫu tạo người dùng mới</span></span>
+        <span class="hint">⌘ N</span>
+      </button>
+      <button class="palette-item" type="button" data-demo="Bản mockup: xuất báo cáo sẽ được kết nối ở bước triển khai." data-search="xuất báo cáo export pdf csv">
+        <span class="palette-icon"><span data-icon="download"></span></span>
+        <span class="copy"><strong>Xuất báo cáo vận hành</strong><span>PDF · 7 ngày gần nhất</span></span>
+      </button>
+      <button class="palette-item" type="button" data-demo="Bản mockup hiện chỉ gồm giao diện Control Room tối." data-search="đổi giao diện theme sáng tối">
+        <span class="palette-icon"><span data-icon="sun"></span></span>
+        <span class="copy"><strong>Đổi giao diện</strong><span>Control Room tối · đang bật</span></span>
+      </button>
+      <div class="palette-empty" hidden>
+        <strong>Không tìm thấy kết quả</strong>
+        Thử tên trang, username hoặc hành động khác.
+      </div>
+    </div>
+    <div class="palette-foot">
+      <span><span class="kbd">↑</span><span class="kbd">↓</span> di chuyển</span>
+      <span><span class="kbd">↵</span> chọn</span>
+      <span class="esc"><span class="kbd">esc</span> đóng</span>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="mockup.js"></script>
+</body>
+</html>
