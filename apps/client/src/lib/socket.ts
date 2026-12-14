@@ -9,7 +9,8 @@ import type {
   ChessState,
   DrawStroke,
   PictionaryPublicState,
-  PublicRoomSummary
+  PublicRoomSummary,
+  VirtualJoinTerms
 } from '@multigame/contracts'
 export type {
   ActiveRoom,
@@ -116,7 +117,7 @@ export const lobbyClient = {
 
   joinRoom: (
     socket: Socket,
-    input: { nickname: string; code: string; password?: string; spectator?: boolean }
+    input: { nickname: string; code: string; password?: string; spectator?: boolean; confirmedTerms?: VirtualJoinTerms }
   ) => emitWithAck<{ room: ActiveRoom }>(socket, 'room:join', input).then((res) => res.room),
 
   leaveRoom: (socket: Socket) => emitWithAck<unknown>(socket, 'room:leave'),

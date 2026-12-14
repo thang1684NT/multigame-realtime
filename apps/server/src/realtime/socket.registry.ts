@@ -32,6 +32,7 @@ import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.se
 import { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
 import { VirtualRoomsService } from '../modules/rooms/services/virtual-rooms.service.js'
+import { virtualConfigKeys } from '../modules/rooms/services/virtual-config.js'
 import type { QueueEntry } from './events/gateway-context.js'
 import { adminBus, type AdminCommand } from '../infrastructure/messaging/admin.bus.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
@@ -117,8 +118,10 @@ export async function installPlatform(
   stopLegacyPictionaryClock(store)
   const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture, runtime })
   const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture, runtime })
-  // Seeded casual lobby rooms (test/lobby seeding); disabled unless VIRTUAL_ROOMS_PER_GAME > 0.
-  const virtualRooms = new VirtualRoomsService({ io, store, publish, prisma, runtime })
+  const virtualRooms = new VirtualRoomsService({ io, store, publish, prisma, runtime,
+    lobbyChanged: () => getLobbyPublisher(rawIo, store).markChanged() }, { startTimer: false })
+  virtualRooms.apply(await prisma.platformConfig.findMany({ where: { key: { in: virtualConfigKeys } } }))
+  virtualRooms.start()
   accountEvents.on('chat-hidden', hideChat)
   // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
   const applyAdminCommand = async (command: AdminCommand) => {
@@ -334,6 +337,7 @@ export async function installPlatform(
     publish,
     capture,
     isStopped: () => stopped,
+    applyVirtualConfig: rows => virtualRooms.apply(rows),
     setEnabledGames: (games) => {
       enabledGames = games
     }
@@ -342,10 +346,9 @@ export async function installPlatform(
     capture,
     stop: async () => {
       stopped = true
-      await stopTick()
+      await Promise.all([virtualRooms.stop(), stopTick()])
       chessMatchmaking.stop()
       xiangqiMatchmaking.stop()
-      virtualRooms.stop()
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)

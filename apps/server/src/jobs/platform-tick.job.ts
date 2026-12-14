@@ -8,6 +8,7 @@ import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
 import { virtualMoveDelayMs } from '../modules/rooms/services/virtual-rooms.service.js'
+import { virtualConfigKeys } from '../modules/rooms/services/virtual-config.js'
 import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
 import { fundRoom } from '../modules/rooms/services/room-escrow.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
@@ -35,6 +36,7 @@ export function startPlatformTick(context: {
   publish: (room: ActiveRoom) => void; capture: () => Promise<void>; isStopped: () => boolean; setEnabledGames: (games: string[]) => void
   caroBots?: { choose: (state: NonNullable<ActiveRoom['caroState']>, difficulty: string, valid: () => boolean) => Promise<{row: number; col: number} | undefined> }
   closeBots?: () => Promise<void>
+  applyVirtualConfig?: (rows: {key: string; value: unknown}[]) => void
 }) {
   const { io, store, prisma, disconnected, recorded, announced, publish, capture } = context
   const running = new Map<string, Promise<unknown>>()
@@ -50,6 +52,8 @@ export function startPlatformTick(context: {
     const action = async () => {
       const result = await work()
       if (result && typeof result === 'object' && '__runtimeResult' in result) return result
+      // Announcements run only after settlement and should not project the same match again.
+      if (event === 'match:announced') return null
       const current = store.getRoom(room.code)
       return current && outcome(current) ? { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(current), abort: false } } : null
     }
@@ -87,6 +91,7 @@ export function startPlatformTick(context: {
           for (const member of [...result.room.players, ...(result.room.spectators ?? [])]) io.to(member.socketId).emit('pictionary:state', { code: room.code, state: pictionaryEngine.getPublicState(result.room.pictionaryState!, member.socketId) })
           publish(result.room)
         })
+      if (room.virtualRoom && room.status === 'WAITING') continue // VirtualRoomsService handles the initial ready window.
       if (room.status === 'WAITING' && room.settings?.mode !== 'RANKED'
         && room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined && now >= player.botReadyAt))
         void command(room, 'bot:ready', async () => {
@@ -124,7 +129,8 @@ export function startPlatformTick(context: {
   } })
   const botStateKey = (room: ActiveRoom) => JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn])
   const bots = startScheduler({ name: 'bots', intervalMs: 250, work: () => {
-    for (const room of store.allRooms()) {
+    const rooms = store.allRooms().sort((a, b) => Number(Boolean(a.virtualBotVsBot)) - Number(Boolean(b.virtualBotVsBot)))
+    for (const room of rooms) {
       const state = room.caroState ?? room.chessState ?? room.xiangqiState
       if (!state || state.winner || Date.now() < (state.startsAt ?? 0) || pendingBots.has(room.code) || (retryAt.get(room.code) ?? 0) > Date.now() || (room.virtualRoom && (virtualNextMoveAt.get(room.code) ?? 0) > Date.now())) continue
       const turn = room.caroState?.currentTurn ?? room.chessState?.turn ?? room.xiangqiState!.turn
@@ -170,16 +176,20 @@ export function startPlatformTick(context: {
     for (const code of virtualNextMoveAt.keys()) if (!store.getRoom(code)) virtualNextMoveAt.delete(code)
   } })
   const config = startScheduler({ name: 'config', intervalMs: 5000, immediate: true, timeoutMs: 1500, work: async signal => {
-    const rows = await boundedJob(prisma.platformConfig.findMany(), 1500, signal)
+    const rows = await boundedJob(prisma.platformConfig.findMany({ where: { OR: [
+      { key: { in: [...virtualConfigKeys, 'announcements', 'maintenance', 'chatBlockedWords'] } },
+      { key: { startsWith: 'words:' } }
+    ] } }), 1500, signal)
     if (signal.aborted || stopped) return
     if (applyNoticeConfig(rows)) io.emit('platform:notices', publicNotices())
+    context.applyVirtualConfig?.(rows)
     const games = rows.find(item => item.key === 'enabledGames')?.value
     if (Array.isArray(games)) context.setEnabledGames(games.filter((value): value is string => typeof value === 'string'))
     const words = rows.find(item => item.key === 'chatBlockedWords')?.value
     if (Array.isArray(words)) setBlockedWords(words.filter((word): word is string => typeof word === 'string'))
     setCustomWordPacks(Object.fromEntries(rows.filter(item => item.key.startsWith('words:') && Array.isArray(item.value)).map(item => [item.key.slice(6), item.value as string[]])))
   } })
-  const idle = (room: ActiveRoom) => (room.status === 'WAITING' || outcome(room)) &&
+  const idle = (room: ActiveRoom) => ((room.status === 'WAITING' && !room.virtualRoom) || outcome(room)) &&
     Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60000
   const cleanup = startScheduler({ name: 'cleanup', intervalMs: 250, work: () => {
     for (const [id, deadline] of disconnected) {
@@ -215,16 +225,18 @@ export function startPlatformTick(context: {
   } })
   const results = startScheduler({ name: 'results', intervalMs: 500, timeoutMs: 2000, work: async signal => {
     for (const room of store.allRooms()) if (room.matchId && outcome(room) && !announced.has(room.matchId)) {
-      if (!recorded.has(room.matchId) || (room.settings?.mode === 'RANKED' && !room.ratingResults)) {
-        await persistRoomProjection(prisma, { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: false } }, context.runtime); recorded.add(room.matchId)
+      const matchId = room.matchId
+      if (!recorded.has(matchId) || (room.settings?.mode === 'RANKED' && !room.ratingResults)) {
+        await persistRoomProjection(prisma, { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: false } }, context.runtime)
+        recorded.add(matchId)
       }
       if (signal.aborted || stopped) return
       await command(room, 'match:announced', () => {
         const current = store.getRoom(room.code)
-        if (!current || current.matchId !== room.matchId || !outcome(current)) return
+        if (!current || current.matchId !== matchId || !outcome(current)) return
         store.systemMessage(current, 'Ván đã kết thúc. Kết quả được lưu vào lịch sử trận.'); publish(current)
       })
-      announced.add(room.matchId)
+      announced.add(matchId)
       if (recorded.size > 10000) recorded.delete(recorded.values().next().value!)
       if (announced.size > 10000) announced.delete(announced.values().next().value!)
     }

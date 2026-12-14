@@ -23,6 +23,7 @@ const AdminUsers = lazy(() => import('../../features/admin/components/AdminUsers
 const AdminUserDetail = lazy(() => import('../../features/admin/components/AdminUserDetail'))
 const AdminWallets = lazy(() => import('../../features/admin/components/AdminWallets'))
 const AdminXuFinance = lazy(() => import('../../features/admin/components/AdminXuFinance'))
+const AdminVirtualRooms = lazy(() => import('../../features/admin/components/AdminVirtualRooms'))
 const AdminAudit = lazy(() => import('../../features/admin/components/AdminAudit'))
 const AdminContent = lazy(() => import('../../features/admin/components/AdminContent'))
 const AdminSeasons = lazy(() =>
@@ -96,6 +97,7 @@ export function AppRoutes() {
             {
               element: <ProtectedRoute adminOnly />,
               children: [
+                { path: 'virtual-rooms', element: <AdminVirtualRooms /> },
                 { path: 'wallets', element: <AdminWallets /> },
                 { path: 'xu-finance', element: <AdminXuFinance /> },
             { path: 'topups', element: <AdminTopups /> },

@@ -240,13 +240,13 @@ export function RoomDialogs() {
                   })
                 } else {
                   void run(async () => {
-                    await join({
+                    const joined = await join({
                       nickname: nick,
                       code: String(data.get('code')).trim().toUpperCase(),
                       password: dialog.password ? String(data.get('password') ?? '') : undefined,
                       spectator: data.has('spectator')
                     })
-                    setDialog(null)
+                    if (joined) setDialog(null)
                   })
                 }
               }}

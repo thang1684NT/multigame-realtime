@@ -13,6 +13,7 @@ import type { ChatRepository } from '../../modules/chat/repositories/chat.reposi
 import type { PrismaClient } from '@prisma/client'
 import { XuService } from '../../modules/xu/xu.service.js'
 import { fundRoom } from '../../modules/rooms/services/room-escrow.service.js'
+import { virtualJoinError, virtualJoinTerms } from '../../modules/rooms/services/virtual-join-terms.js'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
 import { XU_DEFAULT_STAKE } from '../../modules/xu/xu.constants.js'
 import {
@@ -167,6 +168,21 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       sendAck(ack, { ok: true, rooms: store.listPublicRooms() })
     })
 
+    // Read committed terms without creating a room event or changing membership.
+    socket.on('room:join-terms', (payload: unknown, ack?: SocketAck<{ result: ReturnType<typeof virtualJoinTerms> }>) => {
+      if (!rateLimiter.consume(socket.id, 'room:join-terms', 8, 30_000))
+        return sendAck(ack, { ok: false, error: 'Bạn kiểm tra phòng quá nhanh, vui lòng chờ 30 giây.' })
+      const parsed = roomCodePayloadSchema.safeParse(payload)
+      if (!parsed.success) return sendAck(ack, { ok: false, error: 'Mã phòng không hợp lệ.' })
+      const room = store.getRoom(parsed.data.code)
+      const result = store.getSocketRoomCode(socket.id) === parsed.data.code ? null : virtualJoinTerms(room)
+      if (result && room && (room.status !== 'WAITING' || room.players.length >= room.maxPlayers)) {
+        const canWatch = room.settings?.allowSpectators && (room.spectators?.length ?? 0) < 20
+        return sendAck(ack, { ok: false, error: canWatch ? 'Phòng AI đã đủ người chơi. Bạn có thể chọn vào xem.' : 'Phòng AI đã đủ người chơi.' })
+      }
+      sendAck(ack, { ok: true, result })
+    })
+
     registerRoomListener(socket, 'room:create', async (payload: unknown, ack?: SocketAck<{ room: PublicActiveRoom }>) => {
       if (!rateLimiter.consume(socket.id, 'room:create', 5, 60_000)) {
         sendAck(ack, { ok: false, error: 'Bạn tạo phòng quá nhanh, vui lòng thử lại sau ít phút.' })
@@ -229,9 +245,11 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
 
       const joinAccountId = socket.data.session?.accountId as string | undefined
       const alreadyJoined = store.getSocketRoomCode(socket.id) === parsed.data.code
-      if (xu && joinAccountId && !parsed.data.spectator) {
+      if (!alreadyJoined && !parsed.data.spectator) {
         const target = store.getRoom(parsed.data.code)
-        if (target && store.getSocketRoomCode(socket.id) !== target.code
+        const error = virtualJoinError(target, parsed.data.confirmedTerms)
+        if (error) return sendAck(ack, { ok: false, code: 'AI_CONFIRMATION_REQUIRED', error })
+        if (xu && joinAccountId && target
           && xuStakeApplicable(target.game, target.settings?.mode, target.settings?.botPractice)) {
           try {
             await xu.requireXuBalance(joinAccountId, target.settings?.xuStake ?? XU_DEFAULT_STAKE)
@@ -240,6 +258,8 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
             return
           }
         }
+        const changed = virtualJoinError(store.getRoom(parsed.data.code), parsed.data.confirmedTerms)
+        if (changed) return sendAck(ack, { ok: false, code: 'AI_CONFIRMATION_REQUIRED', error: changed })
       }
       const result = store.joinRoom({
         socketId: socket.id,

@@ -1,4 +1,5 @@
 import type { Account, PrismaClient } from '@prisma/client'
+import type { VirtualJoinTerms } from '@multigame/contracts'
 import { PublicError, hasDatabaseCode } from '../../../shared/errors/public.error.js'
 import { accountEvents } from '../../auth/services/auth.service.js'
 import { outcome } from '../../games/services/match-result.service.js'
@@ -7,6 +8,7 @@ import { LobbyStore, xuStakeApplicable, type ActiveRoom } from './room.service.j
 import { XuService } from '../../xu/xu.service.js'
 import { fundRoom, withAdmissionDraft, writeWithRoom } from './room-escrow.service.js'
 import { XU_DEFAULT_STAKE } from '../../xu/xu.constants.js'
+import { virtualJoinError } from './virtual-join-terms.js'
 
 function fail(status: number, code: string, message: string): never {
   throw new PublicError(status, code, message)
@@ -163,6 +165,7 @@ export class RoomInvites {
     input: {
       inviteId: string
       action: 'ACCEPT' | 'DECLINE'
+      confirmedTerms?: VirtualJoinTerms
       password?: string
       spectator?: boolean
     }
@@ -205,7 +208,12 @@ export class RoomInvites {
       fail(410, 'INVITER_LEFT', 'Người mời đã rời phòng.')
     await this.assertFriends(invite.senderId, account.id)
     await this.assertNotBlocked(account.id, room)
-    if (!input.spectator && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
+    const takingSeat = !input.spectator && this.store.getSocketRoomCode(socketId) !== room.code
+    if (takingSeat) {
+      const error = virtualJoinError(room, input.confirmedTerms)
+      if (error) fail(409, 'AI_CONFIRMATION_REQUIRED', error)
+    }
+    if (takingSeat && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
       await new XuService(this.prisma).requireXuBalance(account.id, room.settings?.xuStake ?? XU_DEFAULT_STAKE)
     }
     const currentCode = this.store.getSocketRoomCode(socketId),
@@ -217,6 +225,12 @@ export class RoomInvites {
     )
       fail(409, 'ACTIVE_MATCH', 'Hãy rời ván hiện tại trước khi nhận lời mời.')
     return withAdmissionDraft(this.prisma, this.store, socketId, room.code, async () => {
+      const destination = this.store.getRoom(room.code)
+      if (destination?.id !== invite.roomId) fail(410, 'ROOM_UNAVAILABLE', 'Phòng của lời mời đã đóng.')
+      if (!input.spectator && currentCode !== room.code) {
+        const error = virtualJoinError(destination, input.confirmedTerms)
+        if (error) fail(409, 'AI_CONFIRMATION_REQUIRED', error)
+      }
       const joined = this.store.joinRoom({
         socketId,
         code: room.code,

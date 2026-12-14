@@ -51,6 +51,9 @@ function leaveResult(value: unknown): value is LeaveResult {
 }
 export async function persistRoomProjection(prisma: PrismaClient, value: unknown, runtime?: RoomRuntime) {
   if (!leaveResult(value)) return
+  if (runtime && !value.projection.abort && value.projection.room.virtualRoom && outcome(value.projection.room)) {
+    return runtime.recordVirtualMatch(value.projection.room)
+  }
   await persistMatch(prisma, value.projection.room)
   if (value.projection.abort) {
     await prisma.matchRecord.updateMany({
@@ -118,6 +121,7 @@ function canonical(value: unknown): unknown {
 
 /** One owner per backend. Drafts remain invisible until the durable event transaction commits. */
 export class RoomRuntime {
+  private virtualResults = new Map<string, Promise<void>>()
   private tails = new Map<string, Promise<unknown>>()
   private sequences = new Map<string, number>()
   private stopped = false
@@ -126,7 +130,25 @@ export class RoomRuntime {
   private uncertainEffects = new Map<string, Array<() => unknown>>()
   private uncertain = new Map<string, { actorId: string; actionId: string; eventActionId: string; fingerprint: string; sequence: number }>()
   constructor(readonly store: LobbyStore, readonly prisma: PrismaClient, readonly namespace = 'main',
-    private readonly dirty: (code: string, sequence: number) => void = () => {}) {}
+    private readonly dirty: (code: string, sequence: number) => void = () => {},
+    private readonly recorded = new Set<string>()) {}
+
+  // A move, the result scheduler and a checkpoint can observe the same terminal board.
+  // Share only casual virtual results. Ranked rooms still need their rating projection.
+  async recordVirtualMatch(room: ActiveRoom) {
+    const id = room.matchId
+    if (!id || !room.virtualRoom || room.settings?.mode !== 'CASUAL' || !outcome(room))
+      throw new Error('Expected a finished virtual match.')
+    if (this.recorded.has(id)) return
+    const running = this.virtualResults.get(id)
+    if (running) return running
+    const write = persistMatch(this.prisma, room).then(() => {
+      this.recorded.add(id)
+      if (this.recorded.size > 10000) this.recorded.delete(this.recorded.values().next().value!)
+    }).finally(() => this.virtualResults.delete(id))
+    this.virtualResults.set(id, write)
+    return write
+  }
 
   async restore() {
     const checkpoints = await this.prisma.roomCheckpoint.findMany({ where: { namespace: this.namespace } })
@@ -144,13 +166,16 @@ export class RoomRuntime {
       where: { namespace: this.namespace, ...(checkpoints.length ? { roomCode: { notIn: checkpoints.map(checkpoint => checkpoint.roomCode) } } : {}) },
       orderBy: [...orderBy]
     })
-    for (let i = 0; i < checkpoints.length; i += 8) {
-      const batch = checkpoints.slice(i, i + 8)
-      const remainders = await Promise.all(batch.map(checkpoint => this.prisma.roomEvent.findMany({
-        where: { namespace: this.namespace, roomCode: checkpoint.roomCode, sequence: { gt: checkpoint.sequence } },
-        orderBy: [{ sequence: 'asc' }]
-      })))
-      for (const rows of remainders) events.push(...rows)
+    // Expired virtual rooms leave many small tombstones. Group their sequence filters
+    // to avoid a network round-trip per historical room during startup.
+    const batchSize = 100
+    for (let i = 0; i < checkpoints.length; i += batchSize) {
+      const batch = checkpoints.slice(i, i + batchSize)
+      const rows = await this.prisma.roomEvent.findMany({
+        where: { namespace: this.namespace, OR: batch.map(({ roomCode, sequence }) => ({ roomCode, sequence: { gt: sequence } })) },
+        orderBy: [...orderBy]
+      })
+      events.push(...rows)
     }
     events.sort((a, b) => a.roomCode.localeCompare(b.roomCode) || a.sequence - b.sequence)
     // A room that is neither checkpointed nor present in memory has no base state: its
@@ -179,11 +204,11 @@ export class RoomRuntime {
     // A process can stop after its event commit and before projecting a removed room's result.
     for (const event of events) await persistRoomProjection(this.prisma, event.response)
     try {
-      for (let i = 0; i < checkpoints.length; i += 8) {
-        const batch = checkpoints.slice(i, i + 8)
-        await Promise.all(batch.map(checkpoint => this.prisma.roomEvent.deleteMany({
-          where: { namespace: this.namespace, roomCode: checkpoint.roomCode, sequence: { lte: checkpoint.sequence } }
-        })))
+      for (let i = 0; i < checkpoints.length; i += batchSize) {
+        const batch = checkpoints.slice(i, i + batchSize)
+        await this.prisma.roomEvent.deleteMany({
+          where: { namespace: this.namespace, OR: batch.map(({ roomCode, sequence }) => ({ roomCode, sequence: { lte: sequence } })) }
+        })
       }
     } catch (error) {
       console.error('Failed to prune checkpointed room events during restore.', error)
@@ -435,7 +460,8 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
       const activeCode = runtime.store.getSocketRoomCode(socket.id)
       const room = activeCode ? runtime.store.getRoom(activeCode) : undefined
       // Terminal projections retain the existing immediate history/Elo contract. Normal moves only commit their event.
-      if (room && outcome(room) && !room.ratingResults) await persistRoomProjection(runtime.prisma, { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: false } }, runtime)
+      if (room && outcome(room) && !room.ratingResults && (!leaveResult(response) || response.projection.room.matchId !== room.matchId))
+        await persistRoomProjection(runtime.prisma, { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: false } }, runtime)
       ack?.(leaveResult(response) ? response.response : response)
     }).catch(error => ack?.({ ok: false, code: error instanceof PublicError ? error.code : 'REQUEST_REJECTED', error: error instanceof Error ? error.message : 'Thao tác thất bại.' }))
     listenerTails.set(socket, listener.then(() => {}, () => {}))

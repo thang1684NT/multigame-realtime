@@ -46,7 +46,7 @@ const xuConfigInput = z.strictObject({
   dailyEnabled: z.boolean().optional()
 })
 
-function normalizeConfig(raw: unknown): XuConfig {
+export function normalizeConfig(raw: unknown): XuConfig {
   const merged = { ...XU_CONFIG_DEFAULTS, ...(raw && typeof raw === 'object' ? raw as Partial<XuConfig> : {}) }
   merged.presets = [...new Set(merged.presets.filter(value => Number.isInteger(value) && value >= merged.minStake && value <= merged.maxStake))].sort((a, b) => a - b)
   if (!merged.presets.length) merged.presets = [XU_DEFAULT_STAKE]

@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type { ActiveRoom } from '../../rooms/services/room.service.js'
+import { recordVirtualProfileResult } from '../../rooms/services/virtual-profile-stats.service.js'
 import { botKey, humanKey, recordChessRatings } from './chess-rating.service.js'
 import { recordXiangqiRatings, restoreXiangqiRatings } from './xiangqi-rating.service.js'
 import { settleStakeTx, SYSTEM_BOT_WINNER } from '../../xu/xu.service.js'
@@ -71,11 +72,12 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
   const result = outcome(room)
   if (!result) return
   const ratingResults = await prisma.$transaction(async (tx) => {
+    const endedAt = new Date()
     const changed = await tx.matchRecord.updateMany({
       where: { id: matchId, status: 'IN_GAME' },
       data: {
         status: 'FINISHED',
-        endedAt: new Date(),
+        endedAt,
         result: json(result),
         participants: json(participants),
         finalState: json(room.caroState ?? room.chessState ?? room.xiangqiState ?? room.pictionaryState),
@@ -105,6 +107,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
           after: change.after, placementPlayed: row.placementPlayed }] : []
       })
     }
+    await recordVirtualProfileResult(tx, room, result, endedAt)
     if (room.xuStakeId) {
       const winnerPlayer = !result.draw && result.winners.length === 1
         ? room.players.find(player => player.socketId === result.winners[0])

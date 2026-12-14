@@ -18,7 +18,7 @@ export async function createSnapshotAdapter(context: {
   let stopped = false, stopping: Promise<void> | undefined
   const dirty = new Set<string>(), messageIds = new Map<string, Set<string>>()
   const versions = new Map<string, number>()
-  const runtime = new RoomRuntime(store, prisma, snapshotKey, code => dirty.add(code))
+  const runtime = new RoomRuntime(store, prisma, snapshotKey, code => dirty.add(code), recorded)
   const old = await prisma.runtimeSnapshot.findUnique({ where: { id: snapshotKey } })
   if (old && Array.isArray(old.state)) store.importState(old.state as unknown as ActiveRoom[])
   await runtime.restore()
@@ -71,16 +71,19 @@ export async function createSnapshotAdapter(context: {
         let saved = false
         for (let attempt = 0; attempt < 3 && !saved; attempt++) {
           try {
-            await prisma.$transaction(async tx => {
-              const key = { namespace: snapshotKey, roomCode: code }
-              const row = await tx.roomCheckpoint.findUnique({ where: { namespace_roomCode: key } })
-              if (row && row.sequence > sequence) return
-              await tx.roomCheckpoint.upsert({ where: { namespace_roomCode: key }, create: { ...key, sequence, state: json(state) }, update: { sequence, state: json(state) } })
+            const key = { namespace: snapshotKey, roomCode: code }
+            const data = { sequence, state: json(state) }
+            // Most checkpoints already exist. Compare the sequence in the write itself
+            // so a late flush can never replace a newer state.
+            const updated = await prisma.roomCheckpoint.updateMany({ where: { ...key, sequence: { lte: sequence } }, data })
+            if (!updated.count) await prisma.roomCheckpoint.upsert({
+              where: { namespace_roomCode: key }, create: { ...key, ...data }, update: {}, select: { sequence: true }
             })
             realtimeMetrics.count('checkpoint_bytes', Buffer.byteLength(JSON.stringify(state)))
             if (state) {
               if (state.matchId && outcome(state) && !recorded.has(state.matchId)) {
-                await persistMatch(prisma, state)
+                if (state.virtualRoom) await runtime.recordVirtualMatch(state)
+                else await persistMatch(prisma, state)
                 recorded.add(state.matchId)
               }
               let ids = messageIds.get(code)

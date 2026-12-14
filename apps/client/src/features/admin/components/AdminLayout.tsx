@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeft,
   Bell,
+  Bot,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -62,6 +63,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { path: 'appeals', name: 'Kháng cáo khóa', icon: Scale },
       { path: 'chat', name: 'Log chat', icon: MessagesSquare },
       { path: 'rooms', name: 'Phòng hoạt động', icon: DoorOpen },
+      { path: 'virtual-rooms', name: 'Phòng ảo', icon: Bot, admin: true },
       { path: 'matches', name: 'Trận đấu', icon: Swords }
     ]
   },

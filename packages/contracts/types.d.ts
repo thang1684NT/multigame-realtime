@@ -162,7 +162,18 @@ export type ActiveRoom = {
   createdAt: string
 }
 
+/** The player confirms these server-provided terms before taking a seat against AI. */
+export type VirtualJoinTerms = {
+  virtualRoom: true
+  roomId: string
+  game: GameKey
+  botPractice: boolean
+  xuStake: number
+}
+
 export type PublicRoomSummary = {
+  virtualRoom?: boolean
+  botPractice?: boolean
   xuStake?: number
   status?: 'WAITING' | 'PLAYING'
   allowSpectators?: boolean

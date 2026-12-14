@@ -1,4 +1,3 @@
-import type { ActiveRoom } from '@multigame/contracts'
 import { ArrowRight, KeyRound, Settings2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -64,12 +63,12 @@ export default function NotificationsPage() {
     const data = new FormData(event.currentTarget)
     const spectator = data.get('role') === 'spectator'
     void room.run(async () => {
-      const result = await room.command<ActiveRoom>('room:invite:respond', {
+      const result = await room.acceptInvite(invite.room.code, {
         inviteId: invite.id,
-        action: 'ACCEPT',
         password: invite.hasPassword ? String(data.get('password')) : undefined,
         spectator
       })
+      if (!result) return
       setSelectedId(null)
       await refresh()
       room.enter(result)

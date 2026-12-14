@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BookOpen,
+  Bot,
   ClipboardList,
   Coins,
   DoorOpen,
@@ -55,6 +56,7 @@ const PAGES: { path: string; name: string; icon: ReactNode; hint: string; keywor
   { path: 'appeals', name: 'Kháng cáo khóa', icon: <Scale size={16} />, hint: '', keywords: 'khang cao khoa appeal' },
   { path: 'chat', name: 'Log chat', icon: <MessagesSquare size={16} />, hint: '', keywords: 'log chat tin nhan' },
   { path: 'rooms', name: 'Phòng hoạt động', icon: <DoorOpen size={16} />, hint: '', keywords: 'phong hoat dong room' },
+  { path: 'virtual-rooms', name: 'Phòng ảo', icon: <Bot size={16} />, hint: '', keywords: 'phong ao virtual rooms bot ai tu dong tai chinh lich su', admin: true },
   { path: 'matches', name: 'Trận đấu', icon: <Swords size={16} />, hint: 'G M', keywords: 'tran dau match lich su' },
   { path: 'games', name: 'Trò chơi', icon: <Gamepad2 size={16} />, hint: '', keywords: 'tro choi game catalog', admin: true },
   { path: 'word-sets', name: 'Bộ từ', icon: <BookOpen size={16} />, hint: '', keywords: 'bo tu word sets pictionary', admin: true },

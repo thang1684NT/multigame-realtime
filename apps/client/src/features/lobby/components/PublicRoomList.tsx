@@ -69,6 +69,9 @@ export default function PublicRoomList({
       {rooms.slice(0, limit).map((room) => {
         const needsSpectator = room.status === 'PLAYING' || room.playerCount >= room.maxPlayers
         const spectate = needsSpectator && Boolean(room.allowSpectators)
+        const aiLabel = room.botVsBot ? 'AI đấu AI' : room.virtualRoom ? 'Đấu AI' : ''
+        const stakeLabel = room.botVsBot ? '' : room.virtualRoom && room.botPractice ? 'Miễn phí'
+          : room.xuStake ? `Cược ${room.virtualRoom ? room.xuStake.toLocaleString('vi-VN') : formatCompactCoins(room.xuStake)} Xu` : ''
         const format = roomFormat(room)
         const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : '✎'
         const versus = room.playerCount >= 2
@@ -78,7 +81,7 @@ export default function PublicRoomList({
           type="button"
           className={`room-preview${room.status === 'PLAYING' ? ' room-card-live' : ''}`}
           disabled={busy || room.locked || (needsSpectator && (!room.allowSpectators || (room.spectatorCount ?? 0) >= 20))}
-          aria-label={(spectate ? 'Xem trận ' : 'Tham gia phòng ') + room.name}
+          aria-label={[(spectate ? 'Xem trận ' : 'Tham gia phòng ') + room.name, aiLabel, room.virtualRoom && stakeLabel].filter(Boolean).join(' · ')}
           onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
         >
           <span className="room-card-top">
@@ -106,6 +109,7 @@ export default function PublicRoomList({
           </span>
           <span className="room-preview-copy">
             <span className="room-preview-title">
+              {aiLabel && <span className="room-elo-chip">{aiLabel}</span>}
               <strong>{room.name}</strong>
               {room.locked ? (
                 <LockKeyhole size={13} aria-label="Phòng khóa" />
@@ -115,7 +119,7 @@ export default function PublicRoomList({
             </span>
             <span className="room-preview-meta">{format}</span>
             <span className="room-card-foot">
-              {room.xuStake ? <span className="room-elo-chip room-xu-chip"><Coins size={11} aria-hidden="true" />Cược {formatCompactCoins(room.xuStake)} Xu</span> : room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
+              {stakeLabel ? <span className="room-elo-chip room-xu-chip"><Coins size={11} aria-hidden="true" />{stakeLabel}</span> : room.hostElo !== undefined && <span className="room-elo-chip"><Gauge size={11} aria-hidden="true" />Elo {room.hostElo}</span>}
               {(room.spectatorCount ?? 0) > 0 && <span className="room-spectators" title={`${room.spectatorCount} người xem`}><Eye size={12} aria-hidden="true" />{room.spectatorCount}</span>}
               <span className="room-join-arrow" title={spectate ? 'Xem trận' : 'Vào phòng'}>
                 {spectate ? <Eye size={14} /> : <ArrowRight size={14} />}

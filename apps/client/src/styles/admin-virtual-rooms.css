@@ -1,0 +1,294 @@
+.vr-stats.admin-kpi-grid {
+  margin-bottom: var(--space-3);
+}
+.vr-stats .admin-kpi:nth-child(2) { --kpi: var(--success); }
+.vr-stats .admin-kpi:nth-child(3) { --kpi: var(--warning); }
+.vr-stats .admin-kpi:nth-child(4) { --kpi: var(--accent); }
+.vr-stats .admin-kpi > small,
+.vr-room small,
+.vr-identity small,
+.vr-targets small,
+.vr-updated {
+  display: block;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  line-height: 1.65;
+}
+.vr-between,
+.vr-identity,
+.admin-shell .vr-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.vr-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.vr-targets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.vr-targets > div + div {
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--line);
+}
+.vr-targets .vr-between span {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.vr-targets progress,
+.vr-weight progress {
+  display: block;
+  width: 100%;
+  height: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--line);
+  accent-color: var(--focus);
+}
+.vr-targets progress { margin-block: var(--space-2); }
+.vr-targets progress::-webkit-progress-bar,
+.vr-weight progress::-webkit-progress-bar { background: var(--line); }
+.vr-targets progress::-webkit-progress-value,
+.vr-weight progress::-webkit-progress-value { background: var(--focus); }
+.vr-updated {
+  text-align: end;
+  margin: var(--space-2) 0;
+}
+.vr-tabs.admin-detail-tabs {
+  overflow: visible;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+.vr-tabs .admin-detail-tab:focus-visible,
+.vr-games button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: calc(-1 * var(--space-1));
+}
+.vr-fields {
+  display: grid;
+  gap: var(--space-3);
+  align-items: end;
+}
+.vr-fields label,
+.vr-identity > label:not(.vr-check),
+.admin-shell .vr-check {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.vr-fields label:not(.vr-check),
+.vr-identity > label:not(.vr-check) {
+  display: grid;
+  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr);
+}
+.vr-identity > label:not(.vr-check) { flex: 1; }
+.admin-shell .vr-check {
+  min-height: var(--space-10);
+  cursor: pointer;
+}
+.admin-shell .vr-check:has(input:disabled) { cursor: default; }
+.vr-fields :is(input, select):disabled { opacity: 0.65; }
+.vr-filters {
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  margin-bottom: var(--space-4);
+}
+.vr-filters .admin-search {
+  min-width: 0;
+  padding-inline: var(--space-3);
+}
+.admin-shell .vr-filters .admin-search input {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.vr-list { overflow: hidden; }
+.vr-bulk {
+  padding: var(--space-2) var(--space-4);
+  background: var(--panel-soft);
+}
+.vr-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  align-items: center;
+  border-top: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+}
+.vr-room:hover { background: var(--panel-raised); }
+.vr-room.is-selected { background: color-mix(in srgb, var(--focus) 7%, var(--panel)); }
+.vr-room .vr-identity { align-items: start; }
+.vr-room .vr-check {
+  min-height: var(--space-5);
+  flex-shrink: 0;
+}
+.vr-room code {
+  color: var(--focus);
+  font-family: var(--font-family-mono);
+}
+.vr-room .admin-status { margin-top: var(--space-1); }
+.vr-room .vr-row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+.vr-row-actions .btn { justify-content: center; }
+.vr-list .admin-pagination,
+.vr-list .admin-pagination > div { flex-wrap: wrap; }
+.vr-games.admin-range-tabs { margin-bottom: var(--space-4); }
+.vr-games button { flex: auto; }
+.vr-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.vr-limits,
+.vr-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vr-editor { gap: var(--space-4); }
+.vr-note {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+.vr-tiers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.vr-tier-preview {
+  display: grid;
+  gap: var(--space-1);
+  background: var(--panel-soft);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+.vr-tier {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+.vr-tier legend {
+  font-weight: 600;
+  padding-inline: var(--space-1);
+}
+.vr-tier .vr-fields {
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.vr-tier .vr-fields label { font-size: var(--font-size-xs); }
+.vr-tier .vr-fields input {
+  min-width: 0;
+  padding-inline: var(--space-1);
+}
+.vr-tier input[aria-invalid='true'] { border-color: var(--danger); }
+.vr-tier .vr-between { margin-top: var(--space-1); }
+.vr-tier small {
+  flex: 1;
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.vr-tier[aria-current='true'] {
+  color: var(--focus);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--focus) 8%, var(--panel));
+}
+.vr-weights { margin-top: var(--space-5); }
+.vr-weights legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+}
+.vr-weights .vr-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vr-weight label {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+.vr-weight > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.vr-weight progress { min-width: 0; }
+.vr-save {
+  position: sticky;
+  z-index: 1;
+  bottom: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.vr-profiles {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.vr-profiles article {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.vr-profiles code {
+  color: var(--focus);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+@media (max-width: 1150px) {
+  .vr-settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .vr-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vr-filters > :first-child { grid-column: 1 / -1; }
+  .vr-room { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vr-room .vr-row-actions { justify-content: end; }
+}
+@media (max-width: 740px) {
+  .vr-targets { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .vr-targets > div + div { border: 0; padding: 0; }
+  .vr-tabs.admin-detail-tabs,
+  .vr-filters,
+  .vr-weights .vr-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vr-tabs .admin-detail-tab {
+    padding-inline: var(--space-1);
+    justify-content: center;
+    white-space: normal;
+    height: auto;
+    min-height: var(--space-12);
+  }
+  .vr-room { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .vr-room .vr-row-actions { display: flex; justify-content: start; }
+  .vr-room .vr-row-actions .btn { flex: 1 1 40%; }
+  .vr-list .admin-pagination > div { gap: var(--space-1); }
+  .vr-save .admin-inline-actions { width: 100%; }
+}
+@media (max-width: 500px) {
+  .vr-editor { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .vr-save { padding: var(--space-3); }
+  .vr-save .btn { padding-inline: var(--space-2); }
+  .vr-stats .admin-kpi > div { gap: var(--space-1); }
+}

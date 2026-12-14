@@ -6,6 +6,7 @@ import { serialTransaction } from '../../shared/database/transaction.js'
 import { pageQuery } from '../cosmetics/cosmetics.schemas.js'
 import { requireAdmin } from '../cosmetics/cosmetics.service.js'
 import { getXuConfig } from './xu-config.service.js'
+import { checkBotFunding } from './bot-finance.service.js'
 
 export {
   XU_PER_VANG, XU_NEWBIE_GRANT, XU_DAILY_GRANT, XU_MIN_STAKE, XU_MAX_STAKE,
@@ -393,6 +394,8 @@ export class XuService {
       }
       const fundKey = `stake:${stake.id}:botfund`
       if (!await tx.systemXuLedger.findUnique({ where: { idempotencyKey: fundKey } })) {
+        const fundedAt = new Date()
+        await checkBotFunding(tx, stake.stake, fundedAt)
         await tx.systemWallet.upsert({ where: { id: 'platform' }, create: { id: 'platform', balance: 0 }, update: {} })
         const debited = await tx.systemWallet.updateMany({
           where: { id: 'platform', balance: { gt: -1000000000 } },
@@ -404,7 +407,7 @@ export class XuService {
           data: {
             amount: -stake.stake, balanceAfter: system.balance, kind: 'BOT_STAKE_FUND',
             reason: `Quỹ hệ thống đặt ${stake.stake} Xu thay đối thủ ảo (bàn ${stake.roomCode})`,
-            idempotencyKey: fundKey, accountId: input.humanId, matchStakeId: stake.id
+            idempotencyKey: fundKey, accountId: input.humanId, matchStakeId: stake.id, createdAt: fundedAt
           }
         })
       }

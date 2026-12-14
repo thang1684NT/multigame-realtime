@@ -5,7 +5,7 @@ import { fundRoom, fundRoomSide } from '../../modules/rooms/services/room-escrow
 import { XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
 import { tryStartPendingRanked } from '../../modules/rooms/services/ranked-ready.js'
 import type { GatewayContext } from '../events/gateway-context.js'
-import { codeSchema, settingsSchema } from '../events/room.schemas.js'
+import { codeSchema, settingsSchema, virtualJoinTermsSchema } from '../events/room.schemas.js'
 export function registerRoomsGateway(context: GatewayContext) {
   const { io, store, prisma, socket, invites, publish, handle, roomFor, enabledGames } = context
   handle(
@@ -81,6 +81,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     z.strictObject({
       inviteId: z.string().uuid(),
       action: z.enum(['ACCEPT', 'DECLINE']),
+      confirmedTerms: virtualJoinTermsSchema.optional(),
       password: z.string().max(64).optional(),
       spectator: z.boolean().optional()
     }),

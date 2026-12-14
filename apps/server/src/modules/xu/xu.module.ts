@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { HttpContext } from '../../shared/interfaces/application.interface.js'
 import { dailyMissionParams, XuService } from './xu.service.js'
 import { getXuConfig, updateXuConfig } from './xu-config.service.js'
+import { botAdminActivity, botFinanceHistory, botFinanceSummary, updateBotFinanceLimits } from './bot-finance.service.js'
 import { requireStepUp } from '../admin/services/admin-step-up.js'
 import { requireAdmin } from '../cosmetics/cosmetics.service.js'
 
@@ -40,6 +41,28 @@ export function registerXuModule(context: HttpContext) {
     requireAdmin(ctx.account)
     const days = Number(typeof req.query.days === 'string' ? req.query.days : 14)
     return service.financeSummary(Number.isFinite(days) ? days : 14)
+  }, true, true, true))
+  router.get('/admin/xu/bot-finance', endpoint(async (req, _res, ctx) => {
+    requireAdmin(ctx.account)
+    emptyInput.parse(req.query)
+    emptyInput.optional().parse(req.body)
+    return botFinanceSummary(context.prisma)
+  }, true, true, true))
+  router.get('/admin/xu/bot-finance/history', endpoint(async (req, _res, ctx) => {
+    requireAdmin(ctx.account)
+    emptyInput.optional().parse(req.body)
+    return botFinanceHistory(context.prisma, req.query)
+  }, true, true, true))
+  router.get('/admin/xu/bot-finance/activity', endpoint(async (req, _res, ctx) => {
+    requireAdmin(ctx.account)
+    emptyInput.optional().parse(req.body)
+    return botAdminActivity(context.prisma, req.query)
+  }, true, true, true))
+  router.put('/admin/xu/bot-finance/limits', endpoint(async (req, _res, ctx) => {
+    requireAdmin(ctx.account)
+    await requireStepUp(ctx)
+    emptyInput.parse(req.query)
+    return updateBotFinanceLimits(context.prisma, ctx.account, req.body)
   }, true, true, true))
   router.get('/admin/xu/stakes', endpoint(async (req, _res, ctx) => {
     requireAdmin(ctx.account)

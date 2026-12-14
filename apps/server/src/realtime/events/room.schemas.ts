@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
 export const settingsSchema = z.strictObject({
   allowUndo: z.boolean().optional(),
   wordSetKey: z.string().max(80).optional(),
@@ -34,7 +35,15 @@ export const createRoomSchema = z.strictObject({
   settings: settingsSchema.optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
 })
+export const virtualJoinTermsSchema = z.strictObject({
+  virtualRoom: z.literal(true),
+  roomId: z.string().uuid(),
+  game: createRoomSchema.shape.game,
+  botPractice: z.boolean(),
+  xuStake: z.union([z.literal(0), z.number().int().min(XU_MIN_STAKE).max(XU_MAX_STAKE)])
+})
 export const joinRoomSchema = z.strictObject({
+  confirmedTerms: virtualJoinTermsSchema.optional(),
   password: z.string().max(64).optional(),
   spectator: z.boolean().optional(),
   nickname: nicknameSchema,

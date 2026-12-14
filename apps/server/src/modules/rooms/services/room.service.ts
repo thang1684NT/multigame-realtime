@@ -35,8 +35,11 @@ export type ActiveRoom = {
   matchmakingManaged?: boolean
   /** Generic matchmaking-paired casual room (players preset ready by pairing; host starts manually). */
   pairedRoom?: boolean
-  /** System-seeded casual room hosted by a bot persona (test/lobby seeding only, never serialized to clients). */
+  /** Bot-hosted casual rooms have their own lifecycle, independent of ranked matchmaking. */
   virtualRoom?: boolean
+  virtualManual?: boolean
+  virtualRetiring?: boolean
+  virtualProfileId?: string
   virtualBotVsBot?: boolean
   virtualExpiresAt?: number
   virtualBotReadyAt?: number
@@ -82,6 +85,8 @@ export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState'> & {
 }
 
 export type PublicRoomSummary = {
+  virtualRoom: boolean
+  botPractice: boolean
   status: RoomStatus
   allowSpectators: boolean
   spectatorCount: number
@@ -243,7 +248,7 @@ export class LobbyStore {
   listPublicRooms(): PublicRoomSummary[] {
     const summaries: PublicRoomSummary[] = []
     for (const room of this.rooms.values()) {
-      if (room.visibility !== 'PUBLIC') continue
+      if (room.visibility !== 'PUBLIC' || room.virtualRetiring) continue
       if (room.status === 'PLAYING' && !room.settings?.allowSpectators) continue
       this.ensureBotAvatars(room)
       const host = room.players.find((player) => player.socketId === room.hostSocketId)
@@ -259,6 +264,8 @@ export class LobbyStore {
         turnSeconds: room.settings?.turnSeconds,
         chessPool: room.settings?.chessPool,
         xiangqiVariant: room.settings?.xiangqiVariant,
+        virtualRoom: Boolean(room.virtualRoom),
+        botPractice: Boolean(room.settings?.botPractice),
         xuStake: room.settings?.xuStake,
         roundSeconds: room.settings?.roundSeconds,
         code: room.code,
@@ -373,6 +380,7 @@ export class LobbyStore {
       return { ok: true, room, leftPrevious: null }
     if (input.accountId && room.kickedAccountIds?.includes(input.accountId))
       return { ok: false, error: 'Bạn đã bị quản trị viên mời ra khỏi phòng này.' }
+    if (room.virtualRetiring) return { ok: false, error: 'Phòng đang chờ đóng.' }
     if (room.settings?.locked && !(input.spectator && room.matchmakingManaged && room.settings.allowSpectators))
       return { ok: false, error: 'Phòng đang bị khóa.' }
     if (room.passwordHash && !verifyRoomPassword(input.password ?? '', room.passwordHash))
@@ -415,6 +423,8 @@ export class LobbyStore {
     }
 
     const leftPrevious = this.leaveRoom(input.socketId)
+    // Keep a full ready window for a player who joined near the end of a virtual listing.
+    if (room.virtualRoom) room.virtualExpiresAt = Math.max(room.virtualExpiresAt ?? 0, Date.now() + 5 * 60000)
     room.players.push({
       socketId: input.socketId,
       nickname: input.nickname,
@@ -441,7 +451,7 @@ export class LobbyStore {
     if (wasPlayer && room.xuStakeId) clearRoomStake(room)
     room.players = room.players.filter((player) => player.socketId !== socketId)
     room.spectators = room.spectators?.filter((player) => player.socketId !== socketId)
-    if (room.players.length === 0 || room.players.every((player) => player.isBot)) {
+    if (room.players.length === 0 || (wasPlayer && room.players.every((player) => player.isBot))) {
       this.rooms.delete(code)
       this.expiredCodes.add(code)
       if (this.expiredCodes.size > MAX_EXPIRED_CODES) {
@@ -496,6 +506,7 @@ export class LobbyStore {
     }
     if (room.matchmakingManaged && room.matchId)
       return { ok: false, error: 'Hãy tìm trận xếp hạng mới để ghép đối thủ theo Elo hiện tại.' }
+    if (room.virtualRetiring && room.matchId) return { ok: false, error: 'Phòng sắp đóng. Hãy chọn phòng mới để chơi tiếp.' }
 
     if (
       room.status === 'PLAYING' &&
