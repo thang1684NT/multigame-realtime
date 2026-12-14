@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   KeyRound,
+  Link2,
   LockKeyhole,
   LogOut,
   MessageCircle,
@@ -101,6 +102,8 @@ export default function RoomPage() {
       room.unoState?.winnerSocketId ||
       room.pictionaryState?.status === 'FINISHED'
     )
+  // Pictionary lays out its own players and chat around the board once a game is on.
+  const inlinePanels = room.game === 'PICTIONARY' && started
   const readyDeadline = room.matchId ? undefined : room.readyDeadlineAt || undefined
   const canStart = host && !started && !readyDeadline && room.players.length >= meta.minimum && xuBothAccepted(room)
   const waitingForBot = room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined)
@@ -191,7 +194,7 @@ export default function RoomPage() {
       </div>}
       <BoardViewContext.Provider value={!self ? perspective : null}>
       <div
-        className={`room-workspace ${started ? 'playing' : ''} ${started && room.game !== 'PICTIONARY' ? 'board-workspace' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
+        className={`room-workspace ${inlinePanels ? 'pictionary-workspace' : ''} ${started ? 'playing' : ''} ${started && room.game !== 'PICTIONARY' ? 'board-workspace' : ''} ${started && room.game === 'CHESS' ? 'chess-workspace' : ''}`}
       >
         <section className="room-stage">
           {started ? (
@@ -217,7 +220,9 @@ export default function RoomPage() {
                 <p>
                   {room.players.length}/{room.maxPlayers} người chơi ·{' '}
                   {room.players.length < meta.minimum
-                    ? 'Đang chờ thêm bạn'
+                    ? room.game === 'PICTIONARY'
+                      ? `Cần thêm ${meta.minimum - room.players.length} người nữa để bắt đầu`
+                      : 'Đang chờ thêm bạn'
                     : waitingForBot ? 'Đang chờ máy sẵn sàng…' : 'Đủ người. Cùng sẵn sàng nhé!'}
                 </p>
                 {readyDeadline && <p className="ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : <ReadyCountdown deadline={readyDeadline} />}</p>}
@@ -230,6 +235,21 @@ export default function RoomPage() {
                     >
                       <Check size={18} />
                       {self.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'}
+                    </Button>
+                  )}
+                  {self && room.game === 'PICTIONARY' && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        const link = `${window.location.origin}/rooms/${room.code}`
+                        void navigator.clipboard
+                          .writeText(link)
+                          .then(() => toast(room.hasPassword ? 'Đã sao chép link mời. Nhớ gửi cả mật khẩu phòng.' : 'Đã sao chép link mời.'))
+                          .catch(() => toast('Gửi bạn bè link này: ' + link, 'info'))
+                      }}
+                    >
+                      <Link2 size={17} />
+                      Sao chép link mời
                     </Button>
                   )}
                   {canStart && (
@@ -295,8 +315,8 @@ export default function RoomPage() {
             </p>
           )}
         </section>
-        <aside className="room-sidebar">
-          {(!started || room.game === 'PICTIONARY') && <RoomPlayers room={room} />}
+        {!inlinePanels && <aside className="room-sidebar">
+          {!started && <RoomPlayers room={room} />}
           {started && <MatchScoreboard room={room} />}
           {!fullscreen.active && room.chessState && <ChessSidebar room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} />}
           <RoomSidebar
@@ -304,12 +324,12 @@ export default function RoomPage() {
             socket={connected ? socket : null}
             currentSocketId={socket?.id ?? ''}
           />
-        </aside>
+        </aside>}
       </div>
       </BoardViewContext.Provider>
       {fullscreen.active && <FloatingRoomChat key={room.code} room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''}
         actions={self && room.chessState && !finished ? <ChessSidebar compact room={room} socket={connected ? socket : null} currentSocketId={socket?.id ?? ''} /> : undefined} />}
-      {!fullscreen.active && <button
+      {!fullscreen.active && !inlinePanels && <button
         className="mobile-chat-button"
         aria-label="Mở chat phòng"
         onClick={() => setPanel('chat')}

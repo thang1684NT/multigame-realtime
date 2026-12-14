@@ -96,6 +96,10 @@ export function deferredIo<T extends object>(target: T): T {
 
 export function stateDiff(before: unknown, after: unknown, path: string[] = []): StatePatch[] {
   if (JSON.stringify(before) === JSON.stringify(after)) return []
+  // A list that only grew (a stroke being drawn, moves, chat) is saved as its new entries, not rewritten whole.
+  if (Array.isArray(before) && Array.isArray(after) && after.length > before.length &&
+      before.every((item, index) => JSON.stringify(item) === JSON.stringify(after[index])))
+    return after.slice(before.length).map((value, offset) => ({ path: [...path, String(before.length + offset)], value }))
   if (before && after && typeof before === 'object' && typeof after === 'object' &&
       Array.isArray(before) === Array.isArray(after) &&
       (!Array.isArray(before) || before.length === (after as unknown[]).length)) {
@@ -423,7 +427,7 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
         current.players.some(player => player.socketId === socket.id) ? current : undefined
       if (event === 'room:leave' && code && !leavingUno) {
         const room = runtime.store.getRoom(code)
-        if (room?.matchId && room.players.some(player => player.socketId === socket.id)) {
+        if (room?.matchId && !runtime.store.pictionaryContinuesWithout(room, socket.id) && room.players.some(player => player.socketId === socket.id)) {
           if (!outcome(room)) {
             if (room.caroState) {
               room.caroState.winner = room.caroState.players.X.socketId === socket.id ? 'O' : 'X'

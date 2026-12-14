@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { lobbyClient, type ActiveRoom, type ChatMessage } from '../../../lib/socket'
@@ -8,6 +8,10 @@ type RoomChatProps = {
   socket: Socket | null
   room: ActiveRoom
   currentSocketId: string
+  title?: string
+  placeholder?: string
+  /** Lets a game put its own input where the message box is, with the message box available to it. */
+  composer?: (messageForm: ReactNode) => ReactNode
 }
 
 const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
@@ -15,7 +19,7 @@ const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
   minute: '2-digit'
 })
 
-export default function RoomChat({ socket, room, currentSocketId }: RoomChatProps) {
+export default function RoomChat({ socket, room, currentSocketId, title = 'Trò chuyện trong phòng', placeholder = 'Nhập tin nhắn cho phòng (tối đa 300 ký tự)…', composer }: RoomChatProps) {
   const dialog = useDialog()
   const inputId = useId()
   const [text, setText] = useState('')
@@ -115,10 +119,40 @@ export default function RoomChat({ socket, room, currentSocketId }: RoomChatProp
     }
   }
 
+  const messageForm = (
+      <form className="chat-form" onSubmit={handleSubmit} noValidate>
+        <label htmlFor={inputId} className="sr-only">
+          Nội dung tin nhắn
+        </label>
+        <div className="inline-form">
+          <input
+            id={inputId}
+            ref={inputRef}
+            value={text}
+            placeholder={placeholder}
+            maxLength={300}
+            aria-invalid={Boolean(error)}
+            onChange={(event) => {
+              setText(event.target.value)
+              setError('')
+            }}
+          />
+          <button type="submit" className="primary" disabled={sending || !socket}>
+            Gửi
+          </button>
+        </div>
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+  )
+
   return (
     <div className="chat-panel">
       <div className="list-heading">
-        <h2>Trò chuyện trong phòng</h2>
+        <h2>{title}</h2>
         <span className="count">{messages.length} tin nhắn</span>
       </div>
 
@@ -224,33 +258,7 @@ export default function RoomChat({ socket, room, currentSocketId }: RoomChatProp
         )}
       </div>
 
-      <form className="chat-form" onSubmit={handleSubmit} noValidate>
-        <label htmlFor={inputId} className="sr-only">
-          Nội dung tin nhắn
-        </label>
-        <div className="inline-form">
-          <input
-            id={inputId}
-            ref={inputRef}
-            value={text}
-            placeholder="Nhập tin nhắn cho phòng (tối đa 300 ký tự)…"
-            maxLength={300}
-            aria-invalid={Boolean(error)}
-            onChange={(event) => {
-              setText(event.target.value)
-              setError('')
-            }}
-          />
-          <button type="submit" className="primary" disabled={sending || !socket}>
-            Gửi
-          </button>
-        </div>
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
+      <div className="chat-composer">{composer ? composer(messageForm) : messageForm}</div>
     </div>
   )
 }

@@ -405,7 +405,7 @@ export function AdminChatLog() {
         description="Chỉ xem: tin nhắn theo phòng hoặc theo một trận đấu để xử lý báo cáo. Tin đã ẩn vẫn hiển thị kèm nhãn."
       />
       <form
-        className="admin-toolbar"
+        className="admin-toolbar admin-inline-form"
         aria-label="Chọn phòng"
         onSubmit={(e) => {
           e.preventDefault()

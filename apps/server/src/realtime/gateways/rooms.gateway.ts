@@ -6,6 +6,7 @@ import { XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
 import { tryStartPendingRanked } from '../../modules/rooms/services/ranked-ready.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { codeSchema, settingsSchema, virtualJoinTermsSchema } from '../events/room.schemas.js'
+import { afterRoomCommit, persistRoomProjection } from '../room-runtime.js'
 export function registerRoomsGateway(context: GatewayContext) {
   const { io, store, prisma, socket, invites, publish, handle, roomFor, enabledGames } = context
   handle(
@@ -192,6 +193,10 @@ export function registerRoomsGateway(context: GatewayContext) {
       if (input.action === 'KICK') {
         if (room.meoState && !outcome(room) && room.players.includes(target)) throw new Error('Không thể mời người chơi ra giữa ván Mèo Nổ.')
         if (room.unoState?.status === 'PLAYING' && room.players.includes(target)) throw new Error('Không thể mời người chơi ra giữa ván MỘT!.')
+        if (room.matchId && !outcome(room) && !store.pictionaryContinuesWithout(room, input.target)) {
+          const projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: true, abortReason: 'KICKED' } }
+          afterRoomCommit(() => persistRoomProjection(prisma, projection))
+        }
         store.leaveRoom(input.target)
         io.to(input.target).emit('room:kicked')
         void io.sockets.sockets.get(input.target)?.leave(room.code)

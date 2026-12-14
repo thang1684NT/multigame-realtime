@@ -480,39 +480,6 @@
 .game-shell .waiting-content h2 {
   font-size: clamp(2rem, 5vh, 4rem);
 }
-.game-shell .game-screen .pictionary-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: auto;
-}
-.game-shell .game-screen .pictionary-layout {
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px;
-  gap: 12px;
-  min-height: 0;
-  flex: 1;
-}
-.game-shell .game-screen .draw-canvas {
-  max-height: calc(100dvh - 300px);
-  width: 100%;
-  object-fit: contain;
-  aspect-ratio: 640 / 380;
-}
-.game-shell .game-screen .scoreboard-box {
-  margin: 0;
-  padding: 10px;
-  font-size: 0.65rem;
-}
-.game-shell .game-screen .draw-toolbar {
-  margin-bottom: 8px;
-  gap: 8px;
-}
-.game-shell .game-screen .pictionary-banner {
-  padding: 0;
-  font-size: 0.75rem;
-}
 .match-result {
   position: absolute;
   z-index: 8;
@@ -962,21 +929,6 @@
   }
   .game-shell .waiting-content {
     padding: 20px;
-  }
-  .game-shell .game-screen .pictionary-layout {
-    display: block;
-  }
-  .game-shell .game-screen .draw-canvas {
-    max-height: calc(100dvh - 380px);
-  }
-  .game-shell .game-screen .scoreboard-box {
-    margin-top: 8px;
-    padding: 8px;
-  }
-  .game-shell .game-screen .scoreboard-box .member-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
   }
   .match-result.expanded {
     padding: 22px 14px;

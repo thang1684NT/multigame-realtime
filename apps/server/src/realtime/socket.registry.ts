@@ -139,7 +139,7 @@ export async function installPlatform(
       const targets = command.type === 'room:kick' ? members.filter(member => member.accountId === command.accountId) : members
       if (!targets.length) return null
       const abort = room.matchId && !outcome(room) &&
-        (command.type === 'room:close' || targets.some(target => room.players.includes(target)))
+        (command.type === 'room:close' || targets.some(target => room.players.includes(target) && !store.pictionaryContinuesWithout(room, target.socketId)))
       const response = { evicted: targets.map(target => target.socketId) }
       const projection = abort ? { __runtimeResult: 'room-command-v1', response, projection: {
         room: structuredClone(room), abort: true, abortReason: command.type === 'room:kick' ? 'ADMIN_KICK' : 'ADMIN_CLOSED'

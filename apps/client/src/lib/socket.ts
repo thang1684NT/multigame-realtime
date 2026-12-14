@@ -8,6 +8,7 @@ import type {
   ChatMessage,
   ChessState,
   DrawStroke,
+  PictionaryDrawing,
   PictionaryPublicState,
   PublicRoomSummary,
   VirtualJoinTerms
@@ -145,8 +146,17 @@ export const lobbyClient = {
   clearCanvas: (socket: Socket, code: string) =>
     emitWithAck<unknown>(socket, 'draw:clear', { code }),
 
+  undoStroke: (socket: Socket, code: string) =>
+    emitWithAck<unknown>(socket, 'draw:undo', { code }),
+
   submitGuess: (socket: Socket, input: { code: string; text: string }) =>
-    emitWithAck<{ correct: boolean; pointsEarned: number }>(socket, 'guess:submit', input),
+    emitWithAck<{ correct: boolean; pointsEarned: number; close?: boolean }>(socket, 'guess:submit', input),
+
+  choosePictionaryWord: (socket: Socket, code: string, word: string) =>
+    emitWithAck<unknown>(socket, 'pictionary:choose', { code, word }),
+
+  pictionaryDrawings: (socket: Socket, code: string) =>
+    emitWithAck<{ drawings: PictionaryDrawing[] }>(socket, 'pictionary:gallery', { code }).then((res) => res.drawings),
 
   endPictionaryRound: (socket: Socket, code: string) =>
     emitWithAck<{ revealedWord: string; finished: boolean; nextDrawerNickname: string | null }>(

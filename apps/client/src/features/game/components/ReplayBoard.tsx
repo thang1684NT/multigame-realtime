@@ -1,6 +1,7 @@
 import type { DrawStroke } from '@multigame/contracts'
 import type { UnoAction, UnoCard, UnoColor, UnoPlacement } from '@multigame/contracts/uno'
 import { colorLabel, unoCardLabel } from '../../../games/uno/skin'
+import { paintDrawing } from '../../../games/pictionary/draw'
 import { replayChessPosition } from '../../../games/chess/hooks/useChessPosition'
 import { useEffect, useMemo, useRef } from 'react'
 import { XiangqiBoard } from '../../../games/xiangqi/XiangqiBoard'
@@ -82,20 +83,7 @@ export default function ReplayBoard({
     if (game !== 'PICTIONARY') return
     const context = canvas.current?.getContext('2d')
     if (!context) return
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, 640, 380)
-    for (const stroke of state.strokes ?? []) {
-      context.strokeStyle = stroke.color
-      context.lineWidth = stroke.size
-      context.lineCap = 'round'
-      context.lineJoin = 'round'
-      context.beginPath()
-      stroke.points.forEach((point, index) => {
-        if (index) context.lineTo(point.x * 640, point.y * 380)
-        else context.moveTo(point.x * 640, point.y * 380)
-      })
-      context.stroke()
-    }
+    paintDrawing(context, state.strokes ?? [])
   }, [game, state.strokes])
   if (game === 'MEONO') {
     const payload = actions[step - 1]?.payload

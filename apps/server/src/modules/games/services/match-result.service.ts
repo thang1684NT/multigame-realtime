@@ -64,6 +64,8 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       delete room.settings?.xuAcceptedBy
     }
   }
+  // People watching a Pictionary game (they sat out a rematch) are not participants.
+  if (room.pictionaryState) room.players = room.players.filter((player) => room.pictionaryState!.scores[player.socketId])
   const participants = room.players.map((player) => ({
     socketId: player.socketId,
     accountId: player.accountId,

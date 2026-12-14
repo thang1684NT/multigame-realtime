@@ -2,7 +2,7 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 
-const events = new Set(['caro:move', 'chess:move', 'xiangqi:move', 'caro:draw', 'chess:draw', 'xiangqi:draw', 'caro:undo', 'match:resign', 'room:create', 'room:join', 'room:leave', 'room:ready', 'room:bot', 'room:configure', 'room:security', 'room:moderate', 'room:invite', 'room:invite:respond', 'game:start', 'state:sync', 'lobby:list', 'lobby:subscribe', 'lobby:unsubscribe', 'lobby:rooms', 'lobby:snapshot', 'lobby:delta', 'room:updated', 'game:state', 'draw:stroke', 'draw:clear', 'guess:submit', 'round:end', 'chat:send', 'chat:history', 'chat:react', 'chat:message', 'pictionary:state', 'session:ready', 'platform:notices'])
+const events = new Set(['caro:move', 'chess:move', 'xiangqi:move', 'caro:draw', 'chess:draw', 'xiangqi:draw', 'caro:undo', 'draw:undo', 'pictionary:choose', 'pictionary:gallery', 'match:resign', 'room:create', 'room:join', 'room:leave', 'room:ready', 'room:bot', 'room:configure', 'room:security', 'room:moderate', 'room:invite', 'room:invite:respond', 'game:start', 'state:sync', 'lobby:list', 'lobby:subscribe', 'lobby:unsubscribe', 'lobby:rooms', 'lobby:snapshot', 'lobby:delta', 'room:updated', 'game:state', 'draw:stroke', 'draw:clear', 'guess:submit', 'round:end', 'chat:send', 'chat:history', 'chat:react', 'chat:message', 'pictionary:state', 'session:ready', 'platform:notices'])
 events.add('uno:action')
 events.add('meono:action')
 const games = new Set(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO', 'MEONO'])

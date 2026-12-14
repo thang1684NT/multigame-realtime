@@ -20,6 +20,7 @@ import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js
 import type { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
 import { afterRoomCommit, persistRoomProjection, unoDepartureProjection, type RoomRuntime } from '../realtime/room-runtime.js'
 import { getLobbyPublisher } from '../realtime/lobby-publisher.js'
+import { createPictionaryHintPublisher } from '../realtime/pictionary-hints.js'
 import { boundedJob, startScheduler } from './scheduler.js'
 
 export function boardDeadline(room: ActiveRoom) {
@@ -81,7 +82,9 @@ export function startPlatformTick(context: {
     running.set(key, result)
     return result
   }
+  const publishHints = createPictionaryHintPublisher(io, store)
   const clock = startScheduler({ name: 'clock', intervalMs: 100, work: () => {
+    publishHints()
     const now = Date.now()
     for (const room of store.allRooms()) {
       const disconnectDeadline = Math.min(...room.players.filter(player => player.connected === false).map(player => disconnected.get(player.socketId) ?? Infinity))
@@ -92,6 +95,14 @@ export function startPlatformTick(context: {
       if (room.pictionaryState?.status === 'DRAWING' && Date.parse(room.pictionaryState.roundEndsAt) <= now)
         void command(room, 'pictionary:deadline', () => {
           const result = store.expirePictionaryRoom(room.code)
+          if (!result) return
+          io.to(room.code).emit('round:end', { code: room.code, revealedWord: result.revealedWord, finished: result.finished, nextDrawerNickname: result.nextDrawerNickname, scoreboard: result.scoreboard })
+          for (const member of [...result.room.players, ...(result.room.spectators ?? [])]) io.to(member.socketId).emit('pictionary:state', { code: room.code, state: pictionaryEngine.getPublicState(result.room.pictionaryState!, member.socketId) })
+          publish(result.room)
+        })
+      if (store.isPictionaryDrawerIdle(room, now))
+        void command(room, 'pictionary:idle', () => {
+          const result = store.skipIdlePictionaryRoom(room.code)
           if (!result) return
           io.to(room.code).emit('round:end', { code: room.code, revealedWord: result.revealedWord, finished: result.finished, nextDrawerNickname: result.nextDrawerNickname, scoreboard: result.scoreboard })
           for (const member of [...result.room.players, ...(result.room.spectators ?? [])]) io.to(member.socketId).emit('pictionary:state', { code: room.code, state: pictionaryEngine.getPublicState(result.room.pictionaryState!, member.socketId) })
@@ -261,7 +272,7 @@ export function startPlatformTick(context: {
         if (!current) return
         let projection: unknown
         const unoDeparture = (current.unoState?.status === 'PLAYING' || (current.meoState && !outcome(current))) && current.players.some(player => player.socketId === id)
-        if (!unoDeparture && current.matchId && !outcome(current) && current.players.some(player => player.socketId === id)) {
+        if (!unoDeparture && current.matchId && !outcome(current) && !store.pictionaryContinuesWithout(current, id) && current.players.some(player => player.socketId === id)) {
           const opponent = current.players.find(player => player.socketId !== id && player.connected !== false)
           if (opponent && current.caroState) { current.caroState.winner = current.caroState.players.X.socketId === id ? 'O' : 'X'; current.finishReason = 'DISCONNECT' }
           else if (opponent && current.chessState) { current.chessState.winner = current.chessState.players.w.socketId === id ? 'b' : 'w'; current.chessState.reason = 'DISCONNECT' }

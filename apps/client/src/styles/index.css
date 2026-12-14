@@ -25,6 +25,7 @@
 @import './chess-casual.css';
 @import './xiangqi-casual.css';
 @import './uno-ui.css';
+@import './pictionary.css';
 
 * {
   box-sizing: border-box;
@@ -2248,41 +2249,6 @@ details[open] > summary {
   border-radius: 8px;
   max-height: 100px;
 }
-.game-screen .pictionary-layout {
-  display: block;
-  padding: var(--space-5) 0 0;
-}
-.game-screen .draw-canvas {
-  width: 100%;
-  height: auto;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  touch-action: none;
-  background: var(--canvas-paper);
-}
-.game-screen .scoreboard-box {
-  margin-top: var(--space-5);
-}
-.game-screen .scoreboard-box .member-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.game-screen .scoreboard-box .member-item {
-  padding: 8px;
-  font-size: 0.7rem;
-  flex: 1;
-  min-width: 150px;
-}
-.game-screen .draw-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-.game-screen .guess-form {
-  margin-top: var(--space-4);
-}
 .game-screen .status-pill {
   font-size: 0.7rem;
 }
@@ -2986,28 +2952,6 @@ details[open] > summary {
   .game-screen .chess-grid {
     margin-block: 12px;
   }
-  .game-screen .pictionary-layout {
-    padding-top: 12px;
-  }
-  .game-screen .draw-toolbar {
-    gap: 7px;
-  }
-  .game-screen .draw-toolbar button {
-    min-width: 28px;
-    min-height: 28px;
-  }
-  .game-screen .guess-form .inline-form {
-    flex-wrap: nowrap;
-  }
-  .game-screen .guess-form button {
-    width: auto;
-    font-size: 0.75rem;
-    padding-inline: 12px;
-  }
-  .game-screen .guess-form input {
-    font-size: 0.75rem;
-    min-width: 0;
-  }
   .replay-toolbar {
     flex-wrap: wrap;
     gap: 8px;
@@ -3092,4 +3036,17 @@ details[open] > summary {
 }
 .ban-appeal textarea {
   width: 100%;
+}
+/* Signed-in phones: back button, wallet chips, theme, bell and avatar must share one 375px row. */
+@media (max-width: 420px) {
+  .site-shell .main-header {
+    padding-inline: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .header-wallet-chips {
+    gap: var(--space-1);
+  }
+  .header-wallet-chips span {
+    padding-inline: var(--space-2);
+  }
 }

@@ -11,6 +11,8 @@ import {
   type PictionaryPublicState,
   type ScoreEntry
 } from '../../game-engines/pictionary/pictionary.engine.js'
+import { createPictionaryHintPublisher } from '../pictionary-hints.js'
+import type { PictionaryDrawing } from '@multigame/contracts'
 import type { ChatRepository } from '../../modules/chat/repositories/chat.repository.js'
 import type { PrismaClient } from '@prisma/client'
 import { XuService } from '../../modules/xu/xu.service.js'
@@ -88,7 +90,14 @@ const drawStrokeSchema = z.strictObject({
     .min(1, 'Nét vẽ cần ít nhất 1 điểm.')
     .max(MAX_STROKE_BATCH_POINTS, 'Lô nét vẽ vượt quá giới hạn cho phép.'),
   color: z.string().regex(/^#[0-9a-fA-F]{3,8}$/, 'Màu nét vẽ không hợp lệ.'),
-  size: z.number().min(1).max(30)
+  size: z.number().min(1).max(30),
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/, 'Mã nét vẽ không hợp lệ.').optional(),
+  fill: z.boolean().optional()
+})
+
+const chooseWordSchema = z.strictObject({
+  code: roomCodeSchema,
+  word: z.string().min(1).max(60)
 })
 
 const guessSubmitSchema = z.strictObject({
@@ -157,7 +166,23 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
     lobby.markChanged()
   }
 
+  const publishHints = createPictionaryHintPublisher(io, store)
   const clock = setInterval(() => {
+    publishHints()
+    for (const room of store.allRooms()) {
+      if (!store.isPictionaryDrawerIdle(room)) continue
+      const result = store.skipIdlePictionaryRoom(room.code)
+      if (!result) continue
+      io.to(room.code).emit('round:end', {
+        code: room.code,
+        revealedWord: result.revealedWord,
+        finished: result.finished,
+        nextDrawerNickname: result.nextDrawerNickname,
+        scoreboard: result.scoreboard
+      })
+      emitRoomStatePerMember(io, result.room)
+      emitPictionaryStatePerMember(io, result.room)
+    }
     for (const result of store.expirePictionaryRounds()) {
       io.to(result.room.code).emit('round:end', {
         code: result.room.code,
@@ -459,11 +484,11 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         return
       }
 
-      const { code, points, color, size } = parsed.data
+      const { code, points, color, size, id, fill } = parsed.data
       const result = store.applyPictionaryStroke({
         socketId: socket.id,
         code,
-        stroke: { points, color, size }
+        stroke: { points, color, size, id, fill }
       })
       if (!result.ok) {
         sendAck(ack, result)
@@ -495,6 +520,51 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       sendAck(ack, { ok: true })
     })
 
+    registerRoomListener(socket, 'draw:undo', (payload: unknown, ack?: SocketAck) => {
+      const parsed = roomCodePayloadSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Yêu cầu hoàn tác không hợp lệ.'
+        })
+        return
+      }
+
+      const result = store.undoPictionaryStroke({ socketId: socket.id, code: parsed.data.code })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+
+      emitPictionaryStatePerMember(io, result.room)
+      sendAck(ack, { ok: true })
+    })
+
+    registerRoomListener(socket, 'pictionary:choose', (payload: unknown, ack?: SocketAck) => {
+      const parsed = chooseWordSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, { ok: false, error: parsed.error.issues[0]?.message ?? 'Từ đã chọn không hợp lệ.' })
+        return
+      }
+      const result = store.choosePictionaryWord({ socketId: socket.id, code: parsed.data.code, word: parsed.data.word })
+      if (!result.ok) {
+        sendAck(ack, result)
+        return
+      }
+      // Guessers need the new word shape too.
+      emitPictionaryStatePerMember(io, result.room)
+      sendAck(ack, { ok: true })
+    })
+
+    registerRoomListener(socket, 'pictionary:gallery', (payload: unknown, ack?: SocketAck<{ drawings: PictionaryDrawing[] }>) => {
+      const parsed = roomCodePayloadSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, { ok: false, error: parsed.error.issues[0]?.message ?? 'Yêu cầu không hợp lệ.' })
+        return
+      }
+      sendAck(ack, store.pictionaryDrawings({ socketId: socket.id, code: parsed.data.code }))
+    })
+
     registerRoomListener(socket,
       'guess:submit',
       (payload: unknown, ack?: SocketAck<{ correct: boolean; pointsEarned: number }>) => {
@@ -524,12 +594,14 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
           return
         }
 
-        io.to(parsed.data.code).emit('chat:message', result.chatMessage)
+        // A guess that spells out the answer goes back to its sender only (still through the room runtime).
+        io.to(result.hidden || result.close ? socket.id : parsed.data.code).emit('chat:message', result.chatMessage)
+        if (result.roundEnd) io.to(parsed.data.code).emit('round:end', { code: parsed.data.code, ...result.roundEnd })
         if (result.correct) {
           emitPictionaryStatePerMember(io, result.room)
           emitRoomStatePerMember(io, result.room)
         }
-        sendAck(ack, { ok: true, correct: result.correct, pointsEarned: result.pointsEarned })
+        sendAck(ack, { ok: true, correct: result.correct, pointsEarned: result.pointsEarned, ...(result.close ? { close: true } : {}) })
       }
     )
 

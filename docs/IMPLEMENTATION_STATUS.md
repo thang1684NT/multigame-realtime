@@ -40,7 +40,7 @@ Hai ứng dụng đã chuyển vào `apps/client` và `apps/server`; routes/feat
 | P0 foundation | Hoàn thành | Workspaces apps/client/apps/server/contracts, PostgreSQL migrations, Redis, guest session ổn định trong React StrictMode |
 | P0 phòng/lobby | Hoàn thành | Public/private/code/password, lọc game, ready/config/lock/spectator, host và thông báo hệ thống, mẫu cấu hình lưu DB |
 | P0 Caro | Hoàn thành | 15×15, luật/lượt server, thắng/hòa, result/rematch, clock/history, resign/draw, undo Casual có đồng thuận |
-| P0 Pictionary | Hoàn thành | 3–8 người, canvas batching, private secret, guess tiếng Việt/điểm tốc độ/hint, server timeout/reveal/đổi vòng/rematch |
+| P0 Pictionary | Hoàn thành | 3–8 người, canvas batching, private secret, guess tiếng Việt/điểm tốc độ/hint, báo "gần đúng", hoàn tác, chọn 1 trong 3 từ, 1–3 lượt vẽ mỗi người, vào giữa ván (casual), sang vòng khi mọi người đoán đúng, nghỉ 5 giây giữa vòng, xếp hạng cuối ván, xem lại tranh, chơi lại với người đã sẵn sàng, tự bỏ lượt người vẽ sau 20 giây không đặt bút (8 giây nếu mất kết nối), 370 từ chia 3 mức, 10 màu và tô vùng, bố cục điện thoại cầm ngang; nét vẽ chỉ gửi một lô mỗi lúc để không dồn trễ khi database chậm |
 | P0 chat/reconnect | Hoàn thành | Chat commit trước ack, idempotency, history cursor/quyền phòng; grace 60s, account identity và room/state snapshot |
 | P1 account | Hoàn thành | Register/login/logout, mật khẩu băm, revoke socket/session, profile/avatar URL/settings, cooldown đổi tên, role server |
 | P1 Chess | Hoàn thành | Legal move/castling/en passant/promotion, checkmate/draw, clock/increment, resign/offer draw, rematch/PGN |
@@ -190,8 +190,8 @@ Semgrep có workflow CI; chưa chạy lại Semgrep cục bộ trong lần kiể
 
 - Một backend Node; chưa có adapter nhiều instance, worker pool hoặc production load test. Presence/rate limit dùng Redis; room/queue đang xử lý ở RAM và snapshot PostgreSQL.
 - Snapshot gộp theo mutation và chu kỳ tối đa 5 giây. Casual khôi phục từ snapshot; Ranked đang dở khi restart được ABORTED, không Elo vì snapshot có thể trễ. Kết quả đã commit không tính lại.
-- Reconnect giữ chỗ 60 giây. Caro/Chess/Xiangqi xử thua khi hết grace và còn đối thủ; Pictionary hoặc ván không còn đối thủ hủy, không Elo. Spectator disconnect không kết thúc ván.
-- Replay Pictionary cơ bản chỉ có canvas/kết quả cuối; chưa có timeline toàn bộ từng nét của mọi vòng.
+- Reconnect giữ chỗ 60 giây. Caro/Chess/Xiangqi xử thua khi hết grace và còn đối thủ; Pictionary chơi thường vẫn tiếp tục khi còn từ 2 người (người rời bị bỏ lượt và xóa khỏi bảng điểm); Pictionary Ranked hoặc ván không còn đối thủ hủy, không Elo. Spectator disconnect không kết thúc ván.
+- Ngay sau ván, người trong phòng xem được tranh của mọi vòng (bản rút gọn điểm). Replay trong lịch sử trận vẫn chỉ có canvas vòng cuối; chưa có timeline từng nét.
 - Chess dùng Stockfish 19; Xiangqi dùng Pikafish/AB-JChess trong các tiến trình UCI có giới hạn. Elo sức mạnh 500–3000 chưa hiệu chỉnh bằng tập đấu lớn. Caro giữ bot cơ bản. Avatar dùng HTTPS URL; không có upload Storage, OAuth hoặc email recovery.
 - Chat chưa có retention job xóa định kỳ; chỉ thành viên hiện tại của room còn tồn tại đọc history. Soft-delete moderator giữ bằng chứng audit.
 - P3 giữ nguyên roadmap, không đánh dấu hoàn thành.

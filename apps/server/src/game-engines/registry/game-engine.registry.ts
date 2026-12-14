@@ -61,9 +61,13 @@ export const chessDefinition = {
 const guessAction = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('guess'), text: z.string().trim().min(1).max(120) }),
   z.strictObject({ type: z.literal('clear') }),
+  z.strictObject({ type: z.literal('undo') }),
+  z.strictObject({ type: z.literal('choose'), word: z.string().min(1).max(60) }),
   z.strictObject({
     type: z.literal('stroke'),
     stroke: z.strictObject({
+      id: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+      fill: z.boolean().optional(),
       points: z
         .array(z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }))
         .min(1)

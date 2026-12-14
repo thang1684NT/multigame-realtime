@@ -122,9 +122,9 @@ export default function AdminXuFinance() {
       <AdminHeading title="Tài chính Xu" description="Quỹ hệ thống thu phí cược, tổng phát hành Xu và mọi lượt đặt cược trong chế độ chơi thường." action={
         <Button variant="secondary" onClick={() => void refresh()}><RefreshCw size={15} />Tải lại</Button>
       } />
-      <div className="admin-view-tabs" role="tablist" aria-label="Mục tài chính Xu">
+      <div className="admin-detail-tabs" role="tablist" aria-label="Mục tài chính Xu">
         {TABS.map(item => (
-          <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? 'active' : ''}
+          <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? 'admin-detail-tab active' : 'admin-detail-tab'}
             onClick={() => { setTab(item.key); setPage(1) }}>
             {item.label}
           </button>
@@ -155,7 +155,7 @@ export default function AdminXuFinance() {
               </div>
               <section className="surface admin-table-panel">
                 <div className="admin-section-heading padded"><h2>Phát hành theo nguồn</h2></div>
-                <div className="admin-table-scroll"><table className="admin-table">
+                <div className="admin-table-scroll"><table className="admin-table admin-summary-table">
                   <thead><tr><th>Nguồn</th><th>Số Xu</th></tr></thead>
                   <tbody>
                     <tr><td>Quà tân thủ</td><td>{formatCoins(finance.data.minted.newbie)}</td></tr>
@@ -168,7 +168,7 @@ export default function AdminXuFinance() {
               </section>
               <section className="surface admin-table-panel">
                 <div className="admin-section-heading padded"><h2>Lượt cược</h2></div>
-                <div className="admin-table-scroll"><table className="admin-table">
+                <div className="admin-table-scroll"><table className="admin-table admin-summary-table">
                   <thead><tr><th>Trạng thái</th><th>Số lượt</th></tr></thead>
                   <tbody>
                     <tr><td>Đang chờ một phía đặt</td><td>{finance.data.stakes.pending}</td></tr>
@@ -181,7 +181,7 @@ export default function AdminXuFinance() {
               </section>
               <section className="surface admin-table-panel">
                 <div className="admin-section-heading padded"><h2>Biến động {days} ngày gần nhất</h2></div>
-                <div className="admin-table-scroll"><table className="admin-table">
+                <div className="admin-table-scroll"><table className="admin-table admin-summary-table">
                   <thead><tr><th>Ngày</th><th>Phát hành</th><th>Phí thu vào quỹ</th><th>Chi mua skin</th></tr></thead>
                   <tbody>{finance.data.series.map(row => (
                     <tr key={row.date}><td>{row.date}</td><td>{formatCoins(row.minted)}</td><td>{formatCoins(row.rake)}</td><td>{formatCoins(row.skinSpent)}</td></tr>
@@ -279,7 +279,7 @@ export default function AdminXuFinance() {
       {tab === 'farm' && (
         <section className="surface admin-table-panel">
           <div className="admin-section-heading padded"><h2>Cặp người chơi chuyển Xu nhiều nhất</h2></div>
-          <p className="admin-info" style={{ padding: '0 20px' }}>Một người liên tục thua cố ý cho cùng một người khác sẽ lộ ở đây (tổng tiền cược đã chuyển từ người thua sang người thắng).</p>
+          <p className="admin-info">Một người liên tục thua cố ý cho cùng một người khác sẽ lộ ở đây (tổng tiền cược đã chuyển từ người thua sang người thắng).</p>
           {farm.isLoading ? <Loading /> : farm.error ? <ErrorState message={farm.error.message} retry={() => void farm.refetch()} /> : !farm.data?.pairs.length ? <EmptyState title="Chưa có trận cược nào đã thanh toán" /> : (
             <div className="admin-table-scroll"><table className="admin-table">
               <thead><tr><th>Người thua → Người thắng</th><th>Số trận</th><th>Tổng đã chuyển</th></tr></thead>

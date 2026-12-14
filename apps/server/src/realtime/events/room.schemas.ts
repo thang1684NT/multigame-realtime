@@ -4,6 +4,8 @@ export const settingsSchema = z.strictObject({
   allowUndo: z.boolean().optional(),
   wordSetKey: z.string().max(80).optional(),
   roundSeconds: z.number().int().min(30).max(180).optional(),
+  pictionaryLaps: z.number().int().min(1).max(3).optional(),
+  pictionaryLevel: z.enum(['easy', 'medium', 'hard']).optional(),
   locked: z.boolean().optional(),
   allowSpectators: z.boolean().optional(),
   readyRequired: z.boolean().optional(),

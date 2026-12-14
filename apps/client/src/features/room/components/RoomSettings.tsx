@@ -113,7 +113,9 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               allowSpectators: data.has('spectators'),
               allowUndo: data.has('undo'),
               wordSetKey: String(data.get('words') ?? '') || undefined,
-              roundSeconds: Number(data.get('roundSeconds') ?? 80)
+              roundSeconds: Number(data.get('roundSeconds') ?? 80),
+              pictionaryLaps: Number(data.get('laps') ?? 1),
+              pictionaryLevel: (String(data.get('level') ?? '') || undefined) as Settings['pictionaryLevel']
             }
             if (data.get('game') === 'XIANGQI') settings.xiangqiVariant = String(data.get('xiangqiVariant') ?? 'OPEN') as XiangqiVariant
             void action.run(async () => {
@@ -223,6 +225,21 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                       {item.key} ({item.count} từ)
                     </option>
                   ))}
+                </Select>
+              </Field>
+              <Field id="settings-level" label="Độ khó (khi không chọn bộ từ)">
+                <Select id="settings-level" name="level" defaultValue={room.settings?.pictionaryLevel ?? ''}>
+                  <option value="">Trộn mọi mức</option>
+                  <option value="easy">Dễ</option>
+                  <option value="medium">Vừa</option>
+                  <option value="hard">Khó</option>
+                </Select>
+              </Field>
+              <Field id="settings-laps" label="Số lượt vẽ mỗi người">
+                <Select id="settings-laps" name="laps" defaultValue={room.settings?.pictionaryLaps ?? 1}>
+                  <option value={1}>1 lượt</option>
+                  <option value={2}>2 lượt</option>
+                  <option value={3}>3 lượt</option>
                 </Select>
               </Field>
               <Field id="settings-round" label="Thời gian mỗi vòng (giây)">

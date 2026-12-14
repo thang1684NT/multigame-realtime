@@ -17,6 +17,11 @@ import {
   PICTIONARY_MIN_PLAYERS,
   pictionaryEngine,
   type DrawStroke,
+  type PictionaryAction,
+  type PictionaryLevel,
+  PICTIONARY_IDLE_SECONDS,
+  PICTIONARY_OFFLINE_SECONDS,
+  wordsForLevel,
   type PictionaryGameState,
   type PictionaryPublicState,
   type ScoreEntry
@@ -28,6 +33,7 @@ import { UNO_TURN_SECONDS } from '@multigame/contracts/uno'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { getWordPack } from '../../games/repositories/word.repository.js'
+import { isCloseGuess } from '../../../game-engines/pictionary/close-guess.js'
 import { defaultAvatarForSeed, defaultAvatarPath, randomDefaultAvatarPath } from '../../media/default-avatars.js'
 export type { ChatMessage, PlayerInfo, RoomSettings } from '@multigame/contracts'
 
@@ -110,6 +116,8 @@ export type PublicRoomSummary = {
   xiangqiVariant?: RoomSettings['xiangqiVariant']
   xuStake?: number
   roundSeconds?: number
+  pictionaryLaps?: number
+  pictionaryLevel?: PictionaryLevel
   code: string
   name: string
   game: GameType
@@ -455,7 +463,11 @@ export class LobbyStore {
       this.socketToRoom.set(input.socketId, normalizedCode)
       return { ok: true, room, leftPrevious }
     }
-    if (room.status !== 'WAITING') {
+    const joinsRunningGame = Boolean(
+      room.status === 'PLAYING' && room.game === 'PICTIONARY' && room.pictionaryState &&
+        room.settings?.mode !== 'RANKED' && !room.matchmakingManaged
+    )
+    if (room.status !== 'WAITING' && !joinsRunningGame) {
       return { ok: false, error: 'Ván chơi đã bắt đầu, không thể tham gia lúc này.' }
     }
 
@@ -487,6 +499,11 @@ export class LobbyStore {
       joinedAt: new Date().toISOString()
     })
     this.socketToRoom.set(input.socketId, normalizedCode)
+    // After the last round there is nothing to add to; the newcomer plays from the next game.
+    if (joinsRunningGame && room.pictionaryState!.status !== 'FINISHED') {
+      room.pictionaryState = pictionaryEngine.addPlayer(room.pictionaryState!, { socketId: input.socketId, nickname: input.nickname })
+      this.systemMessage(room, input.nickname + ' vào giữa ván và sẽ vẽ ở lượt cuối.')
+    }
     return { ok: true, room, leftPrevious }
   }
 
@@ -541,7 +558,10 @@ export class LobbyStore {
     if (room.hostSocketId === socketId) {
       room.hostSocketId = (room.players.find((player) => !player.isBot) ?? room.players[0]).socketId
     }
-    if (room.status === 'PLAYING' && wasPlayer && !playingUno && !playingMeo) {
+    const goesOn = wasPlayer && this.pictionaryContinuesWithout(room, socketId)
+    if (goesOn) {
+      this.removeFromPictionary(room, socketId)
+    } else if (room.status === 'PLAYING' && wasPlayer && !playingUno && !playingMeo) {
       delete room.meoState
       room.status = 'WAITING'
       delete room.matchId
@@ -559,9 +579,33 @@ export class LobbyStore {
       room,
       (leaving?.nickname ?? 'Một người chơi') +
         ' đã rời phòng. Chủ phòng: ' +
-        (room.players.find((player) => player.socketId === room.hostSocketId)?.nickname ?? '')
+        (room.players.find((player) => player.socketId === room.hostSocketId)?.nickname ?? '') +
+        (goesOn ? '. Ván vẫn tiếp tục.' : '')
     )
     return { code, updatedRoom: room }
+  }
+
+  /** A casual Pictionary game survives a departure while at least two players stay; ranked does not. */
+  pictionaryContinuesWithout(room: ActiveRoom, leaverId: string) {
+    const state = room.pictionaryState
+    return Boolean(
+      room.game === 'PICTIONARY' &&
+        room.settings?.mode !== 'RANKED' &&
+        room.status === 'PLAYING' &&
+        state &&
+        state.status !== 'FINISHED' &&
+        room.players.filter((player) => player.socketId !== leaverId && state.scores[player.socketId]).length >= 2
+    )
+  }
+
+  private removeFromPictionary(room: ActiveRoom, leaverId: string) {
+    const wasDrawing = room.pictionaryState!.drawerSocketId === leaverId
+    const state = pictionaryEngine.removePlayer(room.pictionaryState!, leaverId)
+    const present = room.players.filter((player) => player.connected !== false).map((player) => player.socketId)
+    room.pictionaryState =
+      wasDrawing || pictionaryEngine.everyoneGuessed(state, present)
+        ? pictionaryEngine.endCurrentRound(state).nextState
+        : state
   }
 
   startGame(input: {
@@ -600,7 +644,12 @@ export class LobbyStore {
         (room.unoState && room.unoState.status === 'PLAYING'))
     )
       return { ok: false, error: 'Ván đang diễn ra.' }
+    const readyRematch =
+      room.game === 'PICTIONARY' && room.settings?.mode !== 'RANKED' && room.pictionaryState?.status === 'FINISHED' &&
+      room.players.some((player) => player.socketId === input.socketId && player.ready) &&
+      room.players.filter((player) => player.ready).length >= PICTIONARY_MIN_PLAYERS
     if (
+      !readyRematch &&
       (Boolean(room.matchId) || room.settings?.readyRequired || room.settings?.mode === 'RANKED') &&
       room.players.some(
         (player) =>
@@ -644,6 +693,7 @@ export class LobbyStore {
       room.xuLocked = false // consumed by this match; a rematch must escrow again
       if (room.settings) room.settings.xuAcceptedBy = []
     }
+    const sittingOut = new Set(readyRematch ? room.players.filter((player) => !player.ready && !player.isBot).map((player) => player.socketId) : [])
     updateMatchScore(room)
     const startsAt = Date.now() + 3000
     for (const player of room.players) player.ready = Boolean(player.isBot)
@@ -747,8 +797,16 @@ export class LobbyStore {
       }
     }
     const pictionaryState = pictionaryEngine.onStart(
-      room.players.map((player) => ({ socketId: player.socketId, nickname: player.nickname })),
-      { words: getWordPack(room.settings?.wordSetKey), seconds: room.settings?.roundSeconds }
+      room.players
+        .filter((player) => !sittingOut.has(player.socketId))
+        .map((player) => ({ socketId: player.socketId, nickname: player.nickname })),
+      {
+        // A chosen topic wins over the difficulty level.
+        words: getWordPack(room.settings?.wordSetKey) ?? (room.settings?.pictionaryLevel ? wordsForLevel(room.settings.pictionaryLevel) : undefined),
+        seconds: room.settings?.roundSeconds,
+        laps: room.settings?.pictionaryLaps,
+        avoid: room.pictionaryState?.usedWords
+      }
     )
     room.status = 'PLAYING'
     room.caroState = null
@@ -874,10 +932,35 @@ export class LobbyStore {
     return { ok: true, room, stroke: input.stroke }
   }
 
-  clearPictionaryCanvas(input: {
-    socketId: string
-    code: string
-  }): { ok: true; room: ActiveRoom } | { ok: false; error: string } {
+  clearPictionaryCanvas(input: { socketId: string; code: string }) {
+    return this.drawerCommand(input, { type: 'clear' })
+  }
+
+  undoPictionaryStroke(input: { socketId: string; code: string }) {
+    return this.drawerCommand(input, { type: 'undo' })
+  }
+
+  choosePictionaryWord(input: { socketId: string; code: string; word: string }) {
+    return this.drawerCommand(input, { type: 'choose', word: input.word })
+  }
+
+  /** The finished drawings, for anyone at the table once the game is over. */
+  pictionaryDrawings(input: { socketId: string; code: string }) {
+    const code = input.code.trim().toUpperCase()
+    const room = this.rooms.get(code)
+    if (!room || this.socketToRoom.get(input.socketId) !== code) {
+      return { ok: false as const, error: 'Bạn không thuộc phòng này.' }
+    }
+    if (room.pictionaryState?.status !== 'FINISHED') {
+      return { ok: false as const, error: 'Chỉ xem lại được khi ván đã kết thúc.' }
+    }
+    return { ok: true as const, drawings: room.pictionaryState.gallery ?? [] }
+  }
+
+  private drawerCommand(
+    input: { socketId: string; code: string },
+    action: PictionaryAction
+  ): { ok: true; room: ActiveRoom } | { ok: false; error: string } {
     const normalizedCode = input.code.trim().toUpperCase()
     const room = this.rooms.get(normalizedCode)
     if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
@@ -888,9 +971,7 @@ export class LobbyStore {
       return { ok: false, error: 'Ván vẽ đoán chữ chưa được bắt đầu.' }
     }
 
-    const result = pictionaryEngine.onAction(room.pictionaryState, input.socketId, {
-      type: 'clear'
-    })
+    const result = pictionaryEngine.onAction(room.pictionaryState, input.socketId, action)
     if (!result.ok) return result
     room.pictionaryState = result.state
     return { ok: true, room }
@@ -903,6 +984,17 @@ export class LobbyStore {
         correct: boolean
         pointsEarned: number
         chatMessage: ChatMessage
+        /** The wrong guess contains the answer, so only its sender may see it. */
+        hidden: boolean
+        /** A near miss: also kept to its sender, who is told they are close. */
+        close: boolean
+        /** Present when this guess was the last one missing and closed the round. */
+        roundEnd?: {
+          revealedWord: string
+          finished: boolean
+          nextDrawerNickname: string | null
+          scoreboard: ScoreEntry[]
+        }
       }
     | { ok: false; error: string } {
     const normalizedCode = input.code.trim().toUpperCase()
@@ -944,12 +1036,26 @@ export class LobbyStore {
           sentAt: new Date().toISOString()
         }
 
-    room.messages.push(chatMessage)
-    if (room.messages.length > MAX_CHAT_HISTORY) {
-      room.messages.splice(0, room.messages.length - MAX_CHAT_HISTORY)
+    // Spaces are ignored so "conmeo" cannot slip the answer past the check.
+    const compact = (value: string) => normalizeVietnamese(value).replace(/ /g, '')
+    const hidden = !correct && compact(input.text).includes(compact(room.pictionaryState.secretWord))
+    const close = !correct && !hidden && isCloseGuess(input.text, room.pictionaryState.secretWord)
+    if (!hidden && !close) {
+      room.messages.push(chatMessage)
+      if (room.messages.length > MAX_CHAT_HISTORY) {
+        room.messages.splice(0, room.messages.length - MAX_CHAT_HISTORY)
+      }
     }
 
-    return { ok: true, room, correct, pointsEarned, chatMessage: { ...chatMessage } }
+    const present = room.players.filter((player) => player.connected !== false).map((player) => player.socketId)
+    let roundEnd
+    if (correct && pictionaryEngine.everyoneGuessed(room.pictionaryState, present)) {
+      const { nextState, ...outcome } = pictionaryEngine.endCurrentRound(room.pictionaryState)
+      room.pictionaryState = nextState
+      roundEnd = outcome
+    }
+
+    return { ok: true, room, correct, pointsEarned, chatMessage: { ...chatMessage }, hidden, close, roundEnd }
   }
 
   endPictionaryRound(input: { socketId: string; code: string }):
@@ -991,6 +1097,26 @@ export class LobbyStore {
       nextDrawerNickname: outcome.nextDrawerNickname,
       scoreboard: outcome.scoreboard
     }
+  }
+
+  /** Seconds the current turn has sat with a blank board, if that is now too long. */
+  isPictionaryDrawerIdle(room: ActiveRoom, now = Date.now()) {
+    const state = room.pictionaryState
+    if (room.status !== 'PLAYING' || state?.status !== 'DRAWING' || state.drawn) return false
+    const opened = Date.parse(state.roundEndsAt) - state.roundDurationSec * 1000
+    const offline = room.players.find((player) => player.socketId === state.drawerSocketId)?.connected === false
+    return now - opened >= (offline ? PICTIONARY_OFFLINE_SECONDS : PICTIONARY_IDLE_SECONDS) * 1000
+  }
+
+  skipIdlePictionaryRoom(code: string, now = Date.now()) {
+    const room = this.getRoom(code)
+    if (!room || !this.isPictionaryDrawerIdle(room, now)) return null
+    const name = room.pictionaryState!.drawerNickname
+    const offline = room.players.find((player) => player.socketId === room.pictionaryState!.drawerSocketId)?.connected === false
+    const result = this.endPictionaryRound({ socketId: room.hostSocketId, code })
+    if (!result.ok) return null
+    this.systemMessage(result.room, `${name} ${offline ? 'mất kết nối' : 'chưa vẽ'}, chuyển sang lượt sau.`)
+    return result
   }
 
   expirePictionaryRounds(now = Date.now()) {
