@@ -89,6 +89,14 @@ describe('UNO deck and setup', () => {
     }
   })
 
+  it('chooses the first player randomly via the injected rng', () => {
+    const players = ['a', 'b', 'c'].map((socketId) => ({ socketId, nickname: socketId.toUpperCase() }))
+    const lastStarts = startUno(players, { startsAt: 0, rng: (max) => max - 1 })
+    expect(lastStarts.order[lastStarts.currentIndex]).toBe('c')
+    const firstStarts = startUno(players, { startsAt: 0, rng: () => 0 })
+    expect(firstStarts.order[firstStarts.currentIndex]).toBe('a')
+  })
+
   it('matches by color, number, or action type and always allows wilds', () => {
     const top = card('t', 'RED', 'NUMBER', 5)
     expect(canPlayUno(card('a', 'RED', 'NUMBER', 2), top, 'RED')).toBe(true)

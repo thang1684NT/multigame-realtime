@@ -372,14 +372,15 @@
 .uno-side-close {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--uno-line-dark);
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
   color: var(--uno-on-dark-soft);
   cursor: pointer;
 }
+.uno-side-close:hover { background: color-mix(in srgb, var(--uno-on-dark) 10%, transparent); color: var(--uno-on-dark); }
 .uno-side-summary dt { font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--uno-on-dark-muted); }
 .uno-side-summary dd { margin: 0; font-size: 0.8rem; font-weight: 800; }
 

@@ -915,12 +915,13 @@
   min-height: 34px;
   flex: none;
   aspect-ratio: 1;
-  border: 1px solid #ffffff59;
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: #ffffff1f;
+  background: transparent;
   color: #fff;
   cursor: pointer;
 }
+.uno-result-close:hover { background: #ffffff1f; border-color: #ffffff59; }
 .uno-result-banner { width: min(260px, 70%); height: 72px; object-fit: contain; margin: 0 auto -4px; }
 .uno-result-eyebrow { margin: 0; font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--uno-gold); font-weight: 800; }
 .uno-result-panel h2 { margin: 3px 0 3px; font-family: var(--font-family-uno, var(--font-family-base)); font-size: clamp(1.24rem, 3.2vw, 1.7rem); color: #fff; }

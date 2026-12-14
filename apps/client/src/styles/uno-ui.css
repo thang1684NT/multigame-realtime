@@ -169,13 +169,15 @@
   flex: none;
   align-self: flex-start;
   aspect-ratio: 1;
-  background: var(--panel-raised);
-  border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+  /* No visible ring at rest — the circle only appears on hover/focus. */
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text);
-  box-shadow: var(--shadow-small);
+  box-shadow: none;
 }
 .uno-modal .modal-heading .icon-button:hover,
 :is(:root:has(.uno-hub-shell), :root:has(.uno-room-shell)) .modal .modal-heading .icon-button:hover {
+  background: var(--panel-raised);
   border-color: var(--uno-yellow);
   color: var(--uno-yellow);
 }

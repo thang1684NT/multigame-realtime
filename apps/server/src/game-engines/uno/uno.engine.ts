@@ -212,7 +212,8 @@ export function startUno(players: UnoPlayerRef[], options: UnoStartOptions = {})
     discardPile: [starter],
     currentColor: starter.color as UnoColor,
     direction: 1,
-    currentIndex: 0,
+    // First player is drawn at random — never seat 0 (the host) by default.
+    currentIndex: rng(players.length),
     drawnCardId: null,
     unoWindow: null,
     unoCalledSocketIds: [],
