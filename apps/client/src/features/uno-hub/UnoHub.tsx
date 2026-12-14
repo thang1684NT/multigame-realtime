@@ -222,15 +222,17 @@ export default function UnoHub() {
                   <ScanLine size={16} aria-hidden="true" />Nhập mã bàn
                 </button>
               </div>
-              <PublicRoomList
-                rooms={unoRooms}
-                connected={connected}
-                connectionError={connectionError}
-                limit={12}
-                emptyMessage="Chưa có bàn MỘT! nào đang mở. Mở bàn đầu tiên nhé!"
-                onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
-                onCreate={createRoom}
-              />
+              <div className="mot-room-list">
+                <PublicRoomList
+                  rooms={unoRooms}
+                  connected={connected}
+                  connectionError={connectionError}
+                  limit={12}
+                  emptyMessage="Chưa có bàn MỘT! nào đang mở. Mở bàn đầu tiên nhé!"
+                  onJoinRoom={(code, password, spectator) => setDialog({ kind: 'join', code, password, spectator })}
+                  onCreate={createRoom}
+                />
+              </div>
             </section>
 
             <div className="mot-bottom-grid">

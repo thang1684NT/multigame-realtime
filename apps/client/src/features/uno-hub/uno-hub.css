@@ -317,18 +317,30 @@
 }
 .mot-text-link svg:last-child { margin-left: auto; }
 
-/* Rooms */
+/* Rooms: compact horizontal UNO table cards (not the square 1:1 VS tiles
+   the chess/xiangqi lobby uses — those stretched to fill the whole panel). */
 .mot-rooms { display: grid; gap: var(--space-2); }
-.mot-room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.mot-room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
 .mot-room-list .room-preview {
   width: 100%;
-  min-height: 76px;
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "versus copy";
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
   border: 1px solid var(--uno-line-dark) !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
   background: color-mix(in srgb, var(--uno-surface-raised) 82%, transparent) !important;
   color: var(--uno-on-dark) !important;
   box-shadow: none !important;
 }
+.mot-room-list .room-card-top { grid-area: top; min-height: 0; }
+.mot-room-list .room-versus { grid-area: versus; align-self: center; margin: 0; }
+.mot-room-list .room-preview-copy { grid-area: copy; align-content: center; }
 .mot-room-list .room-preview:hover:not(:disabled) { border-color: var(--uno-yellow) !important; transform: translateY(-2px); }
 .mot-room-list .empty-rooms {
   grid-column: 1 / -1;

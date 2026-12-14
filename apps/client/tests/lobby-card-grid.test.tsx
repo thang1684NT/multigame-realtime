@@ -23,6 +23,13 @@ describe('Compact lobby room rows',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Xem trận Phòng đã đầy'}))
   expect(join).toHaveBeenCalledWith('N3H8Q5',undefined,true)
  })
+ it('shows a six-seat player stack instead of VS for UNO rooms',()=>{
+   const {container}=render(<PublicRoomList rooms={[{code:'U1',name:'Bàn UNO',game:'UNO',playerCount:3,maxPlayers:6,hostNickname:'An',playerPreviews:[{nickname:'An',isHost:true},{nickname:'Bình'},{nickname:'Chi'}],createdAt:'2026-12-11'}]} connected onJoinRoom={vi.fn()}/>)
+   expect(container.querySelectorAll('.room-player-stack .room-slot')).toHaveLength(6)
+   expect(container.querySelectorAll('.room-slot.is-filled')).toHaveLength(3)
+   expect(container.querySelectorAll('.room-slot.is-empty')).toHaveLength(3)
+   expect(screen.queryByText('VS')).not.toBeInTheDocument()
+  })
  it('shows custom clocks and the hidden Xiangqi variant',()=>{
   render(<PublicRoomList rooms={[
    {...rooms[0],game:'CHESS',timeSeconds:420,increment:3,turnSeconds:45},

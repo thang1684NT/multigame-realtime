@@ -189,6 +189,9 @@ export type PublicRoomSummary = {
   hostAvatarPath?: string
   opponentNickname?: string
   opponentAvatarPath?: string
+  /** First players (join order, max 6) for lobby cards that show a full
+   *  seat row instead of the two-player VS layout (UNO tables). */
+  playerPreviews?: Array<{ nickname: string; avatarPath?: string; isHost?: boolean }>
   botVsBot?: boolean
   createdAt: string
 }

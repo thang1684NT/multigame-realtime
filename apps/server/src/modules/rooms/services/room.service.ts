@@ -110,6 +110,9 @@ export type PublicRoomSummary = {
   hostAvatarPath?: string
   opponentNickname?: string
   opponentAvatarPath?: string
+  /** First players (join order, max 6) for lobby cards that show a full
+   *  seat row instead of the two-player VS layout (UNO tables). */
+  playerPreviews?: Array<{ nickname: string; avatarPath?: string; isHost?: boolean }>
   botVsBot?: boolean
   createdAt: string
 }
@@ -285,6 +288,11 @@ export class LobbyStore {
         hostAvatarPath: host?.avatarPath,
         opponentNickname: room.players.find(player => player.socketId !== host?.socketId)?.nickname,
         opponentAvatarPath: room.players.find(player => player.socketId !== host?.socketId)?.avatarPath,
+        playerPreviews: room.players.slice(0, 6).map(player => ({
+          nickname: player.nickname,
+          ...(player.avatarPath ? { avatarPath: player.avatarPath } : {}),
+          ...(player.socketId === room.hostSocketId ? { isHost: true } : {})
+        })),
         botVsBot: room.players.length >= 2 && room.players.every(player => player.isBot),
         createdAt: room.createdAt
       })
