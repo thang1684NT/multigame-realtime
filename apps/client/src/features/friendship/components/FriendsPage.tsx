@@ -2,7 +2,7 @@ import {
   Ban, Check, DoorOpen, Flag, Mail, MoreHorizontal, Search, Send, ShieldOff,
   UserCheck, UserPlus, UserX, UsersRound, Wifi, X
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../../../components/common/Avatar'
 import { EmptyState, ErrorState } from '../../../components/feedback/Feedback'
@@ -28,18 +28,17 @@ const TABS: Array<{ key: Tab; label: string; icon: typeof UsersRound }> = [
   { key: 'sent', label: 'Đã gửi', icon: Send },
   { key: 'blocked', label: 'Đã chặn', icon: Ban }
 ]
-const PRESENCE: Record<string, { label: string; tone: 'online' | 'playing' | 'offline' }> = {
+const PRESENCE = {
   ONLINE: { label: 'Đang online', tone: 'online' },
   IN_GAME: { label: 'Đang trong ván', tone: 'playing' },
-  OFFLINE: { label: 'Ngoại tuyến', tone: 'offline' },
-  HIDDEN: { label: 'Bạn bè', tone: 'offline' }
+  OFFLINE: { label: 'Ngoại tuyến', tone: 'offline' }
 }
 const GAME_LABEL: Record<string, string> = {
   CHESS: 'Cờ vua', XIANGQI: 'Cờ tướng', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ'
 }
 const actionKey = (item: Friend, action: string) => item.id + ':' + action
 const isFriendWithPlayer = (item: Friend): item is FriendWithPlayer => Boolean(item.player)
-const presenceOf = (player: Player) => PRESENCE[player.status ?? 'OFFLINE'] ?? PRESENCE.OFFLINE
+const presenceOf = (player: Player) => player.status && player.status !== 'HIDDEN' ? PRESENCE[player.status] : null
 
 function RelationActions(props: {
   relation?: Friend
@@ -112,7 +111,11 @@ function RowMenu(props: {
 }) {
   const close = (event: React.MouseEvent<HTMLButtonElement>) =>
     event.currentTarget.closest('details')?.removeAttribute('open')
-  return <details className="fr-menu">
+  return <details className="fr-menu" onKeyDown={(event) => {
+    if (event.key !== 'Escape' || !event.currentTarget.open) return
+    event.currentTarget.open = false
+    event.currentTarget.querySelector('summary')?.focus()
+  }}>
     <summary aria-label={'Thao tác khác với ' + props.name} title="Thao tác khác">
       <MoreHorizontal size={16} aria-hidden="true" />
     </summary>
@@ -128,7 +131,8 @@ function RowMenu(props: {
 }
 
 function PersonRow(props: {
-  item: FriendWithPlayer
+  player: Player
+  item?: FriendWithPlayer
   me: string
   context: 'list' | 'search'
   busy: boolean
@@ -141,12 +145,12 @@ function PersonRow(props: {
   onBlock: () => void
   onDrop: () => void
 }) {
-  const { item } = props, player = item.player, presence = presenceOf(player)
-  const incoming = item.status === 'PENDING' && item.requesterId !== props.me
-  return <li className={`fr-person is-${item.status.toLowerCase()}`}>
+  const { item, player } = props, presence = presenceOf(item?.player ?? player)
+  const incoming = item?.status === 'PENDING' && item.requesterId !== props.me
+  return <li className={item ? `fr-person is-${item.status.toLowerCase()}` : 'fr-person'}>
     <span className="fr-avatar">
       <Avatar name={player.displayName} src={player.avatarUrl} />
-      {item.status !== 'BLOCKED' && presence.tone !== 'offline' &&
+      {item?.status !== 'BLOCKED' && presence && presence.tone !== 'offline' &&
         <i className={`fr-presence is-${presence.tone}`} aria-hidden="true" />}
     </span>
     <div className="fr-identity">
@@ -155,13 +159,13 @@ function PersonRow(props: {
       </button>
       <span className="fr-meta">
         {player.username && <span className="fr-handle">@{player.username}</span>}
-        {item.status === 'BLOCKED'
+        {item?.status === 'BLOCKED'
           ? <span className="fr-chip is-blocked"><Ban size={12} aria-hidden="true" />Đã chặn</span>
-          : <span className={`fr-chip is-${presence.tone}`}>
+          : presence && <span className={`fr-chip is-${presence.tone}`}>
             <i className="fr-dot" aria-hidden="true" />{presence.label}
           </span>}
         {incoming && <span className="fr-chip is-incoming"><UserPlus size={12} aria-hidden="true" />Muốn kết bạn</span>}
-        {props.context === 'search' && item.status === 'ACCEPTED' &&
+        {props.context === 'search' && item?.status === 'ACCEPTED' &&
           <span className="fr-chip is-friend"><UserCheck size={12} aria-hidden="true" />Bạn bè</span>}
       </span>
     </div>
@@ -177,7 +181,7 @@ function PersonRow(props: {
         onInvite={props.onInvite}
         onAction={props.onAction}
       />
-      {item.status !== 'BLOCKED' &&
+      {props.context === 'list' && item && item.status !== 'BLOCKED' &&
         <RowMenu
           name={player.displayName}
           status={item.status}
@@ -215,16 +219,25 @@ export default function FriendsPage() {
     nextParams.set('tab', next)
     setParams(nextParams, { replace: true })
   }
+  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length
+    selectTab(TABS[next].key)
+    document.getElementById(`fr-tab-${TABS[next].key}`)?.focus()
+  }
   const [query, setQuery] = useState(''),
     [search, setSearch] = useState(''),
     [profile, setProfile] = useState<Player | null>(null),
     [busyKey, setBusyKey] = useState('')
   const searchField = useRef<HTMLInputElement>(null)
-  const friends = useApiQuery<Friend[]>('friends', '/friends', true, 20000),
+  const member = Boolean(account && !account.isGuest)
+  const friends = useApiQuery<Friend[]>('friends', '/friends', member, 20000),
     results = useApiQuery<Player[]>(
       'player-search',
       '/players?query=' + encodeURIComponent(search),
-      search.length > 1
+      member && search.length > 1
     )
   const dialog = useDialog(),
     { command } = useRoomActions()
@@ -241,14 +254,14 @@ export default function FriendsPage() {
         rank(left.player.status) - rank(right.player.status) || byName(left, right)),
       requests: people.filter((item) => item.status === 'PENDING' && item.requesterId !== me).sort(byName),
       sent: people.filter((item) => item.status === 'PENDING' && item.requesterId === me).sort(byName),
-      blocked: people.filter((item) => item.status === 'BLOCKED').sort(byName)
+      blocked: people.filter((item) => item.status === 'BLOCKED' && item.requesterId === me).sort(byName)
     }
   }, [friends.data, me])
   const online = groups.friends.filter((item) =>
     ['ONLINE', 'IN_GAME'].includes(item.player.status ?? '')).length
   const relations = useMemo(() => {
-    const map = new Map<string, Friend>()
-    for (const item of friends.data ?? []) if (item.player) map.set(item.player.id, item)
+    const map = new Map<string, FriendWithPlayer>()
+    for (const item of friends.data ?? []) if (isFriendWithPlayer(item)) map.set(item.player.id, item)
     return map
   }, [friends.data])
   const counts: Record<Tab, number> = {
@@ -288,7 +301,6 @@ export default function FriendsPage() {
   const unblock = (item: Friend, player: Player) =>
     void respond(item, 'REMOVE', 'Đã bỏ chặn ' + player.displayName + '.')
   const drop = async (item: Friend, player: Player) => {
-    if (item.status === 'PENDING') return void cancelRequest(item)
     if (!(await dialog.confirm('Xóa bạn với ' + player.displayName + '?'))) return
     await respond(item, 'REMOVE', 'Đã xóa bạn.')
   }
@@ -328,8 +340,9 @@ export default function FriendsPage() {
     </section>
   }
 
-  const renderRow = (item: FriendWithPlayer, context: 'list' | 'search') => <PersonRow
-    key={item.id}
+  const renderRow = (player: Player, context: 'list' | 'search', item?: FriendWithPlayer) => <PersonRow
+    key={player.id}
+    player={player}
     item={item}
     me={me}
     context={context}
@@ -337,15 +350,20 @@ export default function FriendsPage() {
     busyKey={busyKey}
     canInvite={Boolean(room)}
     onOpenProfile={(player) => void openProfile(player)}
-    onSend={() => void send(item.player)}
-    onInvite={() => invite(item, item.player)}
-    onAction={(action) => inspect(item, action)}
-    onBlock={() => void block(item, item.player)}
-    onDrop={() => void drop(item, item.player)}
+    onSend={() => void send(player)}
+    onInvite={() => item && invite(item, player)}
+    onAction={(action) => item && inspect(item, action)}
+    onBlock={() => item && void block(item, player)}
+    onDrop={() => item && void drop(item, player)}
   />
 
   const current = groups[tab]
-  const searchPlayers = (results.data ?? []).filter((player) => player.id !== account.id)
+  const searchPlayers = (results.data ?? []).filter((player) => {
+    const relation = relations.get(player.id)
+    return player.id !== me && (relation?.status !== 'BLOCKED' || relation.requesterId === me)
+  })
+  const profilePresence = profile && presenceOf(relations.get(profile.id)?.player ?? profile)
+  const searchSource = friends.error ? friends : results
 
   return <section className="fr-page">
     <header className="fr-hero">
@@ -380,7 +398,7 @@ export default function FriendsPage() {
       <div className="fr-search-head">
         <div>
           <h2 id="fr-search-title">Tìm người chơi</h2>
-          <p>Nhập đúng username để gửi lời mời kết bạn.</p>
+          <p>Nhập ít nhất 2 ký tự trong username để tìm bạn.</p>
         </div>
         {search && <button type="button" className="fr-search-close" onClick={() => {
           setSearch('')
@@ -392,7 +410,10 @@ export default function FriendsPage() {
         className="fr-search-form"
         onSubmit={(event) => {
           event.preventDefault()
-          setSearch(query.trim())
+          const value = query.trim()
+          if (value.length < 2) return
+          if (value === search) void results.refetch()
+          else setSearch(value)
         }}
       >
         <span className="fr-search-icon" aria-hidden="true"><Search size={18} /></span>
@@ -405,9 +426,10 @@ export default function FriendsPage() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="username của bạn chơi…"
           minLength={2}
+          maxLength={40}
           autoComplete="off"
         />
-        <Button type="submit" busy={busyKey === 'search'} disabled={query.trim().length < 2}>
+        <Button type="submit" busy={results.isFetching && query.trim() === search} disabled={query.trim().length < 2}>
           <Search size={16} aria-hidden="true" />Tìm
         </Button>
       </form>
@@ -415,63 +437,17 @@ export default function FriendsPage() {
         <p className="fr-search-summary" aria-live="polite">
           Kết quả cho <strong>“{search}”</strong>
         </p>
-        {results.isPending
+        {results.isPending || friends.isPending
           ? <ListSkeleton label="Đang tìm người chơi…" />
-          : results.error
-            ? <ErrorState message={results.error.message} retry={() => void results.refetch()} />
+          : searchSource.error
+            ? <ErrorState message={searchSource.error.message} retry={() => void searchSource.refetch()} />
             : !searchPlayers.length
               ? <EmptyState
                 title="Chưa tìm thấy người chơi"
                 description="Kiểm tra lại username, người chơi cần có tài khoản (không phải khách)."
               />
               : <ul className="fr-list fr-search-list">
-                {searchPlayers.map((player) => {
-                  const relation = relations.get(player.id), presence = presenceOf(player)
-                  return <li className="fr-person" key={player.id}>
-                    <span className="fr-avatar">
-                      <Avatar name={player.displayName} src={player.avatarUrl} />
-                      {presence.tone !== 'offline' &&
-                        <i className={`fr-presence is-${presence.tone}`} aria-hidden="true" />}
-                    </span>
-                    <div className="fr-identity">
-                      <button type="button" className="fr-name" onClick={() => void openProfile(player)}>
-                        {player.displayName}
-                      </button>
-                      <span className="fr-meta">
-                        {player.username && <span className="fr-handle">@{player.username}</span>}
-                        <span className={`fr-chip is-${presence.tone}`}>
-                          <i className="fr-dot" aria-hidden="true" />{presence.label}
-                        </span>
-                        {relation?.status === 'ACCEPTED' &&
-                          <span className="fr-chip is-friend"><UserCheck size={12} aria-hidden="true" />Bạn bè</span>}
-                        {relation?.status === 'BLOCKED' &&
-                          <span className="fr-chip is-blocked"><Ban size={12} aria-hidden="true" />Đã chặn</span>}
-                        {relation?.status === 'PENDING' && relation.requesterId !== me &&
-                          <span className="fr-chip is-incoming"><UserPlus size={12} aria-hidden="true" />Muốn kết bạn</span>}
-                      </span>
-                    </div>
-                    <div className="fr-actions">
-                      <RelationActions
-                        relation={relation}
-                        createKey={'create:' + player.id}
-                        me={me}
-                        busy={busy}
-                        busyKey={busyKey}
-                        canInvite={Boolean(room)}
-                        onSend={() => void send(player)}
-                        onInvite={() => relation && invite(relation, player)}
-                        onAction={(action) => {
-                          if (!relation) return
-                          if (action === 'ACCEPT') void respond(relation, action, 'Đã kết bạn!')
-                          else if (action === 'DECLINE') void respond(relation, action, 'Đã từ chối lời mời.')
-                          else if (relation.status === 'PENDING') void cancelRequest(relation)
-                          else if (relation.status === 'BLOCKED') unblock(relation, player)
-                          else void drop(relation, player)
-                        }}
-                      />
-                    </div>
-                  </li>
-                })}
+                {searchPlayers.map((player) => renderRow(player, 'search', relations.get(player.id)))}
               </ul>}
       </div>}
     </section>
@@ -490,13 +466,15 @@ export default function FriendsPage() {
         </div>
 
         <div className="segmented-tabs fr-tabs" role="tablist" aria-label="Danh sách bạn bè">
-          {TABS.map(({ key, label, icon: Icon }) => <button
+          {TABS.map(({ key, label, icon: Icon }, index) => <button
             key={key}
             type="button"
             role="tab"
             id={`fr-tab-${key}`}
             aria-selected={tab === key}
-            aria-controls={`fr-panel-${key}`}
+            aria-controls="fr-panel"
+            tabIndex={tab === key ? 0 : -1}
+            onKeyDown={(event) => moveTab(event, index)}
             className={tab === key ? 'active' : ''}
             onClick={() => selectTab(key)}
           ><Icon size={15} aria-hidden="true" />{label}
@@ -504,7 +482,7 @@ export default function FriendsPage() {
           </button>)}
         </div>
 
-        <div role="tabpanel" id={`fr-panel-${tab}`} aria-labelledby={`fr-tab-${tab}`} className="fr-panel">
+        <div role="tabpanel" id="fr-panel" aria-labelledby={`fr-tab-${tab}`} className="fr-panel" tabIndex={0}>
           {friends.isPending
             ? <ListSkeleton label="Đang tải danh sách bạn bè…" />
             : friends.error
@@ -530,7 +508,7 @@ export default function FriendsPage() {
                       : <><UserPlus size={16} aria-hidden="true" />Gửi lời mời mới</>}
                   </Button>}
                 </div>
-                : <ul className="fr-list">{current.map((item) => renderRow(item, 'list'))}</ul>}
+                : <ul className="fr-list">{current.map((item) => renderRow(item.player, 'list', item))}</ul>}
         </div>
       </section>
 
@@ -553,9 +531,9 @@ export default function FriendsPage() {
           <Avatar name={profile.displayName} src={profile.avatarUrl} />
           <div>
             <h3>{profile.displayName}</h3>
-            <span className={`fr-chip is-${presenceOf(profile).tone}`}>
-              <i className="fr-dot" aria-hidden="true" />{presenceOf(profile).label}
-            </span>
+            {profilePresence && <span className={`fr-chip is-${profilePresence.tone}`}>
+              <i className="fr-dot" aria-hidden="true" />{profilePresence.label}
+            </span>}
           </div>
         </header>
         {profile.ratings?.length

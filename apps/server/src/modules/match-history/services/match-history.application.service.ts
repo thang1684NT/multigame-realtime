@@ -13,6 +13,8 @@ export function createMatchHistoryService(
     getMatches: (async (req, _res, ctx) => {
       const query = z
         .strictObject({
+          game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY']).optional(),
+          mode: z.enum(['CASUAL', 'RANKED']).optional(),
           before: uuid.optional(),
           limit: z.coerce.number().int().min(1).max(50).default(20),
           page: z.literal('1').optional()
@@ -21,7 +23,8 @@ export function createMatchHistoryService(
       const page = await context.history(
         ctx.account.id,
         query.before,
-        query.page ? query.limit : 50
+        query.page ? query.limit : 50,
+        { game: query.game, mode: query.mode }
       )
       return query.page ? page : page.items
     }) satisfies ServiceOperation,

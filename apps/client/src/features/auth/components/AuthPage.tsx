@@ -13,6 +13,10 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
     navigate = useNavigate(),
     [visible, setVisible] = useState(false),
     [ban, setBan] = useState<{ info: BanInfo; credentials: { login: string; password: string } } | null>(null)
+  const destination = params.get('next')
+  const next = destination?.startsWith('/') && !destination.startsWith('//') && !destination.includes('\\')
+    ? destination : null
+  const switchPath = (register ? '/login' : '/register') + (next ? `?next=${encodeURIComponent(next)}` : '')
   return (
     <section className="auth-card">
       <span className="eyebrow">MULTIGAME ACCOUNT</span>
@@ -49,9 +53,8 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
             }
             authService.apply(account)
             toast(register ? 'Tài khoản đã sẵn sàng!' : 'Đăng nhập thành công.')
-            const next = params.get('next')
             const admin = ['ADMIN', 'MODERATOR'].includes(account.role ?? '')
-            navigate(admin ? next?.startsWith('/admin/') ? next : '/admin/dashboard' : next?.startsWith('/') && !next.startsWith('//') ? next : '/')
+            navigate(admin ? next?.startsWith('/admin/') ? next : '/admin/dashboard' : next ?? '/')
           })
         }}
       >
@@ -102,7 +105,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
       {ban && <BanAppealPanel info={ban.info} credentials={ban.credentials} />}
       <p className="auth-alternative">
         {register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
-        <Link to={register ? '/login' : '/register'}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link>
+        <Link to={switchPath}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link>
       </p>
       <Link className="text-link" to="/">
         Chơi nhanh với phiên khách →

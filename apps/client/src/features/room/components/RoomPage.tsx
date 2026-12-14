@@ -32,7 +32,7 @@ import { RoomSidebar } from './RoomSidebar'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { InvitePicker } from './InvitePicker'
-import { RoomPlayers } from './RoomPlayers'
+import { ReadyCountdown, RoomPlayers } from './RoomPlayers'
 import { RoomSettings } from './RoomSettings'
 import { xuBothAccepted } from '../../xu/hooks'
 import { RankBadge } from '../../chess-ranks/RankBadge'
@@ -53,14 +53,10 @@ export default function RoomPage() {
     [botElo, setBotElo] = useState(1000)
   const fullscreen = useFullscreen()
   const [viewedPlayer, setViewedPlayer] = useState<string | null>(null)
-  const pendingRanked = Boolean(room?.readyDeadlineAt) && !room?.matchId
-  const [readyNow, setReadyNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!pendingRanked) return
-    const timer = setInterval(() => setReadyNow(Date.now()), 250)
-    return () => clearInterval(timer)
-  }, [pendingRanked, room?.readyDeadlineAt])
-  useEffect(() => setViewedPlayer(null), [code])
+    setViewedPlayer(null)
+    setPanel(null)
+  }, [code])
   useEffect(() => {
     if (!room && connected) {
       const entry = { kind: 'join' as const, code: code.toUpperCase(), spectator: new URLSearchParams(window.location.search).get('spectate') === '1' }
@@ -88,7 +84,8 @@ export default function RoomPage() {
         <Link to="/">Về khám phá</Link>
       </section>
     )
-  if (room.game === 'XIANGQI') return <XiangqiRoom room={room} />
+  // A configuration update can switch the entire room layout while its dialog is open.
+  if (room.game === 'XIANGQI') return <XiangqiRoom room={room} panel={panel === 'chat' ? null : panel} setPanel={setPanel} />
   const meta = GAME_META[room.game],
     Game = gameRegistry[room.game].Component,
     host = room.hostSocketId === socket?.id,
@@ -100,8 +97,9 @@ export default function RoomPage() {
       room.xiangqiState?.winner ||
       room.pictionaryState?.status === 'FINISHED'
     )
-  const readySecondsLeft = pendingRanked ? Math.max(0, Math.ceil(((room.readyDeadlineAt ?? 0) - readyNow) / 1000)) : 0
-  const canStart = host && !started && !pendingRanked && room.players.length >= meta.minimum && xuBothAccepted(room)
+  const readyDeadline = room.matchId ? undefined : room.readyDeadlineAt || undefined
+  const canStart = host && !started && !readyDeadline && room.players.length >= meta.minimum && xuBothAccepted(room)
+  const waitingForBot = room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined)
   const perspective = room.players.some(player => player.socketId === viewedPlayer) ? viewedPlayer : room.players[0]?.socketId ?? null
   const ready = () =>
     action.run(() => action.command('room:ready', { code: room.code, ready: !self?.ready }))
@@ -216,9 +214,9 @@ export default function RoomPage() {
                   {room.players.length}/{room.maxPlayers} người chơi ·{' '}
                   {room.players.length < meta.minimum
                     ? 'Đang chờ thêm bạn'
-                    : 'Đủ người. Cùng sẵn sàng nhé!'}
+                    : waitingForBot ? 'Đang chờ máy sẵn sàng…' : 'Đủ người. Cùng sẵn sàng nhé!'}
                 </p>
-                {pendingRanked && <p className="ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : `Bấm Sẵn sàng trong ${readySecondsLeft}s`} </p>}
+                {readyDeadline && <p className="ready-countdown" role="timer" aria-live="polite">Đã ghép được trận! {self?.ready ? 'Chờ đối thủ xác nhận…' : <ReadyCountdown deadline={readyDeadline} />}</p>}
                 <div className="waiting-actions">
                   {self && (
                     <Button
@@ -232,6 +230,7 @@ export default function RoomPage() {
                   )}
                   {canStart && (
                     <Button
+                      disabled={waitingForBot}
                       busy={action.busy}
                       onClick={() =>
                         void action.run(() => action.command('game:start', { code: room.code }))
@@ -281,7 +280,7 @@ export default function RoomPage() {
           )}
           <MatchResult room={room} />
           {!finished && started && <GameStartEffect matchId={room.matchId} startsAt={(room.caroState ?? room.chessState ?? room.xiangqiState)?.startsAt} />}
-          {!connected && (
+          {!connected && fullscreen.active && (
             <p className="connection-banner" role="status">
               Đang kết nối lại. Phòng được giữ chỗ tối đa 60 giây.
             </p>

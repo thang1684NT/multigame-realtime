@@ -58,11 +58,11 @@ export function useParty(enabled = true) {
     }
   }, [enabled, refresh])
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action?: () => Promise<unknown>) => {
     setBusy(true)
     setError('')
     try {
-      await action()
+      if (action) await action()
       await refresh()
       return true
     } catch (failure) {
@@ -88,5 +88,5 @@ export function useParty(enabled = true) {
       }
     })
 
-  return { party, loading, busy, error, refresh, create, join, leave }
+  return { party, loading, busy, error, refresh: () => run(), create, join, leave }
 }

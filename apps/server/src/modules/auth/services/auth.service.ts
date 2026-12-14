@@ -53,24 +53,36 @@ export class Accounts {
     }, !options.cached)
   }
 
-  async issue(account: Account, response: CookieWriter, lastSocketId?: string | null) {
+  // Keep the raw token private until the session write (including any transaction) commits.
+  prepareSession(accountId: string, lastSocketId?: string | null) {
     const token = randomBytes(32).toString('hex')
-    await this.repository.sessionCreate({
+    return {
       data: {
-        accountId: account.id,
+        accountId,
         tokenHash: hashToken(token),
         lastSocketId,
         expiresAt: new Date(Date.now() + ttl)
-      }
-    })
-    response.cookie(cookieName, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: ttl
-    })
+      },
+      setCookie: (response: CookieWriter) => response.cookie(cookieName, token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: ttl
+      })
+    }
+  }
+
+  async issue(account: Account, response: CookieWriter, lastSocketId?: string | null) {
+    const session = this.prepareSession(account.id, lastSocketId)
+    await this.repository.sessionCreate({ data: session.data })
+    session.setCookie(response)
     return publicAccount(account)
+  }
+
+  async revokeSession(tokenHash: string) {
+    await this.repository.sessionDeleteMany({ where: { tokenHash } })
+    accountEvents.emit('revoked', { tokenHash })
   }
 
   async guest(request: SessionRequest, response: CookieWriter) {
@@ -102,10 +114,7 @@ export class Accounts {
     const account = current?.account.isGuest
       ? await this.repository.accountUpdate({ where: { id: current.accountId }, data })
       : await this.repository.accountCreate({ data })
-    if (current) {
-      await this.repository.sessionDeleteMany({ where: { id: current.id } })
-      accountEvents.emit('revoked', { tokenHash: current.tokenHash })
-    }
+    if (current) await this.revokeSession(current.tokenHash)
     return this.issue(account, response, current?.lastSocketId)
   }
 
@@ -132,10 +141,7 @@ export class Accounts {
 
   async logout(request: SessionRequest, response: CookieWriter) {
     const token = readToken(request.headers)
-    if (token) {
-      await this.repository.sessionDeleteMany({ where: { tokenHash: hashToken(token) } })
-      accountEvents.emit('revoked', { tokenHash: hashToken(token) })
-    }
+    if (token) await this.revokeSession(hashToken(token))
     response.clearCookie(cookieName, { path: '/' })
   }
 }

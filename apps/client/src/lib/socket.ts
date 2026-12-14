@@ -35,27 +35,25 @@ export function ensureGuestSession(): Promise<Player> {
     body: '{}'
   })
     .then(async (response) => {
+      if (response.status === 429) throw new Error('Quá nhiều yêu cầu. Vui lòng chờ một phút rồi thử lại.')
       if (!response.ok) throw new Error('Không tạo được phiên chơi.')
       return (await response.json()) as Player
-    })
+    }, () => { throw new Error('Không thể kết nối máy chủ. Hãy kiểm tra kết nối mạng.') })
     .finally(() => {
       sessionBootstrap = null
     })
   return sessionBootstrap
 }
 
-export function createLobbySocket(signal?: AbortSignal): Socket {
+export function createLobbySocket(signal?: AbortSignal, onError?: (message: string) => void): Socket {
   const socket = io({ path: '/socket.io', autoConnect: false, withCredentials: true })
-  const connect = () => {
-    void ensureGuestSession()
-      .then(() => {
-        if (!signal?.aborted) socket.connect()
-      })
-      .catch(() => {
-        if (!signal?.aborted) socket.connect()
-      })
-  }
-  connect()
+  void ensureGuestSession()
+    .then(() => {
+      if (!signal?.aborted) socket.connect()
+    })
+    .catch((error) => {
+      if (!signal?.aborted) onError?.(error.message)
+    })
   return socket
 }
 

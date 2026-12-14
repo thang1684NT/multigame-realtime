@@ -154,6 +154,18 @@ export function xuStakeRequired(room: Pick<ActiveRoom, 'game' | 'settings' | 'pl
     && humans.every(player => Boolean(player.accountId))
 }
 
+/** A finished board can stay visible while the players fund the next game. */
+export function waitingStakeId(room: ActiveRoom) {
+  if (!room.matchId || room.xuLocked || room.settings?.xuAcceptedBy?.length) return room.xuStakeId
+  return undefined
+}
+
+export function clearRoomStake(room: ActiveRoom) {
+  delete room.xuStakeId
+  room.xuLocked = false
+  if (room.settings) room.settings.xuAcceptedBy = []
+}
+
 /** Applies the default stake (or removes it) and validates the configured amount. */
 export function normalizeXuStake(room: ActiveRoom): void {
   if (!room.settings) return
@@ -424,6 +436,9 @@ export class LobbyStore {
       (player) => player.socketId === socketId
     )
     const wasPlayer = room.players.some((player) => player.socketId === socketId)
+    // The runtime owns settlement from the pre-departure snapshot. A replacement
+    // player must never inherit the old pair's escrow or match identity.
+    if (wasPlayer && room.xuStakeId) clearRoomStake(room)
     room.players = room.players.filter((player) => player.socketId !== socketId)
     room.spectators = room.spectators?.filter((player) => player.socketId !== socketId)
     if (room.players.length === 0 || room.players.every((player) => player.isBot)) {
@@ -441,6 +456,9 @@ export class LobbyStore {
     }
     if (room.status === 'PLAYING' && wasPlayer) {
       room.status = 'WAITING'
+      delete room.matchId
+      delete room.ratingResults
+      delete room.finishReason
       room.caroState = null
       room.pictionaryState = null
       room.chessState = null
@@ -1087,7 +1105,7 @@ export class LobbyStore {
       throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
     if (
       (room.caroState && !room.caroState.winner) ||
-      room.pictionaryState?.status === 'DRAWING' ||
+      room.pictionaryState?.status === 'DRAWING' || room.pictionaryState?.status === 'ROUND_END' ||
       (room.chessState && !room.chessState.winner) ||
       (room.xiangqiState && !room.xiangqiState.winner)
     )
@@ -1096,6 +1114,9 @@ export class LobbyStore {
       throw new Error('Quá nhiều người cho game đã chọn.')
     const previousGame = room.game
     room.game = game
+    delete room.matchId
+    delete room.ratingResults
+    delete room.finishReason
     room.maxPlayers = MAX_PLAYERS_BY_GAME[game]
     room.status = 'WAITING'
     room.caroState = null
@@ -1121,9 +1142,7 @@ export class LobbyStore {
     }
     setBoardClockDefault(room, settings)
     normalizeXuStake(room)
-    room.settings.xuAcceptedBy = []
-    room.xuLocked = false
-    delete room.xuStakeId
+    clearRoomStake(room)
     if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool
     if (game !== 'XIANGQI') delete room.settings.xiangqiVariant
     if (game === 'XIANGQI' && room.settings.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })

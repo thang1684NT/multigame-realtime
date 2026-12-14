@@ -5,6 +5,7 @@ export function registerUsersRoutes(
   controller: ReturnType<typeof createUsersController>
 ) {
   router.get('/me', controller.getMe)
+  router.get('/me/progress', controller.getProgress)
   router.patch('/me', controller.patchMe)
   router.post('/me/password', controller.postMePassword)
   router.get('/players', controller.getPlayers)

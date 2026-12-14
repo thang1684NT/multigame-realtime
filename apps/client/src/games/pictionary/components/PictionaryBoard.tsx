@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type SubmitEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type SubmitEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import { lobbyClient, type DrawStroke, type PictionaryPublicState } from '../../../lib/socket'
 import { playTurnSound } from '../../shared/hooks/turn-sound'
@@ -63,6 +63,9 @@ export default function PictionaryBoard({
   ranked = false
 }: PictionaryBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const previewRef = useRef<HTMLCanvasElement>(null)
+  const paintedRef = useRef<DrawStroke[] | null>(null)
+  const sendingRef = useRef(new Set<DrawStroke>())
   const drawingRef = useRef(false)
   const pendingPointsRef = useRef<Array<{ x: number; y: number }>>([])
   const flushTimerRef = useRef<number | null>(null)
@@ -76,6 +79,7 @@ export default function PictionaryBoard({
   const [secondsLeft, setSecondsLeft] = useState(state.roundDurationSec)
 
   const isDrawer = state.drawerSocketId === currentSocketId
+  const spectator = !Object.hasOwn(state.scores, currentSocketId)
   useEffect(() => {
     if (isDrawer && state.status === 'DRAWING') playTurnSound()
   }, [isDrawer, state.roundIndex, state.status])
@@ -92,16 +96,38 @@ export default function PictionaryBoard({
     return () => window.clearInterval(timer)
   }, [state.roundEndsAt, state.status])
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
-    for (const stroke of state.strokes) {
-      drawStrokeOnContext(ctx, stroke)
+  function discardPreview() {
+    if (flushTimerRef.current !== null) window.clearTimeout(flushTimerRef.current)
+    flushTimerRef.current = null
+    drawingRef.current = false
+    pendingPointsRef.current = []
+    sendingRef.current.clear()
+    previewRef.current?.getContext('2d')?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+  }
+
+  useLayoutEffect(() => {
+    paintedRef.current = null
+    return discardPreview
+  }, [roomCode, state.roundIndex, state.roundEndsAt, state.status, socket, isDrawer])
+
+  useLayoutEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx) return
+    const previous = paintedRef.current
+    // Socket appends preserve stroke references. A replacement snapshot can be
+    // longer than the old history and still contain a completely different drawing.
+    const appended = previous && state.strokes.length > previous.length &&
+      previous.every((stroke, index) => stroke === state.strokes[index])
+    if (!appended) {
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+      if (!state.strokes.length) discardPreview()
     }
-  }, [state.strokes, state.roundIndex, state.status])
+    for (let i = appended ? previous.length : 0; i < state.strokes.length; i++) {
+      drawStrokeOnContext(ctx, state.strokes[i])
+    }
+    paintedRef.current = state.strokes
+  }, [state.strokes, roomCode, state.roundIndex, state.roundEndsAt, state.status, socket, isDrawer])
 
   function flushPendingPoints() {
     if (flushTimerRef.current !== null) {
@@ -111,15 +137,21 @@ export default function PictionaryBoard({
     const batch = pendingPointsRef.current
     if (!socket || batch.length === 0) return
     pendingPointsRef.current = []
+    const stroke = { points: batch, color, size }
+    sendingRef.current.add(stroke)
     void lobbyClient
-      .sendDrawStroke(socket, {
-        code: roomCode,
-        points: batch,
-        color,
-        size
-      })
+      .sendDrawStroke(socket, { code: roomCode, ...stroke })
       .catch((failure) => {
-        setError(failure instanceof Error ? failure.message : 'Không thể gửi nét vẽ.')
+        if (sendingRef.current.has(stroke))
+          setError(failure instanceof Error ? failure.message : 'Không thể gửi nét vẽ.')
+      })
+      .finally(() => {
+        if (!sendingRef.current.delete(stroke)) return
+        const ctx = previewRef.current?.getContext('2d')
+        if (!ctx) return
+        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+        for (const pending of sendingRef.current) drawStrokeOnContext(ctx, pending)
+        drawStrokeOnContext(ctx, { points: pendingPointsRef.current, color, size })
       })
   }
 
@@ -131,13 +163,13 @@ export default function PictionaryBoard({
   }
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
-    if (!isDrawer || state.status !== 'DRAWING') return
+    if (!socket || !isDrawer || state.status !== 'DRAWING') return
     event.currentTarget.setPointerCapture(event.pointerId)
     drawingRef.current = true
     const pt = toNormalizedPoint(event)
     pendingPointsRef.current = [pt]
 
-    const ctx = canvasRef.current?.getContext('2d')
+    const ctx = previewRef.current?.getContext('2d')
     if (ctx) drawStrokeOnContext(ctx, { points: [pt], color, size })
   }
 
@@ -148,7 +180,7 @@ export default function PictionaryBoard({
     const prev = batch.at(-1)
     batch.push(pt)
 
-    const ctx = canvasRef.current?.getContext('2d')
+    const ctx = previewRef.current?.getContext('2d')
     if (ctx) {
       drawStrokeOnContext(ctx, { points: prev ? [prev, pt] : [pt], color, size })
     }
@@ -166,6 +198,7 @@ export default function PictionaryBoard({
 
   async function handleClear() {
     if (!socket || !isDrawer) return
+    discardPreview()
     setError('')
     try {
       await lobbyClient.clearCanvas(socket, roomCode)
@@ -315,21 +348,30 @@ export default function PictionaryBoard({
             </div>
           )}
 
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-            className={
-              isDrawer && state.status === 'DRAWING' ? 'draw-canvas drawable' : 'draw-canvas'
-            }
-            aria-label="Bảng vẽ Pictionary"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-          />
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
+              className={
+                isDrawer && state.status === 'DRAWING' ? 'draw-canvas drawable' : 'draw-canvas'
+              }
+              style={{ gridArea: '1 / 1' }}
+              aria-label="Bảng vẽ Pictionary"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+            />
+            {isDrawer && state.status === 'DRAWING' && (
+              <canvas ref={previewRef} width={CANVAS_WIDTH} height={CANVAS_HEIGHT}
+                className="draw-canvas" aria-hidden="true"
+                style={{ gridArea: '1 / 1', pointerEvents: 'none', background: 'none', borderColor: 'transparent' }} />
+            )}
+          </div>
 
-          {!isDrawer && state.status === 'DRAWING' && (
+          {spectator && state.status === 'DRAWING' && <p className="hint">Bạn đang xem. Chỉ người chơi được đoán từ.</p>}
+          {!spectator && !isDrawer && state.status === 'DRAWING' && (
             <form className="guess-form" onSubmit={handleGuessSubmit} noValidate>
               <label htmlFor="pictionary-guess-input" className="sr-only">
                 Đoán từ khóa

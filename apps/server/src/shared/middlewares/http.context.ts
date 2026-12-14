@@ -63,7 +63,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
         if (admin) response.setHeader('Cache-Control', 'no-store')
         // Staff sessions expire after a period without admin activity (ADMIN_SESSION_IDLE_MINUTES).
         if (admin && session && !(await touchAdminSession(session))) {
-          await prisma.session.deleteMany({ where: { id: session.id } })
+          await accounts.revokeSession(session.tokenHash)
           response.status(401).json({
             error: 'Phiên quản trị đã hết hạn do lâu không hoạt động. Vui lòng đăng nhập lại.',
             code: 'ADMIN_IDLE'
@@ -117,8 +117,7 @@ export function createHttpContext(prisma: PrismaClient, store?: LobbyStore) {
   router.get('/health', (_req, res) => res.json({ ok: true, service: 'multigame', version: 1 }))
   return {
     invites: store ? new RoomInvites(prisma, store) : null,
-    history: (accountId: string, before?: string, limit?: number) =>
-      matchHistory(prisma, accountId, before, limit),
+    history: matchHistory.bind(null, prisma),
     router,
     prisma,
     store,

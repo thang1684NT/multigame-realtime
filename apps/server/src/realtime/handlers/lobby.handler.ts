@@ -11,7 +11,9 @@ import {
 } from '../../game-engines/pictionary/pictionary.engine.js'
 import type { ChatRepository } from '../../modules/chat/repositories/chat.repository.js'
 import type { PrismaClient } from '@prisma/client'
-import { XuService, autoEscrowRoom } from '../../modules/xu/xu.service.js'
+import { XuService } from '../../modules/xu/xu.service.js'
+import { fundRoom } from '../../modules/rooms/services/room-escrow.service.js'
+import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
 import { XU_DEFAULT_STAKE } from '../../modules/xu/xu.constants.js'
 import {
   LobbyStore,
@@ -26,54 +28,13 @@ import {
 import { deferredIo, registerRoomListener } from '../room-runtime.js'
 import { getLobbyPublisher } from '../lobby-publisher.js'
 import { sendAck } from '../events/ack.js'
-import { settingsSchema } from '../events/room.schemas.js'
+import { createRoomSchema, joinRoomSchema, roomCodeSchema } from '../events/room.schemas.js'
 import { SocketRateLimiter } from '../socket-rate-limiter.js'
 import { realtimeMetrics } from '../../infrastructure/observability/realtime.metrics.js'
 
-export const MIN_NICKNAME_LENGTH = 2
-export const MAX_NICKNAME_LENGTH = 24
-export const MAX_ROOM_NAME_LENGTH = 80
+export { MIN_NICKNAME_LENGTH, MAX_NICKNAME_LENGTH, MAX_ROOM_NAME_LENGTH } from '../events/room.schemas.js'
 export const MAX_CHAT_MESSAGE_LENGTH = 300
 export const MAX_STROKE_BATCH_POINTS = 200
-
-const nicknameSchema = z
-  .string({ error: 'Nhập nickname hợp lệ.' })
-  .trim()
-  .min(
-    MIN_NICKNAME_LENGTH,
-    `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`
-  )
-  .max(
-    MAX_NICKNAME_LENGTH,
-    `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`
-  )
-
-const roomCodeSchema = z
-  .string({ error: 'Nhập mã phòng.' })
-  .trim()
-  .min(1, 'Nhập mã phòng.')
-  .max(12, 'Mã phòng không hợp lệ.')
-  .transform((value) => value.toUpperCase())
-
-const createRoomSchema = z.strictObject({
-  nickname: nicknameSchema,
-  name: z
-    .string({ error: 'Nhập tên phòng.' })
-    .trim()
-    .min(1, 'Nhập tên phòng.')
-    .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
-  game: z.enum(['CARO', 'PICTIONARY', 'CHESS', 'XIANGQI'], { error: 'Chọn trò chơi hợp lệ.' }),
-  password: z.string().min(1).max(64).optional(),
-  settings: settingsSchema.optional(),
-  visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
-})
-
-const joinRoomSchema = z.strictObject({
-  password: z.string().max(64).optional(),
-  spectator: z.boolean().optional(),
-  nickname: nicknameSchema,
-  code: roomCodeSchema
-})
 
 const sendChatSchema = z.strictObject({
   code: roomCodeSchema,
@@ -267,6 +228,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       }
 
       const joinAccountId = socket.data.session?.accountId as string | undefined
+      const alreadyJoined = store.getSocketRoomCode(socket.id) === parsed.data.code
       if (xu && joinAccountId && !parsed.data.spectator) {
         const target = store.getRoom(parsed.data.code)
         if (target && store.getSocketRoomCode(socket.id) !== target.code
@@ -290,14 +252,9 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
       }
 
       identifyMember(socket, store)
-      if (xu && !parsed.data.spectator && xuStakeApplicable(result.room.game, result.room.settings?.mode, result.room.settings?.botPractice)) {
+      if (prisma && !alreadyJoined && !parsed.data.spectator) {
         try {
-          const escrowed = await autoEscrowRoom(prisma!, result.room)
-          if (escrowed) {
-            result.room.xuStakeId = escrowed.stakeId
-            result.room.xuLocked = escrowed.status === 'HELD'
-            if (result.room.settings) result.room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-          }
+          await fundRoom(prisma, result.room)
         } catch (error) {
           store.leaveRoom(socket.id)
           sendAck(ack, { ok: false, error: xuGateError(error) })
@@ -342,15 +299,12 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         }
 
         const targetRoom = store.getRoom(parsed.data.code)
-        if (xu && targetRoom && !targetRoom.xuLocked
+        if (prisma && targetRoom && targetRoom.hostSocketId === socket.id && !targetRoom.xuLocked
+          && (!targetRoom.matchId || outcome(targetRoom))
           && xuStakeApplicable(targetRoom.game, targetRoom.settings?.mode, targetRoom.settings?.botPractice)) {
           try {
-            const escrowed = await autoEscrowRoom(prisma!, targetRoom)
-            if (escrowed) {
-              targetRoom.xuStakeId = escrowed.stakeId
-              targetRoom.xuLocked = escrowed.status === 'HELD'
-              if (targetRoom.settings) targetRoom.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-            }
+            if (targetRoom.matchId) await persistMatch(prisma, targetRoom)
+            await fundRoom(prisma, targetRoom)
           } catch (error) {
             sendAck(ack, { ok: false, error: xuGateError(error) })
             return

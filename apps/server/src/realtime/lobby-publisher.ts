@@ -7,14 +7,12 @@ import { sendAck } from './events/ack.js'
 
 const channel = '__lobby_subscribers'
 const publishers = new WeakMap<LobbyStore, LobbyPublisher>()
-const clone = <T>(value: T): T => structuredClone(value)
 
 /** Public room summaries only; gameplay packets never wait for the lobby batch. */
 export class LobbyPublisher {
   private readonly epoch = randomUUID()
   private sequence = 0
-  private published = new Map<string, PublicRoomSummary>()
-  private latest = new Map<string, PublicRoomSummary>()
+  private published: Map<string, string>
   private timer?: ReturnType<typeof setTimeout>
   private changedAt = 0
   private stopped = false
@@ -22,27 +20,21 @@ export class LobbyPublisher {
 
   constructor(private readonly io: Server, private readonly store: LobbyStore, batchMs = Number(process.env.LOBBY_BATCH_MS ?? 250)) {
     this.batchMs = Number.isInteger(batchMs) && batchMs >= 200 && batchMs <= 500 ? batchMs : 250
-    this.latest = this.read()
-    this.published = new Map(this.latest)
+    this.published = this.signatures(store.listPublicRooms())
     io.on('connection', socket => this.attach(socket))
     io.httpServer?.once('close', () => this.stop())
   }
 
-  private read() {
-    return new Map(this.store.listPublicRooms().map(room => [room.code, clone(room)]))
+  private signatures(rooms: PublicRoomSummary[]) {
+    return new Map(rooms.map(room => [room.code, JSON.stringify(room)]))
   }
 
   markChanged() {
     afterRoomCommit(() => {
-      if (this.stopped) return
-      const next = this.read()
-      if (JSON.stringify([...next]) === JSON.stringify([...this.latest])) return
-      this.latest = next
-      if (!this.timer) {
-        this.changedAt = Date.now()
-        this.timer = setTimeout(() => this.flush(), this.batchMs)
-        this.timer.unref()
-      }
+      if (this.stopped || this.timer) return
+      this.changedAt = Date.now()
+      this.timer = setTimeout(() => this.flush(), this.batchMs)
+      this.timer.unref()
     })
   }
 
@@ -50,14 +42,17 @@ export class LobbyPublisher {
     if (this.timer) clearTimeout(this.timer)
     this.timer = undefined
     if (this.stopped) return
-    const upsert = [...this.latest.values()].filter(room => JSON.stringify(room) !== JSON.stringify(this.published.get(room.code)))
-    const removed = [...this.published.keys()].filter(code => !this.latest.has(code))
+    // Read committed summaries once per batch. Subscriptions still get a live snapshot.
+    const rooms = this.store.listPublicRooms()
+    const latest = this.signatures(rooms)
+    const upsert = rooms.filter(room => latest.get(room.code) !== this.published.get(room.code))
+    const removed = [...this.published.keys()].filter(code => !latest.has(code))
     if (!upsert.length && !removed.length) return
     const delta: LobbyDelta = {
       epoch: this.epoch, previousSequence: this.sequence, sequence: ++this.sequence,
       upsert, removed, serverTime: Date.now(), coalescedMs: Date.now() - this.changedAt
     }
-    this.published = new Map(this.latest)
+    this.published = latest
     this.io.to(channel).emit('lobby:delta', delta)
   }
 

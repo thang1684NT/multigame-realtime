@@ -53,7 +53,7 @@ function normalizeConfig(raw: unknown): XuConfig {
   return merged
 }
 
-export async function getXuConfig(db: PrismaClient): Promise<XuConfig> {
+export async function getXuConfig(db: Pick<PrismaClient, 'platformConfig'>): Promise<XuConfig> {
   const row = await db.platformConfig.findUnique({ where: { key: CONFIG_KEY } })
   return normalizeConfig(row?.value)
 }

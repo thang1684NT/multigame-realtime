@@ -15,7 +15,7 @@ export function SocketProvider({ children }: PropsWithChildren) {
     location = useLocation(),
     currentPath = useRef(location.pathname),
     navigateRef = useRef(navigate),
-    updateLobbySubscription = useRef<(() => void) | null>(null)
+    onNavigation = useRef<(() => void) | null>(null)
   currentPath.current = location.pathname
   navigateRef.current = navigate
   // The admin area never joins lobbies or rooms: no lobby socket and no guest-session bootstrap there.
@@ -43,8 +43,8 @@ export function SocketProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (adminArea) return
     const controller = new AbortController(),
-      socket = createLobbySocket(controller.signal),
-      set = useAppStore.getState().set
+      set = useAppStore.getState().set,
+      socket = createLobbySocket(controller.signal, connectionError => set({ connectionError, connected: false }))
     let restoringSession = true
     let restoredRoomCode: string | null = null
     const lobby = new LobbyReplica()
@@ -63,8 +63,6 @@ export function SocketProvider({ children }: PropsWithChildren) {
         socket.emit('lobby:unsubscribe', {})
       }
     }
-    updateLobbySubscription.current = updateSubscription
-    set({ socket })
     const setRoom = (room: ActiveRoom | null) => {
       const current = useAppStore.getState().room
       if (room && current?.code === room.code && (current.version ?? 0) > (room.version ?? 0))
@@ -79,30 +77,72 @@ export function SocketProvider({ children }: PropsWithChildren) {
       }
     }
     const sync = () => {
+      const connection = socket.id
+      const previousRoom = useAppStore.getState().room
       void lobbyClient
         .command<ActiveRoom | null>(socket, 'state:sync', {})
         .then((room) => {
-          if (!controller.signal.aborted) setRoom(room)
+          // A late reply must not restore a room left on this or an earlier connection.
+          if (!controller.signal.aborted && socket.connected && socket.id === connection &&
+              useAppStore.getState().room === previousRoom) setRoom(room)
         })
         .catch(() => {})
     }
-    socket.on('connect', () => {
-      restoringSession = true
+    let paused = false
+    let interrupted = false
+    let retryTimer: number | undefined
+    const connected = () => {
+      window.clearTimeout(retryTimer)
       set({ connected: true, connectionError: '' })
       lobbySubscribed = false
       updateSubscription()
       sync()
+    }
+    // Socket.IO retries transport failures itself. An explicit disconnect leaves
+    // it inactive, even if it happened before the first session:ready packet.
+    const reconnectNow = () => {
+      if (paused || controller.signal.aborted || document.visibilityState === 'hidden') return
+      if (socket.connected) {
+        if (!useAppStore.getState().connected) connected()
+      } else if (interrupted && !socket.active && navigator.onLine) socket.connect()
+    }
+    const retryConnection = () => {
+      if (controller.signal.aborted) return
+      if (socket.connected) return reconnectNow()
+      if (paused || !interrupted) return
+      // Give an explicit retry a fresh transport even if the previous attempt stalled.
+      socket.disconnect()
+      socket.connect()
+    }
+    onNavigation.current = () => {
+      reconnectNow()
+      updateSubscription()
+    }
+    set({ socket, retryConnection, connectionError: '' })
+    socket.on('connect', () => {
+      interrupted = false
+      restoringSession = true
+      connected()
     })
-    socket.on('disconnect', () => { lobbySubscribed = false; lobby.reset(); set({ connected: false }) })
-    socket.on('connect_error', (error) => set({ connectionError: error.message, connected: false }))
-    // Watchdog: if the socket ever ends up manually disconnected (e.g. a remount race
-    // while navigating back from a room), reconnect instead of leaving the banner stuck.
-    const reconnectWatchdog = setInterval(() => {
-      if (!socket.connected && document.visibilityState !== 'hidden') socket.connect()
-    }, 5000)
-    const reconnectNow = () => { if (!socket.connected) socket.connect() }
+    socket.on('disconnect', () => {
+      lobbySubscribed = false
+      lobby.reset()
+      set({ connected: false })
+      if (paused) return
+      interrupted = true
+      window.clearTimeout(retryTimer)
+      retryTimer = window.setTimeout(reconnectNow, 750)
+    })
+    socket.on('connect_error', (error) => {
+      if (paused || socket.connected) return
+      interrupted = true
+      set({ connectionError: error.message, connected: false })
+    })
+    const reconnectWatchdog = window.setInterval(reconnectNow, 5000)
     window.addEventListener('pageshow', reconnectNow)
     window.addEventListener('focus', reconnectNow)
+    window.addEventListener('online', reconnectNow)
+    document.addEventListener('visibilitychange', reconnectNow)
     socket.on('session:ready', ({ account, restoredRoomCode: restoredCode }: { account: Player; restoredRoomCode?: string | null }) => {
       restoredRoomCode = restoredCode ?? null
       restoringSession = false
@@ -111,7 +151,7 @@ export function SocketProvider({ children }: PropsWithChildren) {
         queryClient.clear()
         setRoom(null)
       }
-      set({ account, sessionReady: true })
+      set({ account, sessionReady: true, connected: true, connectionError: '' })
       if (!account.isGuest || !useAppStore.getState().nickname)
         useAppStore.getState().setNickname(account.displayName)
       try {
@@ -122,6 +162,8 @@ export function SocketProvider({ children }: PropsWithChildren) {
       void queryClient.invalidateQueries({ queryKey: ['me'] })
     })
     socket.on('session:expired', () => {
+      paused = true
+      window.clearTimeout(retryTimer)
       set({
         sessionReady: false,
         account: null,
@@ -220,6 +262,9 @@ export function SocketProvider({ children }: PropsWithChildren) {
         toast('Bạn có thông báo mới.', 'info')
     })
     const sessionChanged = () => {
+      paused = true
+      interrupted = false
+      window.clearTimeout(retryTimer)
       socket.disconnect()
       setRoom(null)
       useLobbyStore.getState().setQueue(null)
@@ -231,23 +276,32 @@ export function SocketProvider({ children }: PropsWithChildren) {
       queryClient.clear()
       void ensureGuestSession()
         .then(() => {
-          if (!controller.signal.aborted) socket.connect()
+          if (controller.signal.aborted) return
+          paused = false
+          socket.connect()
         })
-        .catch((error) => toast(String(error), 'error'))
+        .catch((error) => {
+          if (controller.signal.aborted) return
+          set({ connected: false, sessionReady: false, account: null, connectionError: error.message })
+          toast(error.message, 'error')
+        })
     }
     window.addEventListener('session-changed', sessionChanged)
     return () => {
       clearInterval(reconnectWatchdog)
+      window.clearTimeout(retryTimer)
       window.removeEventListener('pageshow', reconnectNow)
       window.removeEventListener('focus', reconnectNow)
+      window.removeEventListener('online', reconnectNow)
+      document.removeEventListener('visibilitychange', reconnectNow)
       controller.abort()
-      updateLobbySubscription.current = null
+      onNavigation.current = null
       window.removeEventListener('session-changed', sessionChanged)
       socket.removeAllListeners()
       socket.disconnect()
-      set({ socket: null, connected: false })
+      set({ socket: null, connected: false, retryConnection: null })
     }
   }, [adminArea])
-  useEffect(() => { updateLobbySubscription.current?.() }, [location.pathname])
+  useEffect(() => { onNavigation.current?.() }, [location.pathname])
   return children
 }

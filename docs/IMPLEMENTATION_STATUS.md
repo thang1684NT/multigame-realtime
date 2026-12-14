@@ -1,6 +1,10 @@
 # Trạng thái triển khai P0–P2
 
-> Cập nhật 12/12/2026. Phạm vi người dùng xác nhận: hoàn chỉnh P0–P2, giữ P3 trong roadmap; bổ sung Chess Elo/Stockfish và Xiangqi OPEN/HIDDEN. Cờ tướng triển khai tại worktree `feat/xiangqi` từ `development` (`5154fa5`), cache/tải xuống/temp của dự án trên ổ D; chưa push/merge hoặc deploy phần cờ tướng.
+## Cập nhật ngày 14/12/2026
+
+Supabase PostgreSQL đã áp dụng đủ 16 migration trong schema `multigame`. Prisma kiểm tra lại và không phát hiện chênh lệch cấu trúc. API Express, Socket.IO và giao diện Vite đã chạy trên máy phát triển với Supabase và Redis TLS. Các mục bên dưới ghi nhận kết quả tại thời điểm của từng đợt trước.
+
+Đợt này bổ sung nhiệm vụ hằng ngày, XP, lịch hoạt động, lọc lịch sử, điều khiển replay và thông báo hàng loạt. Các sửa lỗi gồm hoàn Xu khi rời phòng chờ, giữ trạng thái khi đổi trò chơi, xử lý lỗi phiên và hiển thị thanh công cụ trên điện thoại. Xem [báo cáo thay đổi và kiểm chứng](AUDIT_2026-12-14.md).
 
 ## Ví xu PayOS và bộ skin theo game (13/12/2026)
 

@@ -16,3 +16,27 @@ export const settingsSchema = z.strictObject({
   botPractice: z.boolean().optional()
 })
 export const codeSchema = z.strictObject({ code: z.string().regex(/^[A-Z2-9]{6}$/) })
+
+export const MIN_NICKNAME_LENGTH = 2
+export const MAX_NICKNAME_LENGTH = 24
+export const MAX_ROOM_NAME_LENGTH = 80
+const nicknameSchema = z.string({ error: 'Nhập nickname hợp lệ.' }).trim()
+  .min(MIN_NICKNAME_LENGTH, `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`)
+  .max(MAX_NICKNAME_LENGTH, `Nickname cần từ ${MIN_NICKNAME_LENGTH} đến ${MAX_NICKNAME_LENGTH} ký tự.`)
+export const roomCodeSchema = z.string({ error: 'Nhập mã phòng.' }).trim()
+  .min(1, 'Nhập mã phòng.').max(12, 'Mã phòng không hợp lệ.').transform(value => value.toUpperCase())
+export const createRoomSchema = z.strictObject({
+  nickname: nicknameSchema,
+  name: z.string({ error: 'Nhập tên phòng.' }).trim().min(1, 'Nhập tên phòng.')
+    .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
+  game: z.enum(['CARO', 'PICTIONARY', 'CHESS', 'XIANGQI'], { error: 'Chọn trò chơi hợp lệ.' }),
+  password: z.string().min(1).max(64).optional(),
+  settings: settingsSchema.optional(),
+  visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })
+})
+export const joinRoomSchema = z.strictObject({
+  password: z.string().max(64).optional(),
+  spectator: z.boolean().optional(),
+  nickname: nicknameSchema,
+  code: roomCodeSchema
+})

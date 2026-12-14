@@ -152,3 +152,16 @@ export type XuLedgerEntry = {
   createdAt: string
 }
 export type XuLedger = { items: XuLedgerEntry[]; total: number; page: number; pageSize: number; pageCount: number }
+
+export type DailyMission = {
+  id: string
+  title: string
+  description: string
+  progress: number
+  target: number
+  reward: number
+  completed: boolean
+  claimed: boolean
+}
+export type DailyMissionsView = { dateKey: string; missions: DailyMission[] }
+export type DailyMissionClaim = { alreadyClaimed: boolean; credited: number; xuBalance: number }

@@ -51,7 +51,7 @@ const { prisma: rawPrisma } = await import('../src/config/database.config.js')
 const prisma = instrumentDatabase(rawPrisma)
 await prisma.$connect()
 if (!process.env.DATABASE_URL?.startsWith('file:') || process.env.REDIS_URL) throw new Error('Local isolation assertion failed')
-await prisma.$queryRawUnsafe('SELECT 1')
+await prisma.$queryRaw`SELECT 1`
 const { createRealtimeServer } = await import('../src/realtime/socket.server.js')
 const { installPlatform } = await import('../src/realtime/socket.registry.js')
 const server = createRealtimeServer(prisma)
@@ -105,8 +105,12 @@ async function room(game: Game, bot = false) {
   const members = [await client()]
   const created = await ack(members[0], 'room:create', { nickname: 'Load host', name: 'Local load ' + game, game, visibility: 'PUBLIC', settings: { mode: 'CASUAL', turnSeconds: 30, timeSeconds: 600, readyRequired: false } }, game)
   const code = created.room.code as string
-  if (bot) await ack(members[0], 'room:bot', { code, difficulty: config.botDifficulty }, game)
-  else for (let i = 1; i < (game === 'PICTIONARY' ? 3 : 2); i++) {
+  if (bot) {
+    await ack(members[0], 'room:bot', { code, difficulty: config.botDifficulty }, game)
+    const opponent = server.store.getRoom(code)?.players.find(player => player.isBot)
+    if (!opponent) throw new Error('Bot did not join the local room')
+    if (!opponent.ready && opponent.botReadyAt) await pause(Math.max(0, opponent.botReadyAt - Date.now()))
+  } else for (let i = 1; i < (game === 'PICTIONARY' ? 3 : 2); i++) {
     const member = await client(); members.push(member)
     await ack(member, 'room:join', { nickname: 'Load player ' + i, code }, game)
   }

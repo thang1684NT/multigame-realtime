@@ -2,7 +2,9 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, randomUUID } from 'node:crypto'
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type { Socket } from 'socket.io'
-import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import { LobbyStore, xuStakeRequired, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import { bindMatchStake, releaseWaitingStake, roomWrites } from '../modules/rooms/services/room-escrow.service.js'
+import { serialTransaction } from '../shared/database/transaction.js'
 import { PublicError } from '../shared/errors/public.error.js'
 import { realtimeMetrics } from '../infrastructure/observability/realtime.metrics.js'
 import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
@@ -262,22 +264,43 @@ export class RoomRuntime {
       const priorCodes = new Set(this.store.allRooms().map(room => room.code))
       const pending: Array<() => unknown> = []
       let result!: T
-      let after!: Map<string, RoomState>
-      await this.store.withDraft(input.codes, () => effects.run(pending, async () => {
-        result = await work()
+      let changes: Array<{ code: string; state: RoomState; delta: StatePatch[] }> = []
+      await this.store.withDraft(input.codes, async () => {
+        const writes: Array<(tx: Prisma.TransactionClient) => Promise<void>> = []
+        result = await roomWrites.run(writes, () => effects.run(pending, work))
         const codes = new Set([...input.codes, ...this.store.allRooms().filter(room => !priorCodes.has(room.code)).map(room => room.code)])
-        after = new Map([...codes].map(code => [code, clean(this.store.exportRoom(code)) as RoomState]))
-      }))
-      const changes = [...after].map(([code, state]) => ({ code, state, delta: stateDiff(before.get(code) ?? null, state) })).filter(change => change.delta.length)
-      if (changes.length) {
+        for (const code of codes) {
+          const old = before.get(code), current = this.store.getRoom(code)
+          const release = old && releaseWaitingStake(old, current)
+          if (release) writes.unshift(release)
+          if (current?.matchId && current.matchId !== old?.matchId && xuStakeRequired(current))
+            writes.push(tx => bindMatchStake(tx, current))
+        }
         const serverTime = new Date()
-        try {
-          await this.prisma.$transaction(changes.map((change, index) => this.prisma.roomEvent.create({ data: {
+        const events = (db: Prisma.TransactionClient) => {
+          changes = [...codes].map(code => {
+            const state = clean(this.store.exportRoom(code)) as RoomState
+            return { code, state, delta: stateDiff(before.get(code) ?? null, state) }
+          }).filter(change => change.delta.length)
+          return changes.map((change, index) => db.roomEvent.create({ data: {
             namespace: this.namespace, roomCode: change.code, sequence: (this.sequences.get(change.code) ?? 0) + 1,
             actorId: input.actorId, actionId: index === 0 ? actionId : actionId + ':' + index, fingerprint,
             event: input.event, serverTime, delta: json(change.delta), response: json(result)
-          } })))
-        } catch {
+          } }))
+        }
+        try {
+          if (writes.length) {
+            await serialTransaction(this.prisma, async tx => {
+              for (const write of writes) await write(tx)
+              for (const event of events(tx)) await event
+            })
+          } else {
+            const batch = events(this.prisma)
+            if (batch.length) await this.prisma.$transaction(batch)
+          }
+        } catch (error) {
+          if (error instanceof PublicError) throw error
+          if (!changes.length) throw new PublicError(503, 'ROOM_WRITE_FAILED', 'Không lưu được thay đổi phòng.')
           this.uncertainEffects.set(effectKey, pending)
           // A timeout can have committed: freeze affected rooms until action lookup or restart reconciles it.
           for (const [index, change] of changes.entries()) this.uncertain.set(change.code, {
@@ -286,12 +309,12 @@ export class RoomRuntime {
           })
           throw new PublicError(503, 'COMMIT_UNCERTAIN', 'Chưa xác nhận được lưu thao tác. Thử lại cùng mã thao tác.')
         }
-        for (const change of changes) {
-          const sequence = (this.sequences.get(change.code) ?? 0) + 1
-          this.sequences.set(change.code, sequence)
-          this.store.commitRoom(change.code, change.state)
-          this.dirty(change.code, sequence)
-        }
+      })
+      for (const change of changes) {
+        const sequence = (this.sequences.get(change.code) ?? 0) + 1
+        this.sequences.set(change.code, sequence)
+        this.store.commitRoom(change.code, change.state)
+        this.dirty(change.code, sequence)
       }
       for (const effect of pending) { try { await effect() } catch { /* committed state remains authoritative; sync repairs delivery */ } }
       return result
@@ -321,6 +344,8 @@ export class RoomRuntime {
 }
 
 const listenerTails = new WeakMap<Socket, Promise<void>>()
+const admissionCommands = new Set(['room:create', 'room:join', 'room:invite:respond', 'room:ready', 'room:configure',
+  'room:bot', 'room:xu-configure', 'room:xu-accept', 'room:xu-cancel', 'game:start'])
 
 /** Queue legacy handlers at registration too; platform attaches the runtime on connection. */
 export function registerRoomListener<Args extends unknown[]>(socket: Socket, event: string, handler: (...args: Args) => unknown) {
@@ -354,6 +379,14 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
       expectedVersion: typeof payload.expectedVersion === 'number' ? payload.expectedVersion : undefined }, async () => {
       let response: unknown = { ok: true }
       let projection: LeaveProjection | undefined
+      const currentCode = runtime.store.getSocketRoomCode(socket.id)
+      const current = currentCode ? runtime.store.getRoom(currentCode) : undefined
+      if ((event === 'room:join' || event === 'room:create') && current?.matchId && !outcome(current) &&
+          current.players.some(player => player.socketId === socket.id))
+        throw new PublicError(409, 'ACTIVE_MATCH', 'Hãy rời ván hiện tại trước khi chuyển phòng.')
+      const moderated = event === 'room:moderate' && payload.action === 'KICK' && code ? runtime.store.getRoom(code) : undefined
+      const kickedMatch = moderated?.matchId && !outcome(moderated) && moderated.players.some(player => player.socketId === payload.target)
+        ? structuredClone(moderated) : undefined
       if (event === 'room:leave' && code) {
         const room = runtime.store.getRoom(code)
         if (room?.matchId && room.players.some(player => player.socketId === socket.id)) {
@@ -373,8 +406,18 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
         }
       }
       const callArgs = [...args]
-      if (ackIndex >= 0) callArgs[ackIndex] = (value: unknown) => { response = value }
+      const capture = (value: unknown) => { response = value }
+      if (ackIndex >= 0) callArgs[ackIndex] = capture
+      else if (admissionCommands.has(event)) callArgs[1] = capture
       await handler(...callArgs as Args)
+      // Admission handlers report denials by ack, including after a draft mutation.
+      // Propagate them across the draft boundary even for fire-and-forget commands.
+      if (admissionCommands.has(event) && response && typeof response === 'object' && 'ok' in response && response.ok === false) {
+        const rejected = response as { code?: string; error?: string }
+        throw new PublicError(409, rejected.code ?? 'REQUEST_REJECTED', rejected.error ?? 'Thao tác thất bại.')
+      }
+      if (kickedMatch && !runtime.store.getRoom(kickedMatch.code)?.players.some(player => player.socketId === payload.target))
+        projection = { room: kickedMatch, abort: true, abortReason: 'KICKED' }
       const member = runtime.store.member(socket.id)
       if (member) {
         member.accountId = socket.data.session.accountId

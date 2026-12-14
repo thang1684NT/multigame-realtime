@@ -21,11 +21,6 @@ export class FriendshipsHttpRepository {
   ) {
     return this.db.friendship.findUnique(args)
   }
-  friendship_create<T extends Prisma.FriendshipCreateArgs>(
-    args: Prisma.SelectSubset<T, Prisma.FriendshipCreateArgs>
-  ) {
-    return this.db.friendship.create(args)
-  }
   transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
     return this.db.$transaction(fn)
   }

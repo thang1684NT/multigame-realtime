@@ -34,18 +34,16 @@ export function GameBackButton({ roomCode, label = 'Quay lại' }: { roomCode?: 
     const destination = valid ? origin.path : fallback
     const inThisRoom = Boolean(roomCode && room && room.code === roomCode.toUpperCase() && location.pathname.toLowerCase() === '/rooms/' + room.code.toLowerCase())
     const isPlayer = Boolean(room && socketId && room.players.some(player => player.socketId === socketId))
-    if (inThisRoom && isPlayer) {
+    // During play, Back keeps the seat and socket alive. Leaving the match has its own explicit control.
+    const board = room?.caroState ?? room?.chessState ?? room?.xiangqiState
+    const activeMatch = (board && !board.winner) || (room?.pictionaryState && room.pictionaryState.status !== 'FINISHED')
+    if (inThisRoom && isPlayer && !activeMatch) {
       const confirmed = dialog ? await dialog.confirm('Bạn muốn rời phòng chơi?') : window.confirm('Bạn muốn rời phòng chơi?')
       if (!confirmed) return
-      try {
-        await action.leave(destination)
-      } catch {
-        useAppStore.getState().set({ room: null })
-        navigate(destination, { replace: true })
-      }
+      await action.run(() => action.leave(destination))
       return
     }
     returnToOrigin(navigate, valid ? origin : { path: fallback })
   }
-  return <button type="button" className="game-back-button" onClick={() => void onClick()}><ArrowLeft size={17} /><span>{label}</span></button>
+  return <button type="button" className="game-back-button" aria-label={label} onClick={() => void onClick()}><ArrowLeft size={17} /><span>{label}</span></button>
 }

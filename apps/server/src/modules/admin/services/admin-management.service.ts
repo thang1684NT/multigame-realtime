@@ -8,6 +8,8 @@ import { adminBus } from '../../../infrastructure/messaging/admin.bus.js'
 import { consumeAdminWrite } from '../../../infrastructure/cache/admin-write-limiter.js'
 import { remoteRooms } from './admin-rooms.js'
 import { banHistory } from './admin-appeals.service.js'
+import { requireStepUp } from './admin-step-up.js'
+import { password } from '../../auth/validators/auth.schema.js'
 import { serialTransaction } from '../../../shared/database/transaction.js'
 import { isOnline, onlineAccountIds } from '../../../infrastructure/cache/presence.cache.js'
 import { requireAdmin, searchText } from '../../cosmetics/cosmetics.service.js'
@@ -80,10 +82,6 @@ function userView(a: UserRow, actor: Account) {
   }
 }
 const reasonInput = z.string().trim().min(3).max(300)
-const passwordInput = z
-  .string()
-  .min(10, 'Mật khẩu cần ít nhất 10 ký tự.')
-  .refine((value) => Buffer.byteLength(value) <= 72, 'Mật khẩu tối đa 72 byte.')
 export type StatsSection = 'counters' | 'period' | 'series' | 'recentUsers' | 'recentAudit' | 'activity'
 const STATS_CONCURRENCY = 3
 /** Runs query thunks in groups of STATS_CONCURRENCY, preserving result order. */
@@ -212,7 +210,7 @@ export class AdminManagementService {
       appeals
     }
   }
-  async create(actor: Account, body: unknown) {
+  async create(actor: Account, body: unknown, sessionId?: string) {
     requireAdmin(actor)
     const i = z
       .strictObject({
@@ -223,10 +221,11 @@ export class AdminManagementService {
           .regex(/^[a-z0-9_]{3,24}$/),
         displayName: z.string().trim().min(2).max(24),
         email: z.string().email().optional(),
-        password: z.string().min(10).max(128),
+        password,
         role: z.enum(['PLAYER', 'MODERATOR']).default('PLAYER')
       })
       .parse(body)
+    if (i.role === 'MODERATOR') await requireStepUp({ account: actor, sessionId })
     const passwordHash = await hash(i.password, 12)
     return serialTransaction(this.db, async (tx) => {
       const a = await tx.account.create({
@@ -344,7 +343,7 @@ export class AdminManagementService {
    */
   async resetPassword(actor: Account, id: string, body: unknown) {
     requireAdmin(actor)
-    const i = z.strictObject({ reason: reasonInput, password: passwordInput.optional() }).parse(body)
+    const i = z.strictObject({ reason: reasonInput, password: password.optional() }).parse(body)
     const generated = i.password ? undefined : 'Mg-' + randomBytes(12).toString('base64url')
     const passwordHash = await hash(i.password ?? generated!, 12)
     await serialTransaction(this.db, async (tx) => {

@@ -5,13 +5,18 @@ process.env.NO_PROXY = '127.0.0.1,localhost'
 const e2eApiPort = Number(process.env.E2E_API_PORT ?? 3009)
 const e2eClientPort = Number(process.env.E2E_CLIENT_PORT ?? 5179)
 const baseURL = `http://127.0.0.1:${e2eClientPort}`
+const group = process.env.E2E_GROUP === 'engagement' ? 'engagement' : 'platform'
+const engagement = /engagement\.spec\.ts$/
 
 export default defineConfig({
   testDir: './e2e',
+  testMatch: process.env.E2E_GROUP === 'engagement' ? engagement : undefined,
+  testIgnore: process.env.E2E_GROUP === 'platform' ? engagement : undefined,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  outputDir: `test-results/${group}`,
+  reporter: [['list'], ['html', { open: 'never', outputFolder: `playwright-report/${group}` }]],
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
@@ -21,12 +26,12 @@ export default defineConfig({
     {
       command: 'npm run db:test:setup -w server && npx --prefix apps/server tsx apps/server/src/main.ts',
       port: e2eApiPort,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
       env: {
         ...process.env,
         NO_PROXY: '127.0.0.1,localhost',
-        DATABASE_URL: 'file:./e2e.db',
+        DATABASE_URL: `file:./${process.env.E2E_DATABASE_NAME ?? `e2e-${group}.db`}`,
         LOCAL_TEST_DATABASE: '1',
         ALLOWED_ORIGINS: baseURL,
         REDIS_URL: '',
@@ -40,7 +45,7 @@ export default defineConfig({
     {
       command: 'npx --prefix apps/client vite apps/client --bypass-lock',
       port: e2eClientPort,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
       env: {
         ...process.env,

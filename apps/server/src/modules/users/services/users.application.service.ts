@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
+import { PublicError } from '../../../shared/errors/public.error.js'
 import type {
   ApplicationContext,
   ServiceOperation
@@ -10,18 +11,18 @@ import type { UsersHttpRepository } from '../repositories/users.http.repository.
 export function createUsersService(context: ApplicationContext, repository: UsersHttpRepository) {
   const { accounts } = context
   return {
-    getMe: (async (_req, _res, ctx) => ({
-      ...publicAccount(ctx.account),
-      ratings: await repository.rating_findMany({ where: { accountId: ctx.account.id } }),
-      xiangqiRatings: await repository.xiangqiRating_findMany({ where: { accountId: ctx.account.id },
-        select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true, wins: true, losses: true, draws: true } }),
-      chessRatings: await repository.chessRating_findMany({
-        where: { accountId: ctx.account.id },
-        select: { id: true, pool: true, rating: true, peakRating: true, placementPlayed: true,
-          played: true, wins: true, losses: true, draws: true }
-      }),
-      achievements: await repository.achievement_findMany({ where: { accountId: ctx.account.id } })
-    })) satisfies ServiceOperation,
+    getMe: (async (_req, _res, ctx) => {
+      const where = { accountId: ctx.account.id }
+      const fields = { id: true, rating: true, peakRating: true, placementPlayed: true, played: true,
+        wins: true, losses: true, draws: true } as const
+      const [ratings, xiangqiRatings, chessRatings, achievements] = await Promise.all([
+        repository.rating_findMany({ where }),
+        repository.xiangqiRating_findMany({ where, select: { ...fields, variant: true } }),
+        repository.chessRating_findMany({ where, select: { ...fields, pool: true } }),
+        repository.achievement_findMany({ where })
+      ])
+      return { ...publicAccount(ctx.account), ratings, xiangqiRatings, chessRatings, achievements }
+    }) satisfies ServiceOperation,
     patchMe: (async (req, _res, ctx) => {
       const input = profile.parse(req.body)
       if (input.avatarUrl?.startsWith('https://') && input.avatarUrl !== ctx.account.avatarUrl)
@@ -67,13 +68,17 @@ export function createUsersService(context: ApplicationContext, repository: User
         res.status(403)
         return { error: 'Mật khẩu hiện tại không đúng.' }
       }
-      await repository.account_update({
-        where: { id: ctx.account.id },
-        data: { passwordHash: await bcrypt.hash(input.newPassword, 12) }
-      })
-      await repository.session_deleteMany({ where: { accountId: ctx.account.id } })
-      accountEvents.emit('revoked', { accountId: ctx.account.id })
-      return { account: await accounts.issue(ctx.account, res), ok: true }
+      if (!ctx.sessionId) throw new PublicError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập lại.')
+      const passwordHash = await bcrypt.hash(input.newPassword, 12)
+      const replacement = accounts.prepareSession(ctx.account.id)
+      const account = await repository.changePassword(
+        ctx.sessionId, ctx.account.passwordHash, passwordHash, replacement.data
+      )
+      if (!account)
+        throw new PublicError(409, 'CREDENTIALS_CHANGED', 'Mật khẩu hoặc phiên đã thay đổi. Vui lòng đăng nhập lại.')
+      accountEvents.emit('revoked', { accountId: account.id })
+      replacement.setCookie(res)
+      return { account: publicAccount(account), ok: true }
     }) satisfies ServiceOperation,
     getPlayers: (async (req) => {
       const query = z

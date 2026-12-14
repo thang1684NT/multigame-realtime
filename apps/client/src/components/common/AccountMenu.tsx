@@ -1,5 +1,6 @@
 import {
   ChevronDown,
+  Award,
   History,
   LayoutTemplate,
   LogIn,
@@ -8,7 +9,7 @@ import {
   ShoppingBag,
   UserRound
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAppStore } from '../../stores/app.store'
 import { Avatar } from './Avatar'
@@ -17,9 +18,16 @@ export function AccountMenu() {
   const account = useAppStore((state) => state.account),
     [open, setOpen] = useState(false),
     root = useRef<HTMLDivElement>(null),
+    restoreFocus = useRef(false),
     trigger = useRef<HTMLButtonElement>(null),
     location = useLocation()
-  useEffect(() => setOpen(false), [location.pathname])
+  useLayoutEffect(() => setOpen(false), [location.key])
+  useLayoutEffect(() => {
+    if (!open && restoreFocus.current) {
+      restoreFocus.current = false
+      trigger.current?.focus({ preventScroll: true })
+    }
+  }, [open])
   useEffect(() => {
     if (!open) return
     const close = (event: PointerEvent) => {
@@ -33,11 +41,11 @@ export function AccountMenu() {
       className="account-menu"
       ref={root}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
+        if (open && event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
+          restoreFocus.current = true
           setOpen(false)
-          trigger.current?.focus()
         }
         if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
           event.preventDefault()
@@ -72,7 +80,10 @@ export function AccountMenu() {
         aria-label="Mở menu tài khoản"
         aria-expanded={open}
         aria-controls="account-dropdown"
-        onClick={() => setOpen(!open)}
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          setOpen(value => !value)
+        }}
       >
         <Avatar name={account?.displayName ?? 'M'} src={account?.avatarUrl} />
         <ChevronDown size={13} />
@@ -88,7 +99,8 @@ export function AccountMenu() {
           </div>
           <nav aria-label="Tài khoản">
             <Link to="/shop"><ShoppingBag size={18} /><span>Cửa hàng skin</span></Link>
-            <Link to="/wallet"><ShoppingBag size={18} /><span>Ví Vàng</span></Link>
+            <Link to="/wallet"><ShoppingBag size={18} /><span>Ví & nhiệm vụ</span></Link>
+            {account && !account.isGuest && <Link to="/profile?tab=progress"><Award size={18} /><span>Hành trình của bạn</span></Link>}
             <Link to={account?.isGuest ? '/login' : '/profile'}>
               {account?.isGuest ? <LogIn size={18} /> : <UserRound size={18} />}
               <span>{account?.isGuest ? 'Đăng nhập / Đăng ký' : 'Hồ sơ của bạn'}</span>
@@ -102,7 +114,7 @@ export function AccountMenu() {
               <span>Mẫu phòng</span>
             </Link>
             {!account?.isGuest && (
-              <Link to="/profile">
+              <Link to="/profile?tab=settings">
                 <Settings2 size={18} />
                 <span>Cài đặt tài khoản</span>
               </Link>

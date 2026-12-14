@@ -10,7 +10,7 @@ import { resolveSkinEffects } from '../../cosmetics/runtime/registry'
 import { RankBadge } from '../../chess-ranks/RankBadge'
 import { gameHubPath } from '../../../lib/game-navigation'
 import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
-import { queryClient } from '../../../lib/query-client'
+import { refreshMatchQueries } from '../../../lib/query-client'
 import { useBoardView } from '../../room/context/BoardViewContext'
 import { useLobbyStore } from '../../lobby/stores/lobby.store'
 import { RematchReadiness } from './RematchReadiness'
@@ -41,9 +41,8 @@ export function MatchResult({ room }: { room: ActiveRoom }) {
   }, [finisherPlaying])
   const previousCompleted = useRef(completed)
   useEffect(() => {
-    if (completed && room.ratingResults) void queryClient.invalidateQueries({ queryKey: ['me'] })
-    if (completed) void Promise.all(['xu-wallet', 'my-xu-ledger'].map(key => queryClient.invalidateQueries({ queryKey: [key] })))
-  }, [completed, room.ratingResults])
+    if (completed) refreshMatchQueries()
+  }, [completed, room.matchId])
   useEffect(() => setExpanded(true), [room.matchId, completed])
   useEffect(() => {
     const state = caro ?? chess ?? xiangqi

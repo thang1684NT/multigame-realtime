@@ -1,7 +1,7 @@
 import type { ActiveRoom } from '@multigame/contracts'
 import { ArrowLeft, Check, Flag, Handshake, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { queryClient } from '../../../lib/query-client'
+import { refreshMatchQueries } from '../../../lib/query-client'
 import { useAppStore } from '../../../stores/app.store'
 import { useRoomActions } from '../../../features/room/hooks/useRoomActions'
 import { XiangqiRankBadge } from '../../../features/xiangqi/XiangqiRank'
@@ -36,8 +36,7 @@ function XiangqiFinished({ room }: { room: ActiveRoom }) {
   useEffect(() => {
     if (!sounded.current && self && !draw && sound) { playGameSound(won ? 'turn' : 'lost', 'bamboo'); sounded.current = true }
   }, [self, draw, won, sound])
-  useEffect(() => { if (state?.winner && room.ratingResults) void queryClient.invalidateQueries({ queryKey: ['me'] }) }, [state?.winner, room.ratingResults])
-  useEffect(() => { if (state?.winner) void Promise.all(['xu-wallet', 'my-xu-ledger'].map(key => queryClient.invalidateQueries({ queryKey: [key] }))) }, [state?.winner])
+  useEffect(() => { if (state.winner) refreshMatchQueries() }, [state.winner, room.matchId])
   if (!state?.winner) return null
   const change = room.ratingResults?.find(row => row.socketId === socketId)
   const reason = room.finishReason ?? state.reason

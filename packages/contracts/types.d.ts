@@ -201,3 +201,14 @@ export type MatchScore = {
   completed: number
   lastMatchId?: string
 }
+export type PlayerProgress = {
+  xp: number
+  level: number
+  title: string
+  played: number
+  wins: number
+  games: Array<{ game: GameKey; played: number; wins: number; losses: number; draws: number }>
+  days: Array<{ date: string; played: number }>
+  current: number
+  best: number
+}

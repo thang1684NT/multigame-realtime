@@ -19,6 +19,7 @@ import { toast } from '../../../stores/feedback.store'
 import { authService } from '../../auth/services/auth.service'
 import { readImageFile } from '../../../utils/media'
 import { AvatarEditor } from './AvatarEditor'
+import { ProgressPanel } from './ProgressPanel'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { ChessRankGuide, ChessRankProgress } from '../../chess-ranks/ChessRankPanel'
 import { RankBadge } from '../../chess-ranks/RankBadge'
@@ -26,10 +27,11 @@ import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
 import { XiangqiRankBadge, XiangqiRankGuide, XiangqiRankProgress } from '../../xiangqi/XiangqiRank'
 
 type Me = Player & { achievements?: Array<{ key: string }> }
-type ProfileTab = 'profile' | 'rank' | 'achievements' | 'settings'
+type ProfileTab = 'profile' | 'progress' | 'rank' | 'achievements' | 'settings'
 
 const TABS: Array<{ key: ProfileTab; label: string; icon: typeof UserRound }> = [
   { key: 'profile', label: 'Hồ sơ', icon: UserRound },
+  { key: 'progress', label: 'Hành trình', icon: Award },
   { key: 'rank', label: 'Xếp hạng', icon: BarChart3 },
   { key: 'achievements', label: 'Thành tích', icon: Trophy },
   { key: 'settings', label: 'Cài đặt', icon: Settings2 }
@@ -48,13 +50,13 @@ const achievementLabels: Record<string, string> = {
 const achievementHints: Record<string, string> = {
   FIRST_MATCH: 'Hoàn thành ván đầu tiên.',
   FIRST_WIN: 'Thắng ván đầu tiên.',
-  FIVE_WINS: 'Thắng 5 ván.',
+  FIVE_WINS: 'Thắng 5 ván trong cùng một trò chơi.',
   WIN_STREAK: 'Thắng 3 ván liên tiếp.',
-  CHECKMATE: 'Chiếu hết đối thủ trong cờ vua hoặc cờ tướng.',
-  ARTIST: 'Vẽ được 10 từ đúng trong vẽ đoán chữ.',
+  CHECKMATE: 'Chiếu hết đối thủ trong cờ vua.',
+  ARTIST: 'Hoàn thành một trận Vẽ đoán chữ.',
   FAST_GUESSER: 'Đoán đúng trong 5 giây.',
-  PERFECT_CARO: 'Thắng Caro mà không để đối thủ ghi điểm.',
-  THREE_GAMES: 'Chơi đủ cả 3 game.'
+  PERFECT_CARO: 'Tạo hàng 5 quân ở nước thứ 9 của ván Caro.',
+  THREE_GAMES: 'Hoàn thành trận ở 3 trò chơi khác nhau.'
 }
 
 export default function ProfilePage() {
@@ -88,9 +90,7 @@ export default function ProfilePage() {
   if (!account) return null
 
   const earnedKeys = new Set(account.achievements?.map(item => item.key) ?? [])
-  const totalPlayed = (account.ratings?.reduce((sum, row) => sum + row.played, 0) ?? 0)
-    + (account.chessRatings?.reduce((sum, row) => sum + row.played, 0) ?? 0)
-    + (account.xiangqiRatings?.reduce((sum, row) => sum + row.played, 0) ?? 0)
+  const totalPlayed = account.ratings?.reduce((sum, row) => sum + row.played, 0) ?? 0
   const bestChess = [...(account.chessRatings ?? [])].sort((left, right) => right.rating - left.rating)[0]
   const bestXiangqi = [...(account.xiangqiRatings ?? [])].sort((left, right) => right.rating - left.rating)[0]
   const caroStats = account.ratings?.find(row => row.game === 'CARO')
@@ -142,19 +142,29 @@ export default function ProfilePage() {
 
         <section className="surface profile-editor">
           <div className="segmented-tabs profile-tabs" role="tablist" aria-label="Hồ sơ và cài đặt">
-            {TABS.map(({ key, label, icon: Icon }) => <button
+            {TABS.map(({ key, label, icon: Icon }, index) => <button
               key={key}
               type="button"
               role="tab"
               id={`profile-tab-${key}`}
               aria-selected={tab === key}
-              aria-controls={`profile-panel-${key}`}
+              aria-controls={tab === key ? `profile-panel-${key}` : undefined}
+              tabIndex={tab === key ? 0 : -1}
+              onKeyDown={event => {
+                const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: TABS.length - 1 }[event.key]
+                if (target === undefined) return
+                event.preventDefault()
+                const next = TABS[(target + TABS.length) % TABS.length].key
+                setTab(next)
+                document.getElementById(`profile-tab-${next}`)?.focus()
+              }}
               className={tab === key ? 'active' : ''}
               onClick={() => setTab(key)}
             ><Icon size={15} />{label}</button>)}
           </div>
 
           <div role="tabpanel" id={`profile-panel-${tab}`} aria-labelledby={`profile-tab-${tab}`} className="profile-tab-panel">
+            {tab === 'progress' && <ProgressPanel />}
             {tab === 'profile' && (
               <form
                 key={account.id + account.displayName}

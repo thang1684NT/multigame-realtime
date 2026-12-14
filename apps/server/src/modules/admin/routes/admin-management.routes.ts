@@ -57,7 +57,7 @@ export function registerAdminManagement(context: HttpContext) {
   router.put('/admin/maintenance', endpoint(async (req, _res, ctx) => notices.setMaintenance(ctx.account, req.body), true, true, true))
   router.get('/admin/stats', endpoint(async (req, _res, ctx) => s.stats(ctx.account, req.query), true, true, true))
   router.get('/admin/users', endpoint(async (req, _res, ctx) => s.users(ctx.account, req.query), true, true, true))
-  router.post('/admin/users', endpoint(async (req, _res, ctx) => s.create(ctx.account, req.body), true, true, true))
+  router.post('/admin/users', endpoint(async (req, _res, ctx) => s.create(ctx.account, req.body, ctx.sessionId), true, true, true))
   router.get('/admin/users/:id', endpoint(async (req, _res, ctx) => s.detail(ctx.account, id(req.params.id)), true, true, true))
   for (const type of ['profile', 'role', 'ban', 'revoke'] as const) {
     router[type === 'profile' || type === 'role' ? 'patch' : 'post']('/admin/users/:id/' + type, endpoint(async (req, _res, ctx) => {
@@ -82,7 +82,7 @@ export function registerAdminManagement(context: HttpContext) {
       const kind = exportKind.safeParse(req.params.kind)
       if (!kind.success) return void res.status(404).json({ error: 'Không có loại dữ liệu này.' })
       if (!(await touchAdminSession(session))) {
-        await context.prisma.session.deleteMany({ where: { id: session.id } })
+        await context.accounts.revokeSession(session.tokenHash)
         return void res.status(401).json({ error: 'Phiên quản trị đã hết hạn do lâu không hoạt động. Vui lòng đăng nhập lại.', code: 'ADMIN_IDLE' })
       }
       if (stepUpEnabled() && !(await hasStepUp(session.id)))

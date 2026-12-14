@@ -31,9 +31,9 @@ export function registerCosmeticsModule(context: HttpContext) {
   router.post('/cosmetics/bundles/:id/equip', endpoint(async (req, _res, ctx) => service.equipBundle(ctx.account.id, z.string().uuid().parse(req.params.id)), true, true))
   router.get('/cosmetics/appearance/:id', endpoint(async (req, _res, ctx) => {
     const id = z.string().uuid().parse(req.params.id)
-    const game = typeof req.query.game === 'string' ? req.query.game : undefined
-    const [equipped, user] = await Promise.all([id === ctx.account.id ? service.appearance(id, game) : Promise.resolve({}), context.prisma.account.findUnique({ where: { id }, select: { avatarUrl: true } })])
-    return { equipped, avatarPath: user?.avatarUrl ?? null }
+    const { game } = z.strictObject({ game: z.enum(['CHESS', 'XIANGQI']).optional() }).parse(req.query)
+    const [equipped, user] = await Promise.all([id === ctx.account.id ? service.appearance(id, game) : Promise.resolve({}), context.prisma.account.findUnique({ where: { id }, select: { avatarUrl: true, username: true } })])
+    return { equipped, avatarPath: user?.avatarUrl ?? null, username: user?.username ?? null }
   }, true))
   router.post('/cosmetics/purchase', endpoint(async (req, _res, ctx) => service.purchase(ctx.account.id, req.body), true, true))
   router.put('/cosmetics/equipped', endpoint(async (req, _res, ctx) => service.equip(ctx.account.id, req.body), true, true))

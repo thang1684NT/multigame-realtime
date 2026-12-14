@@ -70,6 +70,13 @@ test('a moderator can use moderation pages but is blocked from admin-only pages'
   const suffix = Date.now().toString(36)
   const modUsername = 'e2e_mod_' + suffix
   const modPassword = 'E2e-moderator-password-42'
+  const unconfirmed = await page.request.post('/api/admin/users', {
+    data: { username: modUsername, displayName: 'E2E Mod ' + suffix, password: modPassword, role: 'MODERATOR' }
+  })
+  expect(unconfirmed.status()).toBe(403)
+  expect((await unconfirmed.json()).code).toBe('STEP_UP_REQUIRED')
+  const confirmation = await page.request.post('/api/admin/step-up', { data: { password: adminPassword } })
+  expect(confirmation.ok()).toBe(true)
   const created = await page.request.post('/api/admin/users', {
     data: { username: modUsername, displayName: 'E2E Mod ' + suffix, password: modPassword, role: 'MODERATOR' }
   })

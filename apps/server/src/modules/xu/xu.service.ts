@@ -1,4 +1,5 @@
 import type { Account, Game, Prisma, PrismaClient } from '@prisma/client'
+import type { DailyMissionClaim, DailyMissionsView } from '@multigame/contracts/cosmetics'
 import { z } from 'zod'
 import { PublicError } from '../../shared/errors/public.error.js'
 import { serialTransaction } from '../../shared/database/transaction.js'
@@ -10,7 +11,7 @@ export {
   XU_PER_VANG, XU_NEWBIE_GRANT, XU_DAILY_GRANT, XU_MIN_STAKE, XU_MAX_STAKE,
   XU_STAKE_PRESETS, XU_DEFAULT_STAKE, XU_RAKE_BPS
 } from './xu.constants.js'
-import { XU_NEWBIE_GRANT, XU_DEFAULT_STAKE } from './xu.constants.js'
+import { XU_DEFAULT_STAKE } from './xu.constants.js'
 const XU_BALANCE_CAP = 2000000000
 /** Marker passed as the winner when the virtual opponent (funded by the system wallet) wins. */
 export const SYSTEM_BOT_WINNER = 'system-bot'
@@ -31,29 +32,27 @@ type EscrowRoomLike = {
  * wallet while the system wallet funds the bot side. Rolls back the first hold if the
  * second side cannot be funded. Returns null when the table is not (yet) escrowable.
  */
-export async function autoEscrowRoom(db: PrismaClient, room: EscrowRoomLike) {
+export async function autoEscrowRoom(db: PrismaClient | Tx, room: EscrowRoomLike) {
   if (room.settings?.botPractice) return null
   const stake = room.settings?.xuStake ?? XU_DEFAULT_STAKE
   if (room.players.length !== 2) return null
   const humans = room.players.filter(player => !player.isBot)
   if (humans.length < 1 || humans.some(player => !player.accountId)) return null
-  const xu = new XuService(db)
-  if (humans.length === 2) {
-    const first = await xu.acceptStake({ roomCode: room.code, game: room.game, stake, playerIds: [humans[0].accountId!, humans[1].accountId!], actorId: humans[0].accountId! })
-    try {
-      return await xu.acceptStake({ roomCode: room.code, game: room.game, stake, playerIds: [humans[0].accountId!, humans[1].accountId!], actorId: humans[1].accountId! })
-    } catch (error) {
-      await xu.cancelStake(first.stakeId).catch(() => undefined)
-      throw error
-    }
-  }
-  return xu.acceptStakeVsBot({ roomCode: room.code, game: room.game, stake, humanId: humans[0].accountId! })
+  return serialTransaction(db, async tx => {
+    const xu = new XuService(tx)
+    const input = { roomCode: room.code, game: room.game, stake }
+    if (humans.length === 1) return xu.acceptStakeVsBot({ ...input, humanId: humans[0].accountId! })
+    const playerIds: [string, string] = [humans[0].accountId!, humans[1].accountId!]
+    await xu.acceptStake({ ...input, playerIds, actorId: playerIds[0] })
+    return xu.acceptStake({ ...input, playerIds, actorId: playerIds[1] })
+  })
 }
 
 /** Creates the Xu wallet on first touch and grants the one-time newbie Xu (configurable, default 1000). */
-export async function ensureXuWallet(tx: Tx, accountId: string, newbieGrant: number = XU_NEWBIE_GRANT) {
+export async function ensureXuWallet(tx: Tx, accountId: string, newbieGrant?: number) {
   const existing = await tx.xuWallet.findUnique({ where: { accountId } })
   if (existing) return existing
+  newbieGrant ??= (await getXuConfig(tx)).newbieGrant
   const wallet = await tx.xuWallet.create({ data: { accountId, balance: newbieGrant } })
   if (newbieGrant > 0) await tx.xuTransaction.create({
     data: {
@@ -64,8 +63,9 @@ export async function ensureXuWallet(tx: Tx, accountId: string, newbieGrant: num
   return wallet
 }
 
-async function creditXu(tx: Tx, accountId: string, amount: number, kind: string, reason: string, idempotencyKey: string, matchStakeId?: string) {
-  await ensureXuWallet(tx, accountId)
+async function creditXu(tx: Tx, accountId: string, amount: number, kind: string, reason: string, idempotencyKey: string,
+  { matchStakeId, newbieGrant }: { matchStakeId?: string; newbieGrant?: number } = {}) {
+  await ensureXuWallet(tx, accountId, newbieGrant)
   const changed = await tx.xuWallet.updateMany({
     where: { accountId, balance: { lte: XU_BALANCE_CAP - amount } },
     data: { balance: { increment: amount } }
@@ -89,37 +89,70 @@ async function debitXu(tx: Tx, accountId: string, amount: number, kind: string, 
   return wallet
 }
 
+const vietnamDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
 export function vietnamDateKey(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  return vietnamDay.format(date)
+}
+
+const dailyMissions = [
+  { id: 'finish-one', title: 'Khởi động', description: 'Hoàn thành 1 trận đấu.', target: 1, reward: 50 },
+  { id: 'win-one', title: 'Giành chiến thắng', description: 'Thắng 1 trận đấu.', target: 1, reward: 100 },
+  { id: 'play-two-games', title: 'Thử sức', description: 'Hoàn thành trận đấu ở 2 trò chơi khác nhau.', target: 2, reward: 100 }
+] as const
+export const dailyMissionParams = z.strictObject({ id: z.enum(dailyMissions.map(mission => mission.id)) })
+const missionResult = z.object({ draw: z.boolean(), winners: z.array(z.string()) })
+const missionPlayer = z.object({ accountId: z.string(), socketId: z.string().min(1) })
+
+function missionKey(accountId: string, dateKey: string, id: string) {
+  return `xu:mission:${accountId}:${dateKey}:${id}`
+}
+
+async function missionProgress(db: Tx, accountId: string, dateKey: string) {
+  const start = new Date(`${dateKey}T00:00:00+07:00`)
+  const matches = await db.matchRecord.findMany({
+    where: {
+      status: 'FINISHED', memberships: { some: { accountId } },
+      endedAt: { gte: start, lt: new Date(start.getTime() + 86400000) }
+    },
+    select: { game: true, participants: true, result: true }
+  })
+  const won = matches.some(match => {
+    const result = missionResult.safeParse(match.result)
+    if (!result.success || result.data.draw || !Array.isArray(match.participants)) return false
+    return match.participants.some(value => {
+      const player = missionPlayer.safeParse(value)
+      return player.success && player.data.accountId === accountId && result.data.winners.includes(player.data.socketId)
+    })
+  })
+  return {
+    'finish-one': matches.length,
+    'win-one': Number(won),
+    'play-two-games': new Set(matches.map(match => match.game)).size
+  }
 }
 
 export class XuService {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: PrismaClient | Tx) {}
 
   async walletView(accountId: string) {
     const cfg = await getXuConfig(this.db)
     return serialTransaction(this.db, async tx => {
       const wallet = await ensureXuWallet(tx, accountId, cfg.newbieGrant)
-      const active = await tx.matchStake.findMany({
-        where: { status: { in: ['PENDING', 'HELD'] }, OR: [{ playerAId: accountId }, { playerBId: accountId }] },
-        select: { id: true, stake: true, status: true }
+      const active = await tx.matchStake.aggregate({
+        where: {
+          AND: [
+            { OR: [{ playerAId: accountId }, { playerBId: accountId }] },
+            { OR: [{ status: 'HELD' }, { status: 'PENDING', entries: { some: { accountId, kind: 'STAKE_HOLD' } } }] }
+          ]
+        },
+        _sum: { stake: true }
       })
-      let held = 0
-      for (const stake of active) {
-        if (stake.status === 'HELD') held += stake.stake
-        else {
-          const hold = await tx.xuTransaction.findFirst({
-            where: { matchStakeId: stake.id, accountId, kind: 'STAKE_HOLD' }, select: { id: true }
-          })
-          if (hold) held += stake.stake
-        }
-      }
       const dailyClaim = await tx.xuTransaction.findFirst({
         where: { accountId, idempotencyKey: `xu:daily:${accountId}:${vietnamDateKey()}` },
         select: { id: true }
       })
       return {
-        balance: wallet.balance, held, xuPerVang: cfg.xuPerVang, newbieGrant: cfg.newbieGrant,
+        balance: wallet.balance, held: active._sum.stake ?? 0, xuPerVang: cfg.xuPerVang, newbieGrant: cfg.newbieGrant,
         dailyGrant: cfg.dailyGrant, dailyClaimedToday: Boolean(dailyClaim)
       }
     })
@@ -146,10 +179,13 @@ export class XuService {
     const xuAmount = input.amountVang * cfg.xuPerVang
     const key = `xu:exchange:${account.id}:${input.requestId}`
     return serialTransaction(this.db, async tx => {
-      const previous = await tx.xuTransaction.findUnique({ where: { idempotencyKey: key } })
+      const previous = await tx.xuTransaction.findUnique({ where: { idempotencyKey: key }, select: { amount: true } })
       if (previous) {
+        const debit = await tx.walletTransaction.findUnique({ where: { idempotencyKey: key }, select: { amount: true } })
+        if (debit?.amount !== -input.amountVang)
+          throw new PublicError(409, 'REQUEST_CONFLICT', 'Mã thao tác đã được sử dụng với số Vàng khác.')
         return {
-          replayed: true, exchangedVang: input.amountVang, creditedXu: xuAmount,
+          replayed: true, exchangedVang: -debit.amount, creditedXu: previous.amount,
           balance: (await tx.wallet.findUnique({ where: { accountId: account.id } }))?.balance ?? 0,
           xuBalance: (await tx.xuWallet.findUnique({ where: { accountId: account.id } }))?.balance ?? 0
         }
@@ -167,7 +203,7 @@ export class XuService {
           reason: `Đổi ${input.amountVang} Vàng sang ${xuAmount} Xu`, idempotencyKey: key
         }
       })
-      const xuWallet = await creditXu(tx, account.id, xuAmount, 'EXCHANGE_IN', `Đổi ${input.amountVang} Vàng sang ${xuAmount} Xu`, key)
+      const xuWallet = await creditXu(tx, account.id, xuAmount, 'EXCHANGE_IN', `Đổi ${input.amountVang} Vàng sang ${xuAmount} Xu`, key, { newbieGrant: cfg.newbieGrant })
       return { replayed: false, exchangedVang: input.amountVang, creditedXu: xuAmount, balance: wallet.balance, xuBalance: xuWallet.balance }
     })
   }
@@ -186,6 +222,53 @@ export class XuService {
       }
       const wallet = await creditXu(tx, account.id, cfg.dailyGrant, 'DAILY_GRANT', 'Điểm danh hằng ngày', key)
       return { alreadyClaimed: false, credited: cfg.dailyGrant, xuBalance: wallet.balance }
+    })
+  }
+
+  private async missionConfig(account: Account) {
+    if (account.isGuest) throw new PublicError(403, 'REGISTERED_ACCOUNT_REQUIRED', 'Nhiệm vụ hằng ngày cần tài khoản đã đăng ký.')
+    const cfg = await getXuConfig(this.db)
+    if (!cfg.dailyEnabled) throw new PublicError(409, 'XU_DAILY_DISABLED', 'Nhiệm vụ hằng ngày tạm ngừng.')
+    return cfg
+  }
+
+  async missions(account: Account): Promise<DailyMissionsView> {
+    await this.missionConfig(account)
+    const dateKey = vietnamDateKey()
+    const keys = dailyMissions.map(mission => missionKey(account.id, dateKey, mission.id))
+    const [progress, claims] = await Promise.all([
+      missionProgress(this.db, account.id, dateKey),
+      this.db.xuTransaction.findMany({
+        where: { accountId: account.id, idempotencyKey: { in: keys } }, select: { idempotencyKey: true }
+      })
+    ])
+    const claimed = new Set(claims.map(entry => entry.idempotencyKey))
+    return {
+      dateKey,
+      missions: dailyMissions.map(mission => ({
+        ...mission, progress: Math.min(mission.target, progress[mission.id]),
+        completed: progress[mission.id] >= mission.target, claimed: claimed.has(missionKey(account.id, dateKey, mission.id))
+      }))
+    }
+  }
+
+  async claimMission(account: Account, id: string): Promise<DailyMissionClaim> {
+    const mission = dailyMissions.find(item => item.id === id)
+    if (!mission) throw new PublicError(400, 'INVALID_MISSION', 'Nhiệm vụ không hợp lệ.')
+    const cfg = await this.missionConfig(account)
+    const dateKey = vietnamDateKey()
+    const key = missionKey(account.id, dateKey, mission.id)
+    return serialTransaction(this.db, async tx => {
+      const previous = await tx.xuTransaction.findUnique({ where: { idempotencyKey: key }, select: { id: true } })
+      if (previous) {
+        const wallet = await tx.xuWallet.findUniqueOrThrow({ where: { accountId: account.id } })
+        return { alreadyClaimed: true, credited: 0, xuBalance: wallet.balance }
+      }
+      const progress = await missionProgress(tx, account.id, dateKey)
+      if (progress[mission.id] < mission.target)
+        throw new PublicError(409, 'MISSION_INCOMPLETE', 'Bạn chưa hoàn thành nhiệm vụ này.')
+      const wallet = await creditXu(tx, account.id, mission.reward, 'DAILY_GRANT', `Nhiệm vụ: ${mission.title}`, key, { newbieGrant: cfg.newbieGrant })
+      return { alreadyClaimed: false, credited: mission.reward, xuBalance: wallet.balance }
     })
   }
 
@@ -356,12 +439,15 @@ export class XuService {
   /** Platform Xu finance: balances, issuance vs sinks, rake income and a conservation check. */
   async financeSummary(days = 14) {
     const safeDays = Math.min(90, Math.max(1, Math.floor(days) || 14))
-    const from = new Date(Date.now() - (safeDays - 1) * 86400000)
-    from.setHours(0, 0, 0, 0)
-    const [availableAgg, systemWallet, activeStakes, newbie, daily, exchangeIn, adminPos, adminNeg, skinSpentNeg, rakeAgg, houseOutAgg, stakeCounts] = await Promise.all([
+    const now = Date.now()
+    const firstDay = vietnamDateKey(new Date(now - (safeDays - 1) * 86400000))
+    const from = new Date(`${firstDay}T00:00:00+07:00`)
+    const activeStake = { status: { in: ['PENDING', 'HELD'] } }
+    const [availableAgg, systemWallet, holds, botHolds, newbie, daily, exchangeIn, adminPos, adminNeg, skinSpentNeg, rakeAgg, houseOutAgg, stakeCounts] = await Promise.all([
       this.db.xuWallet.aggregate({ _sum: { balance: true } }),
       this.db.systemWallet.findUnique({ where: { id: 'platform' } }),
-      this.db.matchStake.findMany({ where: { status: { in: ['PENDING', 'HELD'] } }, select: { id: true } }),
+      this.db.xuTransaction.aggregate({ where: { matchStake: activeStake, kind: 'STAKE_HOLD' }, _sum: { amount: true } }),
+      this.db.systemXuLedger.aggregate({ where: { matchStake: activeStake, kind: 'BOT_STAKE_FUND' }, _sum: { amount: true } }),
       this.sumXu('NEWBIE_GRANT'),
       this.sumXu('DAILY_GRANT'),
       this.sumXu('EXCHANGE_IN'),
@@ -372,11 +458,7 @@ export class XuService {
       this.db.systemXuLedger.aggregate({ where: { kind: 'HOUSE_GRANT_OUT' }, _sum: { amount: true } }),
       this.db.matchStake.groupBy({ by: ['status'], _count: { _all: true } })
     ])
-    const activeIds = activeStakes.map(stake => stake.id)
-    const holds = activeIds.length
-      ? await this.db.xuTransaction.aggregate({ where: { matchStakeId: { in: activeIds }, kind: 'STAKE_HOLD' }, _sum: { amount: true } })
-      : null
-    const held = -(holds?._sum.amount ?? 0)
+    const held = -(holds._sum.amount ?? 0) - (botHolds._sum.amount ?? 0)
     const available = availableAgg._sum.balance ?? 0
     const systemBalance = systemWallet?.balance ?? 0
     const minted = newbie + daily + exchangeIn + adminPos
@@ -398,7 +480,7 @@ export class XuService {
     ])
     const buckets = new Map<string, { date: string; minted: number; rake: number; skinSpent: number }>()
     for (let offset = safeDays - 1; offset >= 0; offset--) {
-      const date = vietnamDateKey(new Date(Date.now() - offset * 86400000))
+      const date = vietnamDateKey(new Date(now - offset * 86400000))
       buckets.set(date, { date, minted: 0, rake: 0, skinSpent: 0 })
     }
     for (const entry of playerEntries) {
@@ -591,7 +673,7 @@ async function refundHolds(tx: Tx, stakeId: string, status: 'CANCELLED' | 'REFUN
     if (!hold) continue
     const refundKey = `stake:${stake.id}:refund:${accountId}`
     const existing = await tx.xuTransaction.findUnique({ where: { idempotencyKey: refundKey } })
-    if (!existing) await creditXu(tx, accountId, stake.stake, 'STAKE_REFUND', `${reason}: +${stake.stake} Xu`, refundKey, stake.id)
+    if (!existing) await creditXu(tx, accountId, stake.stake, 'STAKE_REFUND', `${reason}: +${stake.stake} Xu`, refundKey, { matchStakeId: stake.id })
   }
   const botFund = await tx.systemXuLedger.findFirst({ where: { matchStakeId: stake.id, kind: 'BOT_STAKE_FUND' }, select: { id: true } })
   if (botFund) {
@@ -652,7 +734,7 @@ export async function settleStakeTx(tx: Tx, stakeId: string, winnerAccountId: st
   } else {
     const winKey = `stake:${stake.id}:win:${winnerAccountId}`
     const existing = await tx.xuTransaction.findUnique({ where: { idempotencyKey: winKey } })
-    if (!existing) await creditXu(tx, winnerAccountId, payout, 'STAKE_WIN', `Thắng trận ${stake.game}: nhận ${payout} Xu`, winKey, stake.id)
+    if (!existing) await creditXu(tx, winnerAccountId, payout, 'STAKE_WIN', `Thắng trận ${stake.game}: nhận ${payout} Xu`, winKey, { matchStakeId: stake.id })
   }
   if (rake > 0) {
     const rakeKey = `stake:${stake.id}:rake`

@@ -96,7 +96,7 @@ test('cờ úp reveals moves, keeps captured identities private through reconnec
   }
 })
 
-for (const variant of ['Cờ ngửa', 'Cờ úp']) {
+for (const variant of ['Cờ ngửa', 'Cờ úp'] as const) {
   test(`${variant} practice receives an engine reply without changing Elo`, async ({ page }) => {
     test.setTimeout(45000)
     await page.setViewportSize({ width: 375, height: 812 })

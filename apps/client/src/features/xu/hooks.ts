@@ -1,4 +1,4 @@
-import type { XuLedger, XuWalletView } from '@multigame/contracts/cosmetics'
+import type { XuWalletView } from '@multigame/contracts/cosmetics'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { useAppStore } from '../../stores/app.store'
 
@@ -10,11 +10,6 @@ export const XU_PER_VANG = 1000
 export function useXuWallet() {
   const account = useAppStore(state => state.account)
   return useApiQuery<XuWalletView>('xu-wallet', '/xu/wallet', Boolean(account))
-}
-
-export function useXuLedger(pageSize = 20) {
-  const account = useAppStore(state => state.account)
-  return useApiQuery<XuLedger>(['my-xu-ledger', pageSize], `/xu/ledger?pageSize=${pageSize}`, Boolean(account && !account.isGuest))
 }
 
 type XuRoomLike = {

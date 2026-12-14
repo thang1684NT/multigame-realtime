@@ -25,6 +25,8 @@ export default function MainLayout() {
     account = useAppStore((state) => state.account),
     room = useAppStore((state) => state.room),
     connected = useAppStore((state) => state.connected),
+    retryConnection = useAppStore((state) => state.sessionReady ? state.retryConnection : null),
+    sessionFailed = useAppStore((state) => !state.sessionReady && Boolean(state.connectionError)),
     openRoomCount = useAppStore((state) => state.rooms.filter((item) => item.mode !== 'RANKED').length)
   const notices = useApiQuery<Notice[]>('notifications', '/notifications', Boolean(account), 20000),
     unread = notices.data?.filter((item) => !item.readAt).length ?? 0
@@ -85,10 +87,11 @@ export default function MainLayout() {
       </header>
       <main id="main-content" className="main-content">
         <PlatformNotices />
-        {!connected && (
+        {!connected && !sessionFailed && (
           <div className="connection-banner" role="status">
             <span className="pulse-dot" />
-            {inRoom && room ? 'Đang kết nối lại — phòng được giữ chỗ 60 giây.' : 'Đang kết nối máy chủ…'}
+            <span>{inRoom && room ? 'Đang kết nối lại. Phòng giữ chỗ tối đa 60 giây.' : 'Đang kết nối máy chủ…'}</span>
+            {retryConnection && <button type="button" className="text-link" onClick={retryConnection}>Kết nối lại</button>}
           </div>
         )}
         <GameHubTabsContext.Provider value={Boolean(hubGame)}>

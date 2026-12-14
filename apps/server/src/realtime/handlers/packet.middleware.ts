@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { createRoomSchema, joinRoomSchema } from '../events/room.schemas.js'
 import type { RedisConnection } from '../../config/redis.config.js'
 import type { Accounts } from '../../modules/auth/services/auth.service.js'
 import { outcome } from '../../modules/games/services/match-result.service.js'
@@ -77,8 +77,16 @@ export function installPacketMiddleware(
         packet[1] &&
         typeof packet[1] === 'object'
       ) {
-        if (event === 'room:join' && typeof packet[1].code === 'string') {
-          const room = store.getRoom(packet[1].code)
+        const account = socket.data.session.account
+        if (!account.isGuest) packet[1].nickname = account.displayName
+        const parsed = (event === 'room:join' ? joinRoomSchema : createRoomSchema).safeParse(packet[1])
+        if (!parsed.success) {
+          const ack = packet.at(-1)
+          if (typeof ack === 'function') ack({ ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu phòng không hợp lệ.' })
+          return
+        }
+        if ('code' in parsed.data) {
+          const room = store.getRoom(parsed.data.code)
           if (room) await invites.assertNotBlocked(session.accountId, room)
         }
         const currentCode = store.getSocketRoomCode(socket.id),
@@ -93,17 +101,12 @@ export function installPacketMiddleware(
             ack({ ok: false, error: 'Hãy rời ván hiện tại trước khi chuyển phòng.' })
           return
         }
-        if (!socket.data.session.account.isGuest)
-          packet[1].nickname = socket.data.session.account.displayName
-        else {
-          const nickname = z.string().trim().min(2).max(24).safeParse(packet[1].nickname)
-          if (nickname.success) {
-            await prisma.account.update({
-              where: { id: session.accountId },
-              data: { displayName: nickname.data }
-            })
-            socket.data.session.account.displayName = nickname.data
-          }
+        if (account.isGuest && parsed.data.nickname !== account.displayName) {
+          await prisma.account.update({
+            where: { id: session.accountId },
+            data: { displayName: parsed.data.nickname }
+          })
+          account.displayName = parsed.data.nickname
         }
       }
       next()

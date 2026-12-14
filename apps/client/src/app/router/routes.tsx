@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, useRoutes } from 'react-router-dom'
-import { Loading } from '../../components/feedback/Feedback'
+import { ErrorState, Loading } from '../../components/feedback/Feedback'
 import AuthLayout from '../layouts/AuthLayout'
 import GameLayout from '../layouts/GameLayout'
 import MainLayout from '../layouts/MainLayout'
@@ -62,12 +62,14 @@ const Wallet = lazy(() => import('../../features/wallet'))
 const Templates = lazy(() => import('../../features/room/components/TemplatesPage'))
 function Landing() {
   const account = useAppStore((s) => s.account),
-    ready = useAppStore((s) => s.sessionReady)
+    ready = useAppStore((s) => s.sessionReady),
+    error = useAppStore((s) => s.connectionError)
+  if (!ready && error) return <ErrorState message={error} retry={() => window.location.reload()} />
   if (!ready) return <Loading />
   return ['ADMIN', 'MODERATOR'].includes(account?.role ?? '') ? (
     <Navigate to="/admin/dashboard" replace />
   ) : (
-    <Lobby />
+    <Suspense fallback={<Loading />}><Lobby /></Suspense>
   )
 }
 export function AppRoutes() {

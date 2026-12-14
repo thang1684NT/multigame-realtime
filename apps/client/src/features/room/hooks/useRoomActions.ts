@@ -9,7 +9,7 @@ export function useRoomActions() {
     action = useAction()
   const socket = () => {
     const state = useAppStore.getState()
-    if (!state.socket || !state.connected)
+    if (!state.socket || !state.connected || state.socket.connected === false)
       throw new Error('Chưa kết nối máy chủ. Vui lòng thử lại.')
     return state.socket
   }
@@ -30,8 +30,12 @@ export function useRoomActions() {
     leave: async (destination?: string) => {
       const room = useAppStore.getState().room
       const origin = room ? roomOrigin(room.code, gameHubPath(room)) : { path: '/' }
-      await lobbyClient.leaveRoom(socket())
+      const currentSocket = socket()
+      await lobbyClient.leaveRoom(currentSocket)
+      const current = useAppStore.getState()
+      if (current.socket !== currentSocket || (current.room && current.room.code !== room?.code)) return
       useAppStore.getState().set({ room: null })
+      try { sessionStorage.removeItem('multigame-room-code') } catch { /* Optional storage. */ }
       // An explicit destination (e.g. the game's own lobby) always wins over
       // the remembered origin, which may be the home page.
       if (destination) navigate(destination, { replace: true })

@@ -1,12 +1,11 @@
 import { z } from 'zod'
 import { outcome, persistMatch } from '../../modules/games/services/match-result.service.js'
-import { xuStakeApplicable, type RoomSettings } from '../../modules/rooms/services/room.service.js'
-import { XuService, autoEscrowRoom } from '../../modules/xu/xu.service.js'
-import { XU_DEFAULT_STAKE, XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
+import { clearRoomStake, waitingStakeId, xuStakeApplicable, type RoomSettings } from '../../modules/rooms/services/room.service.js'
+import { fundRoom, fundRoomSide } from '../../modules/rooms/services/room-escrow.service.js'
+import { XU_MAX_STAKE, XU_MIN_STAKE } from '../../modules/xu/xu.constants.js'
 import { tryStartPendingRanked } from '../../modules/rooms/services/ranked-ready.js'
 import type { GatewayContext } from '../events/gateway-context.js'
 import { codeSchema, settingsSchema } from '../events/room.schemas.js'
-import { afterRoomCommit, persistRoomProjection } from '../room-runtime.js'
 export function registerRoomsGateway(context: GatewayContext) {
   const { io, store, prisma, socket, invites, publish, handle, roomFor, enabledGames } = context
   handle(
@@ -20,7 +19,9 @@ export function registerRoomsGateway(context: GatewayContext) {
       .refine((input) => input.locked !== undefined || input.password !== undefined),
     (input) => store.setSecurity(socket.id, input.code, input)
   )
-  const xu = new XuService(prisma)
+  const settlePreviousGame = async (room: ReturnType<typeof roomFor>) => {
+    if (room.xuStakeId && !waitingStakeId(room) && outcome(room)) await persistMatch(prisma, room)
+  }
   const xuActiveGame = (room: ReturnType<typeof roomFor>) =>
     (room.caroState && !room.caroState.winner) ||
     (room.chessState && !room.chessState.winner) ||
@@ -37,17 +38,10 @@ export function registerRoomsGateway(context: GatewayContext) {
       if (!xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice))
         throw new Error('Phòng này không đặt Xu.')
       if (xuActiveGame(room)) throw new Error('Không đổi mức Xu giữa ván.')
-      if (room.xuStakeId) await xu.cancelStake(room.xuStakeId)
+      await settlePreviousGame(room)
       room.settings!.xuStake = input.stake
-      room.settings!.xuAcceptedBy = []
-      delete room.xuStakeId
-      room.xuLocked = false
-      const escrowed = await autoEscrowRoom(prisma, room)
-      if (escrowed) {
-        room.xuStakeId = escrowed.stakeId
-        room.xuLocked = escrowed.status === 'HELD'
-        room.settings!.xuAcceptedBy = escrowed.acceptedAccountIds
-      }
+      clearRoomStake(room)
+      await fundRoom(prisma, room)
       return room
     }
   )
@@ -60,27 +54,14 @@ export function registerRoomsGateway(context: GatewayContext) {
         throw new Error('Phòng này không đặt Xu.')
       if (xuActiveGame(room)) throw new Error('Ván đang diễn ra, không đặt thêm Xu.')
       const humans = room.players.filter(player => !player.isBot)
-      const stake = room.settings?.xuStake ?? XU_DEFAULT_STAKE
       if (humans.some(player => !player.accountId))
         throw new Error('Đặt Xu cần người chơi thật trong phòng.')
       const actorId = socket.data.session.accountId as string
       if (!humans.some(player => player.accountId === actorId))
         throw new Error('Bạn không phải người chơi trong ván này.')
-      const hasBotOpponent = room.players.length === 2 && room.players.some(player => player.isBot)
-      const result = hasBotOpponent
-        ? await xu.acceptStakeVsBot({ roomCode: room.code, game: room.game as never, stake, humanId: actorId })
-        : humans.length === 2
-          ? await xu.acceptStake({
-            roomCode: room.code,
-            game: room.game as never,
-            stake,
-            playerIds: [humans[0].accountId!, humans[1].accountId!],
-            actorId
-          })
-          : (() => { throw new Error('Đặt Xu cần đủ 2 người chơi trong phòng.') })()
-      room.xuStakeId = result.stakeId
-      room.settings!.xuAcceptedBy = result.acceptedAccountIds
-      room.xuLocked = result.status === 'HELD'
+      if (room.players.length !== 2) throw new Error('Đặt Xu cần đủ 2 người chơi trong phòng.')
+      await settlePreviousGame(room)
+      await fundRoomSide(prisma, room, actorId)
       return room
     }
   )
@@ -90,10 +71,8 @@ export function registerRoomsGateway(context: GatewayContext) {
     async (input) => {
       const room = roomFor(input.code)
       if (xuActiveGame(room)) throw new Error('Không hủy Xu giữa ván.')
-      if (room.xuStakeId) await xu.cancelStake(room.xuStakeId)
-      delete room.xuStakeId
-      room.xuLocked = false
-      if (room.settings) room.settings.xuAcceptedBy = []
+      if (!room.players.some(player => player.socketId === socket.id)) throw new Error('Bạn không phải người chơi trong ván này.')
+      if (waitingStakeId(room)) clearRoomStake(room)
       return room
     }
   )
@@ -143,14 +122,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     }
     // Both sides ready (including a bot that already pressed ready): start immediately instead of hanging.
     if (!room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
-      if (!room.xuLocked && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
-        const escrowed = await autoEscrowRoom(prisma, room)
-        if (escrowed) {
-          room.xuStakeId = escrowed.stakeId
-          room.xuLocked = escrowed.status === 'HELD'
-          if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-        }
-      }
+      await fundRoom(prisma, room)
       const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
       if (!started.ok) throw new Error(started.error)
       return room
@@ -160,14 +132,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       // Commit the finished match before replacing its state with the rematch.
       await persistMatch(prisma, structuredClone(room))
       if (room.matchId !== previousMatch || !room.players.every(player => player.ready)) return room
-      if (!room.xuLocked && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
-        const escrowed = await autoEscrowRoom(prisma, room)
-        if (escrowed) {
-          room.xuStakeId = escrowed.stakeId
-          room.xuLocked = escrowed.status === 'HELD'
-          if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-        }
-      }
+      await fundRoom(prisma, room)
       const result = store.startGame({ socketId: room.hostSocketId, code: room.code })
       if (!result.ok) throw new Error(result.error)
       store.systemMessage(room, 'Tất cả đã sẵn sàng. Ván mới bắt đầu!')
@@ -184,21 +149,14 @@ export function registerRoomsGateway(context: GatewayContext) {
     async (input) => {
       if (!enabledGames().includes(input.game)) throw new Error('Game đang tạm khóa.')
       const current = roomFor(input.code, true)
-      if (current.xuStakeId) await xu.cancelStake(current.xuStakeId)
+      await settlePreviousGame(current)
       const room = store.configureRoom(
         socket.id,
         input.code,
         input.game,
         input.settings as Partial<RoomSettings>
       )
-      if (xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
-        const escrowed = await autoEscrowRoom(prisma, room)
-        if (escrowed) {
-          room.xuStakeId = escrowed.stakeId
-          room.xuLocked = escrowed.status === 'HELD'
-          if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-        }
-      }
+      await fundRoom(prisma, room)
       return room
     }
   )
@@ -217,16 +175,13 @@ export function registerRoomsGateway(context: GatewayContext) {
       if (!target || input.target === socket.id) throw new Error('Thành viên không hợp lệ.')
       if (
         room.settings?.mode === 'RANKED' &&
+        room.players.includes(target) &&
         room.matchId &&
         !outcome(room) &&
         ['KICK', 'TRANSFER'].includes(input.action)
       )
         throw new Error('Không thay đổi người chơi giữa ván Ranked.')
       if (input.action === 'KICK') {
-        if (room.matchId && !outcome(room)) {
-          const projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(room), abort: true, abortReason: 'KICKED' } }
-          afterRoomCommit(() => persistRoomProjection(prisma, projection))
-        }
         store.leaveRoom(input.target)
         io.to(input.target).emit('room:kicked')
         void io.sockets.sockets.get(input.target)?.leave(room.code)
@@ -261,14 +216,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       } else {
         store.addBot(room, input.difficulty ?? 'medium')
       }
-      if (xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
-        const escrowed = await autoEscrowRoom(prisma, room)
-        if (escrowed) {
-          room.xuStakeId = escrowed.stakeId
-          room.xuLocked = escrowed.status === 'HELD'
-          if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-        }
-      }
+      await fundRoom(prisma, room)
     }
   )
   handle(

@@ -31,6 +31,7 @@ npm run dev
 
 - [Kế hoạch role/chức năng](docs/ROLE_FUNCTION_PLAN.md).
 - [Kế hoạch kỹ thuật và API](docs/TECHNICAL_PLAN.md).
+- [Audit, tính năng mới và kiểm thử ngày 14/12/2026](docs/AUDIT_2026-12-14.md).
 - [Trạng thái triển khai và kết quả kiểm thử](docs/IMPLEMENTATION_STATUS.md).
 - [Task nâng cấp hệ thống và UI](docs/NEXT_UPDATE_TASKS.md).
 - [Task hệ thống quản trị: sidebar, dashboard và quản lý người dùng](docs/ADMIN_DASHBOARD_TASKS.md).
@@ -53,14 +54,16 @@ Secrets chỉ nằm trong apps/server/.env, được Git ignore. Frontend không
 
 Sửa apps/server/prisma/schema.prisma, chạy npm run db:diff -- ten_thay_doi để tạo migration SQL không tự áp dụng; review SQL, sau đó npm run db:migrate và npm run db:generate. npm run db:status kiểm tra trạng thái. Không reset, db push hoặc db pull cloud. db:dev chỉ dùng với DB phát triển riêng.
 
-Migration PostgreSQL nằm trong apps/server/prisma/migrations. Migration cờ tướng `20261212030000_xiangqi_variants` đã tạo để review, chưa áp dụng cloud. Migrations SQLite lịch sử nằm ở legacy-sqlite-migrations để tham khảo. Regression test dùng SQLite/client riêng; không chạy test suite trên Supabase.
+Ngày 14/12/2026, Supabase PostgreSQL đã áp dụng đủ 16 migration trong `apps/server/prisma/migrations`, bao gồm cờ tướng, các chỉ mục quản trị và kiểu dữ liệu `MatchStake.game`. Xem [kết quả đối chiếu và các nâng cấp](docs/AUDIT_2026-12-14.md#triển-khai-supabase-ngày-14122026). Bộ kiểm thử hồi quy dùng SQLite và Prisma Client riêng.
 
 ## Kiểm thử
 
 | Lệnh | Kiểm tra |
 |---|---|
 | npm test | Unit/API/socket/security/MCP và engine thật, DB SQLite riêng; cài các engine trước |
-| npm run test:e2e | 12 kịch bản: Caro, Pictionary, Chess, Xiangqi OPEN/HIDDEN/AI/Ranked/privacy/replay và responsive/a11y; kết quả thực tế trong IMPLEMENTATION_STATUS |
+| npm run test:e2e | Playwright chạy hai nhóm local riêng cho nền tảng và tương tác, bao gồm 4 game, quản trị, ví, hồ sơ, kết bạn, replay và responsive/a11y |
+| npx tsc -p e2e | Kiểm tra kiểu của bộ Playwright, bao gồm các đường dẫn `/src/` của Vite |
+| npm run test:load:local | Đo độ trễ Socket.IO trên máy cục bộ với SQLite tạm, lưu số liệu trong `.cache/realtime-load/` |
 | npm run lint | ESLint |
 | npm run build | TypeScript + build backend/frontend; copy dữ liệu từ vào apps/server/dist |
 | npm audit --audit-level=moderate | Dependency audit |

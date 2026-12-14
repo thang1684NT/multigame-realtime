@@ -1,5 +1,5 @@
 /* Friends & party page — token-only styles (friends.css) */
-.fr-page { display: grid; gap: var(--space-5); min-width: 0; }
+.fr-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); min-width: 0; }
 
 /* ── Hero ─────────────────────────────────────────────── */
 .fr-hero {
@@ -267,7 +267,7 @@
 .fr-search-form .input { flex: 1 1 220px; min-width: 0; padding-left: 42px; background: var(--panel-soft); }
 .fr-search-form .btn { flex-shrink: 0; }
 .fr-search-results { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line-soft); }
-.fr-search-summary { margin: 0; color: var(--muted); font-size: .8rem; }
+.fr-search-summary { margin: 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 .fr-search-summary strong { color: var(--text); }
 .fr-search-list .fr-person { background: var(--panel); }
 
@@ -303,8 +303,9 @@
 .fr-party-code span { color: var(--muted); font-size: .66rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .fr-party-code strong { font-size: 1rem; letter-spacing: .16em; color: var(--accent); }
 .fr-party-members { display: flex; flex-wrap: wrap; gap: 6px; }
-.fr-party-members .fr-chip { background: var(--panel-soft); }
+.fr-party-members .fr-chip { background: var(--panel-soft); white-space: normal; overflow-wrap: anywhere; }
 .fr-party-form { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.fr-party-form label { flex-basis: 100%; }
 .fr-party-form .input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 9px 12px; letter-spacing: .12em; text-transform: uppercase; background: var(--panel-soft); }
 .fr-room-link {
   display: inline-flex;
@@ -332,7 +333,7 @@
 .fr-profile { display: grid; gap: var(--space-4); }
 .fr-profile-head { display: flex; align-items: center; gap: var(--space-3); }
 .fr-profile-head .avatar { width: 52px; height: 52px; }
-.fr-profile-head h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.fr-profile-head h3 { margin: 0 0 var(--space-1); font-size: 1.1rem; overflow-wrap: anywhere; }
 .fr-profile-ratings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .fr-profile-ratings li {
   display: grid;
@@ -366,13 +367,16 @@
 @media (max-width: 560px) {
   .fr-person { flex-wrap: wrap; align-items: flex-start; row-gap: var(--space-3); }
   .fr-identity { flex: 1 1 calc(100% - 58px); }
-  .fr-actions { width: 100%; justify-content: flex-start; padding-left: 58px; }
+  .fr-actions { width: 100%; justify-content: flex-start; }
   .fr-actions .btn { flex: 1 1 auto; }
   .fr-menu { margin-left: auto; }
-  .fr-menu > div { left: 0; right: auto; min-width: min(220px, 78vw); }
   .fr-handle { max-width: 100%; }
   .fr-hero-stats { flex-wrap: wrap; }
   .fr-stat { flex: 1 1 96px; }
-  .fr-tabs button { padding: 8px 12px; font-size: .8rem; }
-  .fr-search-form .btn { flex: 1 1 auto; }
+  .segmented-tabs.fr-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; border-radius: var(--radius); }
+  .fr-tabs[role="tablist"] button { justify-content: center; gap: var(--space-1); padding: var(--space-2) var(--space-1); font-size: .8rem; }
+  .fr-search-form { flex-wrap: nowrap; }
+  .fr-search-icon { display: none; }
+  .fr-search-form .input { padding-left: var(--space-3); }
+  .fr-search-form .btn { padding-inline: var(--space-3); }
 }

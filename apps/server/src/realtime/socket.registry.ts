@@ -118,7 +118,7 @@ export async function installPlatform(
   const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture, runtime })
   const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture, runtime })
   // Seeded casual lobby rooms (test/lobby seeding); disabled unless VIRTUAL_ROOMS_PER_GAME > 0.
-  const virtualRooms = new VirtualRoomsService({ io, store, publish, prisma })
+  const virtualRooms = new VirtualRoomsService({ io, store, publish, prisma, runtime })
   accountEvents.on('chat-hidden', hideChat)
   // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
   const applyAdminCommand = async (command: AdminCommand) => {

@@ -6,7 +6,8 @@ import { CHESS_CASUAL_DEFAULT, type ChessCasualClock } from '@multigame/contract
 import { XIANGQI_CASUAL_DEFAULT } from '@multigame/contracts/xiangqi'
 import { afterRoomCommit, type RoomRuntime } from '../room-runtime.js'
 import { markMatchmakingCancelled, runMatchmakingCommand } from '../../modules/rooms/services/ranked-ready.js'
-import { XuService, autoEscrowRoom } from '../../modules/xu/xu.service.js'
+import { XuService } from '../../modules/xu/xu.service.js'
+import { fundRoom } from '../../modules/rooms/services/room-escrow.service.js'
 const clockKey = (clock: ChessCasualClock = CHESS_CASUAL_DEFAULT) => `${clock.timeSeconds}:${clock.increment}:${clock.turnSeconds}`
 export function registerMatchmakingGateway(context: GatewayContext) {
   const { io, store, prisma, socket, session, publish, handle, queued, enabledGames } = context
@@ -158,14 +159,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
           void candidate.join(room.code)
         }
         room.pairedRoom = true
-        if (xuStake !== undefined) {
-          const escrowed = await autoEscrowRoom(prisma, room)
-          if (escrowed) {
-            room.xuStakeId = escrowed.stakeId
-            room.xuLocked = escrowed.status === 'HELD'
-            if (room.settings) room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-          }
-        }
+        if (xuStake !== undefined) await fundRoom(prisma, room)
         for (const [key, group] of selected) afterRoomCommit(() => { if (queued.get(key) === group) queued.delete(key) })
         store.systemMessage(room, 'Đã tìm thấy trận. Chủ phòng có thể bắt đầu.')
         publish(room)

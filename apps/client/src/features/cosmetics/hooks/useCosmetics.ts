@@ -61,19 +61,15 @@ export function useBoardCosmetics() {
   return { className: appearanceClasses(equipped), style: appearanceStyle(equipped), effects: resolveSkinEffects(equipped) }
 }
 
-type Appearance = { equipped: SkinLoadout; avatarPath: string | null }
+type Appearance = { equipped: SkinLoadout; avatarPath: string | null; username: string | null }
 export function usePlayerCosmetics(players: PlayerInfo[]) {
   const inventory = useInventory()
+  const ready = useAppStore(state => state.sessionReady)
   const view = useBoardView()
   const ids = [...new Set(players.flatMap(player => player.accountId ? [player.accountId] : []))]
   const queries = useQueries({ queries: ids.map(id => ({
-    queryKey: ['cosmetics-appearance', id], queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Appearance>('/cosmetics/appearance/' + id, undefined, 'GET', signal), staleTime: 60000
-  })) })
-  const profiles = useQueries({ queries: ids.map(id => ({
-    queryKey: ['player-game-name', id],
-    enabled: players.some(player => player.accountId === id && player.registered),
-    queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<{ username: string | null }>('/players/' + id, undefined, 'GET', signal),
-    staleTime: 60000
+    queryKey: ['cosmetics-appearance', id], enabled: ready,
+    queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Appearance>('/cosmetics/appearance/' + id, undefined, 'GET', signal), staleTime: 60000
   })) })
   const roomGame = useAppStore(state => state.room?.game)
   const frameOf = (equipped: SkinLoadout | undefined) => roomGame === 'XIANGQI'
@@ -81,7 +77,7 @@ export function usePlayerCosmetics(players: PlayerInfo[]) {
     : equipped?.PLAYER_FRAME ?? equipped?.XQ_PLAYER_FRAME
   return {
     frame: view ? frameOf(queries[ids.indexOf(players.find(player => player.socketId === view)?.accountId ?? '')]?.data?.equipped) : frameOf(inventory.data?.equipped),
-    players: Object.fromEntries(ids.map((id, index) => [id, { avatarPath: queries[index].data?.avatarPath ?? null, username: profiles[index].data?.username ?? null }])) as Record<string, { avatarPath: string | null; username: string | null } | undefined>
+    players: Object.fromEntries(ids.map((id, index) => [id, { avatarPath: queries[index].data?.avatarPath ?? null, username: queries[index].data?.username ?? null }])) as Record<string, { avatarPath: string | null; username: string | null } | undefined>
   }
 }
 

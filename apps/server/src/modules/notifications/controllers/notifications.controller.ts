@@ -6,6 +6,7 @@ export function createNotificationsController(
 ) {
   return {
     getNotifications: context.endpoint(service.getNotifications),
+    markAllRead: context.endpoint(service.markAllRead),
     patchNotificationsId: context.endpoint(service.patchNotificationsId)
   }
 }

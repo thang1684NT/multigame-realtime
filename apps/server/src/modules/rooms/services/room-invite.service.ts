@@ -4,7 +4,8 @@ import { accountEvents } from '../../auth/services/auth.service.js'
 import { outcome } from '../../games/services/match-result.service.js'
 import { RoomInviteRepository } from '../repositories/room-invite.repository.js'
 import { LobbyStore, xuStakeApplicable, type ActiveRoom } from './room.service.js'
-import { XuService, autoEscrowRoom } from '../../xu/xu.service.js'
+import { XuService } from '../../xu/xu.service.js'
+import { fundRoom, withAdmissionDraft, writeWithRoom } from './room-escrow.service.js'
 import { XU_DEFAULT_STAKE } from '../../xu/xu.constants.js'
 
 function fail(status: number, code: string, message: string): never {
@@ -185,14 +186,14 @@ export class RoomInvites {
     if (invite.status !== 'PENDING') fail(409, 'INVITE_CONSUMED', 'Lời mời đã được xử lý.')
     if (invite.expiresAt <= new Date()) {
       await this.repository.roomInviteUpdateMany({
-        where: { id: invite.id, status: 'PENDING' },
+        where: { id: invite.id, status: 'PENDING', updatedAt: invite.updatedAt },
         data: { status: 'EXPIRED' }
       })
       fail(410, 'INVITE_EXPIRED', 'Lời mời đã hết hạn.')
     }
     if (input.action === 'DECLINE') {
       const changed = await this.repository.roomInviteUpdateMany({
-        where: { id: invite.id, recipientId: account.id, status: 'PENDING' },
+        where: { id: invite.id, recipientId: account.id, status: 'PENDING', updatedAt: invite.updatedAt },
         data: { status: 'DECLINED' }
       })
       if (!changed.count) fail(409, 'INVITE_CONFLICT', 'Lời mời vừa thay đổi, hãy tải lại.')
@@ -215,45 +216,33 @@ export class RoomInvites {
       current.players.some((player) => player.socketId === socketId)
     )
       fail(409, 'ACTIVE_MATCH', 'Hãy rời ván hiện tại trước khi nhận lời mời.')
-    const claim = await this.repository.roomInviteUpdateMany({
-      where: {
-        id: invite.id,
-        recipientId: account.id,
-        status: 'PENDING',
-        expiresAt: { gt: new Date() }
-      },
-      data: { status: 'ACCEPTED' }
-    })
-    if (!claim.count) fail(409, 'INVITE_CONFLICT', 'Lời mời vừa thay đổi, hãy tải lại.')
-    const joined = this.store.joinRoom({
-      socketId,
-      code: room.code,
-      nickname: account.displayName,
-      password: input.password,
-      spectator: input.spectator,
-      accountId: account.id
-    })
-    if (!joined.ok) {
-      await this.repository.roomInviteUpdateMany({
-        where: { id: invite.id, status: 'ACCEPTED', expiresAt: invite.expiresAt },
-        data: { status: 'PENDING' }
+    return withAdmissionDraft(this.prisma, this.store, socketId, room.code, async () => {
+      const joined = this.store.joinRoom({
+        socketId,
+        code: room.code,
+        nickname: account.displayName,
+        password: input.password,
+        spectator: input.spectator,
+        accountId: account.id
       })
-      fail(409, 'ROOM_ADMISSION_DENIED', joined.error)
-    }
-    const member = this.store.member(socketId)
-    if (member) {
+      if (!joined.ok) fail(409, 'ROOM_ADMISSION_DENIED', joined.error)
+      const member = this.store.member(socketId)
+      if (!member) fail(409, 'ROOM_ADMISSION_DENIED', 'Không thể tham gia phòng.')
       member.accountId = account.id
       member.registered = !account.isGuest
       member.connected = true
-    }
-    if (!input.spectator && xuStakeApplicable(joined.room.game, joined.room.settings?.mode, joined.room.settings?.botPractice)) {
-      const escrowed = await autoEscrowRoom(this.prisma, joined.room)
-      if (escrowed) {
-        joined.room.xuStakeId = escrowed.stakeId
-        joined.room.xuLocked = escrowed.status === 'HELD'
-        if (joined.room.settings) joined.room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-      }
-    }
-    return { room: joined.room, leftPrevious: joined.leftPrevious }
+      // Claim this issuance together with both room events and the wallet holds.
+      // Failed funding or a concurrent cancellation discards both membership drafts.
+      await writeWithRoom(this.prisma, async tx => {
+        const claim = await tx.roomInvite.updateMany({
+          where: { id: invite.id, recipientId: account.id, status: 'PENDING', updatedAt: invite.updatedAt,
+            expiresAt: { gt: new Date() } },
+          data: { status: 'ACCEPTED' }
+        })
+        if (!claim.count) fail(409, 'INVITE_CONFLICT', 'Lời mời vừa thay đổi, hãy tải lại.')
+      })
+      if (!input.spectator && currentCode !== room.code) await fundRoom(this.prisma, joined.room)
+      return { room: joined.room, leftPrevious: joined.leftPrevious }
+    })
   }
 }

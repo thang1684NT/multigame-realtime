@@ -8,8 +8,8 @@ import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
 import { outcome } from '../modules/games/services/match-result.service.js'
 import { virtualMoveDelayMs } from '../modules/rooms/services/virtual-rooms.service.js'
-import { LobbyStore, xuStakeApplicable, type ActiveRoom } from '../modules/rooms/services/room.service.js'
-import { autoEscrowRoom } from '../modules/xu/xu.service.js'
+import { LobbyStore, type ActiveRoom } from '../modules/rooms/services/room.service.js'
+import { fundRoom } from '../modules/rooms/services/room-escrow.service.js'
 import type { StockfishService } from '../infrastructure/bots/stockfish.service.js'
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
@@ -96,14 +96,7 @@ export function startPlatformTick(context: {
           if (!target) return null
           target.ready = true
           if (current.players.every(player => player.isBot || player.ready)) {
-            if (!current.xuLocked && xuStakeApplicable(current.game, current.settings?.mode, current.settings?.botPractice)) {
-              const escrowed = await autoEscrowRoom(prisma, current)
-              if (escrowed) {
-                current.xuStakeId = escrowed.stakeId
-                current.xuLocked = escrowed.status === 'HELD'
-                if (current.settings) current.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-              }
-            }
+            await fundRoom(prisma, current)
             const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
             if (started.ok) { publish(started.room); return started.room }
           }
@@ -117,14 +110,7 @@ export function startPlatformTick(context: {
           const current = store.getRoom(room.code)
           if (!current || current.status !== 'WAITING' || current.players.length !== 2 || !current.players.every(player => player.ready)) return null
           try {
-            if (!current.xuLocked && xuStakeApplicable(current.game, current.settings?.mode, current.settings?.botPractice)) {
-              const escrowed = await autoEscrowRoom(prisma, current)
-              if (escrowed) {
-                current.xuStakeId = escrowed.stakeId
-                current.xuLocked = escrowed.status === 'HELD'
-                if (current.settings) current.settings.xuAcceptedBy = escrowed.acceptedAccountIds
-              }
-            }
+            await fundRoom(prisma, current)
             const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
             if (started.ok) { publish(started.room); return started.room }
           } catch {
@@ -193,6 +179,8 @@ export function startPlatformTick(context: {
     if (Array.isArray(words)) setBlockedWords(words.filter((word): word is string => typeof word === 'string'))
     setCustomWordPacks(Object.fromEntries(rows.filter(item => item.key.startsWith('words:') && Array.isArray(item.value)).map(item => [item.key.slice(6), item.value as string[]])))
   } })
+  const idle = (room: ActiveRoom) => (room.status === 'WAITING' || outcome(room)) &&
+    Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60000
   const cleanup = startScheduler({ name: 'cleanup', intervalMs: 250, work: () => {
     for (const [id, deadline] of disconnected) {
       if (deadline > Date.now()) continue
@@ -217,10 +205,10 @@ export function startPlatformTick(context: {
         return projection
       })
     }
-    for (const room of store.allRooms()) if ((room.status === 'WAITING' || outcome(room)) && Date.now() - (room.lastActiveAt ?? Date.now()) > 30 * 60000)
+    for (const room of store.allRooms()) if (idle(room))
       void command(room, 'room:idle', () => {
         const current = store.getRoom(room.code)
-        if (!current) return
+        if (!current || !idle(current)) return
         for (const member of [...current.players, ...(current.spectators ?? [])]) { io.to(member.socketId).emit('room:kicked'); store.leaveRoom(member.socketId) }
         getLobbyPublisher(io, store).markChanged()
       })

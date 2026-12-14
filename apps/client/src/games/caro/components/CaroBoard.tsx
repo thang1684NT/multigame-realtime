@@ -3,6 +3,7 @@ import type { Socket } from 'socket.io-client'
 import { useDialog } from '../../../components/ui/DialogProvider'
 import { lobbyClient, type CaroGameState, type Stone } from '../../../lib/socket'
 import { playTurnSound } from '../../shared/hooks/turn-sound'
+import { useBoardNavigation } from '../../shared/hooks/useBoardNavigation'
 import { useCountdown } from '../../../features/game/hooks/useCountdown'
 import { useBoardView } from '../../../features/room/context/BoardViewContext'
 import { useBoardCosmetics } from '../../../features/cosmetics/hooks/useCosmetics'
@@ -34,6 +35,7 @@ export default function CaroBoard({
   const view = useBoardView(), cosmetics = useBoardCosmetics()
   const flipped = caroState.players.O.socketId === (view ?? currentSocketId)
   const indices = Array.from({ length: 15 }, (_, index) => flipped ? 14 - index : index)
+  const navigation = useBoardNavigation(15, index => Boolean(caroState.board[indices[Math.floor(index / 15)]][indices[index % 15]]))
 
   let myMark: Stone | null = null
   if (caroState.players.X.socketId === currentSocketId) myMark = 'X'
@@ -154,9 +156,9 @@ export default function CaroBoard({
       </details>
 
       <div className="caro-board-scroll">
-        <div className="caro-grid" role="grid" aria-label="Bàn cờ Caro 15 nhân 15">
-          {indices.map((rowIdx) =>
-            indices.map((colIdx) => {
+        <div className="caro-grid" role="grid" aria-label="Bàn cờ Caro 15 nhân 15" onKeyDown={navigation.onKeyDown}>
+          {indices.map((rowIdx, row) =>
+            indices.map((colIdx, col) => {
               const cell = caroState.board[rowIdx][colIdx]
               const winning = isWinningCell(caroState, rowIdx, colIdx)
               const isLast =
@@ -170,6 +172,7 @@ export default function CaroBoard({
               return (
                 <button
                   key={`${rowIdx}-${colIdx}`}
+                  {...navigation.cellProps(row * 15 + col)}
                   type="button"
                   className={classNames.join(' ')}
                   aria-label={`Ô hàng ${rowIdx + 1} cột ${colIdx + 1}${cell ? ` (${cell})` : ''}`}

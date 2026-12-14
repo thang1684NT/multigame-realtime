@@ -7,6 +7,7 @@ import { lobbyClient } from '../../../lib/socket'
 import { useChessPosition } from '../hooks/useChessPosition'
 import { useChessUiStore } from '../store/chess-ui.store'
 import { playTurnSound } from '../../shared/hooks/turn-sound'
+import { useBoardNavigation } from '../../shared/hooks/useBoardNavigation'
 import { ChessPiece, PIECE_NAMES } from './ChessPiece'
 import { useCountdown } from '../../../features/game/hooks/useCountdown'
 import { useBoardCosmetics } from '../../../features/cosmetics/hooks/useCosmetics'
@@ -50,6 +51,7 @@ export default function ChessBoard({
         : null
   const flipped = side === 'b' || (!side && state.players.b.socketId === view)
   const indices = Array.from({ length: 64 }, (_, i) => (flipped ? 63 - i : i))
+  const navigation = useBoardNavigation(8)
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -118,7 +120,7 @@ export default function ChessBoard({
       </div>
       <div className="chess-board-surround">
         <ChessAnnouncements check={state.check && !state.winner} capture={effects.capture} effects={cosmetics.effects} />
-        <div className="chess-grid" role="grid" aria-label="Bàn cờ vua 8 nhân 8">
+        <div className="chess-grid" role="grid" aria-label="Bàn cờ vua 8 nhân 8" onKeyDown={navigation.onKeyDown}>
           {indices.map((index, displayIndex) => {
             const square = 'abcdefgh'[index % 8] + (8 - Math.floor(index / 8)),
               piece = cells[index],
@@ -126,6 +128,8 @@ export default function ChessBoard({
             return (
               <button
                 key={square}
+                {...navigation.cellProps(displayIndex)}
+                aria-description={piece ? `${PIECE_NAMES[piece.toLowerCase()]} ${piece === piece.toUpperCase() ? 'trắng' : 'đen'}` : 'Ô trống'}
                 type="button"
                 className={`chess-cell ${(Math.floor(index / 8) + (index % 8)) % 2 ? 'dark-square' : 'light-square'} ${selected === square ? 'selected-square' : ''} ${legal.includes(square as Square) ? 'legal-square' : ''} ${lastMove?.from === square ? 'last-from' : ''} ${lastMove?.to === square ? 'last-to' : ''} ${checkedKing === square ? 'king-in-check' : ''} ${piece && piece === piece.toUpperCase() ? 'white-piece' : 'black-piece'}`}
                 aria-label={square + (piece ? ' ' + piece : '')}

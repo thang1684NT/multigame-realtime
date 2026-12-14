@@ -1,66 +1,109 @@
 import type { ActiveRoom } from '@multigame/contracts'
-import { ArrowRight, Check, KeyRound, Mail } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, KeyRound, Settings2 } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../../../components/common/Avatar'
 import { PageHeading } from '../../../components/common/PageHeading'
-import { EmptyState, ErrorState, Loading } from '../../../components/feedback/Feedback'
+import { ErrorState, Loading } from '../../../components/feedback/Feedback'
 import { Button } from '../../../components/ui/Button'
 import { Field, Input } from '../../../components/ui/Field'
 import { Modal } from '../../../components/ui/Modal'
 import { GAME_META } from '../../../constants/games'
-import { useAction } from '../../../hooks/useAction'
 import { useApiQuery } from '../../../hooks/useApiQuery'
 import { queryClient } from '../../../lib/query-client'
-import { platformApi } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
 import type { RoomInvitation } from '../../friendship/types'
 import { useRoomActions } from '../../room/hooks/useRoomActions'
-import type { Notification } from '../types'
+import { NotificationFeed } from './NotificationFeed'
+import '../notifications.css'
+
+function InviteRoles() {
+  return (
+    <fieldset className="notification-roles">
+      <legend>Vai trò khi vào phòng</legend>
+      <label>
+        <input type="radio" name="role" value="player" defaultChecked />
+        Người chơi
+      </label>
+      <label>
+        <input type="radio" name="role" value="spectator" />
+        Khán giả
+      </label>
+    </fieldset>
+  )
+}
+
 export default function NotificationsPage() {
   const account = useAppStore((state) => state.account),
-    notices = useApiQuery<Notification[]>('notifications', '/notifications', true, 20000),
+    registered = Boolean(account && !account.isGuest),
     invites = useApiQuery<RoomInvitation[]>(
       'invites',
       '/room-invites',
-      Boolean(account && !account.isGuest),
+      registered,
       20000
     )
-  const [selected, setSelected] = useState<RoomInvitation | null>(null),
-    action = useAction(),
-    room = useRoomActions()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const room = useRoomActions()
+  const pending = invites.data?.filter((invite) => invite.status === 'PENDING') ?? []
+  const selected = pending.find((invite) => invite.id === selectedId)
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
       queryClient.invalidateQueries({ queryKey: ['invites'] })
     ])
   }
-  const accept = (invite: RoomInvitation, password?: string, spectator = false) =>
-    action.run(async () => {
+  const accept = (event: FormEvent<HTMLFormElement>, invite: RoomInvitation) => {
+    event.preventDefault()
+    if (room.busy || !invite.available || invite.locked) return
+    if (invite.hasPassword && !selected) {
+      room.setError('')
+      setSelectedId(invite.id)
+      return
+    }
+    const data = new FormData(event.currentTarget)
+    const spectator = data.get('role') === 'spectator'
+    void room.run(async () => {
       const result = await room.command<ActiveRoom>('room:invite:respond', {
         inviteId: invite.id,
         action: 'ACCEPT',
-        password,
+        password: invite.hasPassword ? String(data.get('password')) : undefined,
         spectator
       })
-      setSelected(null)
+      setSelectedId(null)
       await refresh()
       room.enter(result)
-      toast('Đã vào phòng. Chúc bạn chơi vui!')
+      toast(spectator ? 'Đã vào phòng với vai trò khán giả.' : 'Đã vào phòng. Chúc bạn chơi vui!')
     })
-  const pending = invites.data?.filter((invite) => invite.status === 'PENDING') ?? []
+  }
+  const decline = (inviteId: string) => room.run(async () => {
+    await room.command('room:invite:respond', { inviteId, action: 'DECLINE' })
+    await refresh()
+    toast('Đã từ chối lời mời.')
+  })
   return (
     <>
       <PageHeading
         eyebrow="ĐỪNG BỎ LỠ CUỘC VUI"
         title="Thông báo & lời mời"
         description="Lời mời từ bạn bè và những cột mốc của bạn."
+        action={registered && (
+          <Link className="btn secondary" to="/profile?tab=settings">
+            <Settings2 size={17} aria-hidden="true" />Cài đặt thông báo
+          </Link>
+        )}
       />
-      {pending.length > 0 && (
-        <section className="invite-grid">
+      {room.error && !selected && <p className="field-error" role="alert">{room.error}</p>}
+      {registered && (invites.isPending ? (
+        <Loading label="Đang tải lời mời…" />
+      ) : invites.error ? (
+        <ErrorState message={invites.error.message} retry={() => void invites.refetch()} />
+      ) : !pending.length ? (
+        <p className="notification-no-invites muted">Không có lời mời chơi đang chờ.</p>
+      ) : (
+        <section className="invite-grid notification-invites" aria-label="Lời mời chơi đang chờ">
           {pending.map((invite) => (
-            <article className="surface invite-card" key={invite.id}>
+            <article className="surface invite-card" key={invite.id} id={`invite-${invite.id}`} tabIndex={-1}>
               <Avatar name={invite.sender.displayName} src={invite.sender.avatarUrl} />
               <div>
                 <span className="eyebrow">LỜI MỜI CHƠI</span>
@@ -80,74 +123,24 @@ export default function NotificationsPage() {
                         })}
                 </small>
               </div>
-              <div className="invite-actions">
-                <Button
-                  busy={action.busy}
-                  disabled={!invite.available || invite.locked}
-                  onClick={() => (invite.hasPassword ? setSelected(invite) : void accept(invite))}
-                >
+              <form
+                className="invite-actions"
+                aria-label={`Lời mời vào ${invite.room.name} từ ${invite.sender.displayName}`}
+                onSubmit={(event) => accept(event, invite)}
+              >
+                {invite.available && !invite.locked && !invite.hasPassword && <InviteRoles />}
+                <Button type="submit" disabled={room.busy || !invite.available || invite.locked}>
                   {invite.hasPassword ? <KeyRound size={16} /> : <ArrowRight size={16} />}Vào phòng
                 </Button>
-                <Button
-                  variant="secondary"
-                  busy={action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      await room.command('room:invite:respond', {
-                        inviteId: invite.id,
-                        action: 'DECLINE'
-                      })
-                      await refresh()
-                    })
-                  }
-                >
+                <Button type="button" variant="secondary" disabled={room.busy} onClick={() => void decline(invite.id)}>
                   Từ chối
                 </Button>
-              </div>
+              </form>
             </article>
           ))}
         </section>
-      )}
-      <section className="surface notification-list">
-        {notices.isLoading ? (
-          <Loading />
-        ) : notices.error ? (
-          <ErrorState message={notices.error.message} retry={() => void notices.refetch()} />
-        ) : !notices.data?.length ? (
-          <EmptyState
-            title="Chưa có thông báo"
-            description="Khi có lời mời hoặc thành tích mới, bạn sẽ thấy tại đây."
-          />
-        ) : (
-          notices.data.map((item) => (
-            <div key={item.id} className={`notice-row ${item.readAt ? 'read' : ''}`}>
-              <span className="notice-icon">
-                <Mail size={21} />
-              </span>
-              <div>
-                <p>{item.text}</p>
-                <small>{new Date(item.createdAt).toLocaleString('vi-VN')}</small>
-                {item.payload.roomCode && (
-                  <small className="notice-code">Mã phòng: {item.payload.roomCode}</small>
-                )}
-              </div>
-              <button
-                className="icon-button"
-                disabled={Boolean(item.readAt) || action.busy}
-                aria-label={item.readAt ? 'Đã đọc thông báo' : 'Đánh dấu đã đọc'}
-                onClick={() =>
-                  void action.run(async () => {
-                    await platformApi('/notifications/' + item.id, {}, 'PATCH')
-                    await refresh()
-                  })
-                }
-              >
-                <Check size={18} />
-              </button>
-            </div>
-          ))
-        )}
-      </section>
+      ))}
+      <NotificationFeed pending={pending} />
       {account?.isGuest && (
         <p className="hint">
           <Link to="/register">Tạo tài khoản</Link> để kết bạn và nhận lời mời vào phòng.
@@ -157,16 +150,13 @@ export default function NotificationsPage() {
         open={Boolean(selected)}
         title="Vào phòng được mời"
         description={selected?.room.name}
-        onClose={() => setSelected(null)}
+        onClose={() => {
+          setSelectedId(null)
+          room.setError('')
+        }}
       >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            const data = new FormData(event.currentTarget)
-            if (selected) void accept(selected, String(data.get('password')), data.has('spectator'))
-          }}
-        >
-          <Field id="invite-password" label="Mật khẩu phòng">
+        {selected && <form onSubmit={(event) => accept(event, selected)}>
+          {selected.hasPassword && <Field id="invite-password" label="Mật khẩu phòng">
             <Input
               id="invite-password"
               name="password"
@@ -176,21 +166,18 @@ export default function NotificationsPage() {
               maxLength={64}
               autoComplete="off"
             />
-          </Field>
-          <label className="check-label">
-            <input type="checkbox" name="spectator" />
-            Vào với vai trò khán giả
-          </label>
-          {action.error && (
+          </Field>}
+          <InviteRoles />
+          {(!selected.available || selected.locked || room.error) && (
             <p role="alert" className="field-error">
-              {action.error}
+              {!selected.available ? 'Phòng đã đóng' : selected.locked ? 'Phòng đang khóa' : room.error}
             </p>
           )}
-          <Button busy={action.busy}>
+          <Button type="submit" busy={room.busy} disabled={!selected.available || selected.locked}>
             Vào phòng
             <ArrowRight size={17} />
           </Button>
-        </form>
+        </form>}
       </Modal>
     </>
   )

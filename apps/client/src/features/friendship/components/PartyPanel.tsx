@@ -1,42 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { LogOut, PartyPopper, Plus, RefreshCw, Ticket } from 'lucide-react'
-import { platformApi as api } from '../../../services/api'
 import { Button } from '../../../components/ui/Button'
-
-type Party = { code: string; hostId: string; players?: Array<{ id: string; displayName: string }> }
+import { useParty } from '../hooks/useParty'
 
 export default function PartyPanel() {
-  const [party, setParty] = useState<Party | null>(null),
-    [code, setCode] = useState(''),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [loading, setLoading] = useState(true)
-
-  async function refresh() {
-    const value = await api<Party | null>('/parties/mine')
-    setParty(value)
-    if (value) sessionStorage.setItem('multigame-party-code', value.code)
-    else sessionStorage.removeItem('multigame-party-code')
-  }
-
-  useEffect(() => {
-    void refresh()
-      .catch(() => setError('Không tải được thông tin party.'))
-      .finally(() => setLoading(false))
-  }, [])
-
-  async function act(path: string, method = 'POST') {
-    setBusy(true)
-    setError('')
-    try {
-      await api(path, {}, method)
-      await refresh()
-    } catch (failure) {
-      setError(String(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const [code, setCode] = useState('')
+  const { party, loading, busy, error, refresh, create, join, leave } = useParty()
 
   return <section className="surface fr-party-card" aria-labelledby="fr-party-title">
     <div className="fr-party-head">
@@ -67,23 +36,23 @@ export default function PartyPanel() {
             <Button
               variant="danger"
               busy={busy}
-              onClick={() => void act('/parties/' + party.code, 'DELETE')}
+              onClick={() => void leave()}
             ><LogOut size={15} aria-hidden="true" />Rời party</Button>
           </div>
         </>
         : <>
           <p className="fr-party-note">Lập nhóm để cả party cùng vào một bàn đấu.</p>
-          <Button busy={busy} onClick={() => void act('/parties')}>
+          <Button busy={busy} onClick={() => void create()}>
             <Plus size={16} aria-hidden="true" />Tạo party
           </Button>
           <form
             className="fr-party-form"
             onSubmit={(event) => {
               event.preventDefault()
-              void act('/parties/' + code.trim().toUpperCase() + '/join')
+              void join(code)
             }}
           >
-            <label htmlFor="party-code" className="sr-only">Mã party</label>
+            <label htmlFor="party-code" className="fr-party-note">Mã party (8 ký tự từ 0–9 và A–F)</label>
             <input
               id="party-code"
               className="input"
@@ -92,6 +61,7 @@ export default function PartyPanel() {
               placeholder="Nhập mã 8 ký tự"
               minLength={8}
               maxLength={8}
+              pattern="[0-9a-fA-F]{8}"
               autoComplete="off"
               required
             />
@@ -102,5 +72,6 @@ export default function PartyPanel() {
         </>}
 
     {error && <p role="alert" className="field-error">{error}</p>}
+    {error && !party && <Button variant="ghost" busy={busy} onClick={() => void refresh()}>Cập nhật party</Button>}
   </section>
 }

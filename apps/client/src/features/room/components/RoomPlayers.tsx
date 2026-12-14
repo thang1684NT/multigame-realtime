@@ -20,17 +20,35 @@ import { platformApi, type Player } from '../../../services/api'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
+
+function useWakeAt(next: number) {
+  const [, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!Number.isFinite(next)) return
+    let timer: number
+    function wake() {
+      const now = Date.now()
+      if (now < next) timer = window.setTimeout(wake, next - now)
+      else setNow(now)
+    }
+    wake()
+    return () => window.clearTimeout(timer)
+  }, [next])
+}
+
+export function ReadyCountdown({ deadline }: { deadline: number }) {
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+  useWakeAt(seconds ? deadline - (seconds - 1) * 1000 : Infinity)
+  return <>Bấm Sẵn sàng trong {seconds}s</>
+}
+
 export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?: boolean }) {
   const viewedPlayer = useBoardView()
   const myGameName = useAppStore(state => state.account?.username)
-  const [now, setNow] = useState(Date.now()),
+  const now = Date.now(),
     socketId = useAppStore((state) => state.socket?.id),
     action = useRoomActions(),
     dialog = useDialog()
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 200)
-    return () => clearInterval(timer)
-  }, [])
   const state = room.caroState ?? room.chessState ?? room.xiangqiState,
     finished = Boolean(state?.winner || room.pictionaryState?.status === 'FINISHED'),
     playing = Boolean((state && !state.winner) || room.pictionaryState?.status === 'DRAWING')
@@ -42,13 +60,28 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     ? room.caroState.players[room.caroState.currentTurn].socketId
     : room.chessState?.players[room.chessState.turn].socketId ?? room.xiangqiState?.players[room.xiangqiState.turn].socketId
   const turnSeconds = state?.turnDeadlineAt ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
-  const totalRemaining = room.caroState?.clock
-    ? room.caroState.clock.remaining[room.caroState.currentTurn] - Math.max(0, Math.min(now, room.caroState.turnDeadlineAt ?? now) - room.caroState.clock.lastTick)
+  const totalDeadline = room.caroState?.clock
+    ? room.caroState.clock.lastTick + room.caroState.clock.remaining[room.caroState.currentTurn]
     : room.chessState && room.chessState.remaining[room.chessState.turn] >= 0
-      ? room.chessState.remaining[room.chessState.turn] - Math.max(0, Math.min(now, room.chessState.turnDeadlineAt ?? now) - room.chessState.lastTick)
+      ? room.chessState.lastTick + room.chessState.remaining[room.chessState.turn]
       : room.xiangqiState && room.xiangqiState.remaining[room.xiangqiState.turn] >= 0
-        ? room.xiangqiState.remaining[room.xiangqiState.turn] - Math.max(0, Math.min(now, room.xiangqiState.turnDeadlineAt ?? now) - room.xiangqiState.lastTick)
+        ? room.xiangqiState.lastTick + room.xiangqiState.remaining[room.xiangqiState.turn]
         : Infinity
+  const turnDeadline = state?.turnDeadlineAt ?? Infinity
+  const totalRemaining = totalDeadline - Math.min(now, turnDeadline)
+  const skippedUntil = arena && state && 'lastSkippedTurn' in state && state.lastSkippedTurn
+    ? state.lastSkippedTurn.at + 4000 : 0
+  // The turn rounds up, the total rounds down. Wake only when a visible value changes.
+  let next = skippedUntil > now ? skippedUntil : Infinity
+  if (playing && state) {
+    if (state.startsAt && now < state.startsAt) next = Math.min(next, state.startsAt)
+    else if (now < turnDeadline) {
+      if (Number.isFinite(turnDeadline)) next = Math.min(next, now + ((turnDeadline - now) % 1000 || 1000))
+      if (Number.isFinite(totalDeadline) && totalRemaining >= 1000)
+        next = Math.min(next, now + (totalDeadline - now) % 1000 + 1)
+    }
+  }
+  useWakeAt(playing && state ? next : Infinity)
   const warningSeconds = Math.min(turnSeconds ?? Infinity, Math.ceil(totalRemaining / 1000))
   useEffect(() => {
     if (!playing || countdown || activeId !== socketId || warningSeconds < 1 || warningSeconds > 5) return
@@ -107,10 +140,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
         : xiangqi && xiangqi.remaining[mark as 'r' | 'b'] >= 0
           ? xiangqi.remaining[mark as 'r' | 'b'] - (active ? Math.max(0, Math.min(now, xiangqi.turnDeadlineAt ?? now) - xiangqi.lastTick) : 0)
           : null
-    const seconds = state?.turnDeadlineAt
-      ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000))
-      : null
-    return { mark, active, remaining, seconds }
+    return { mark, active, remaining, seconds: turnSeconds }
   }
   return (
     <section className={`surface room-members ${arena ? 'arena-players' : ''}`}>
@@ -297,7 +327,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
           )
         })}
       </ul>
-      {arena && playing && state && 'lastSkippedTurn' in state && state.lastSkippedTurn && now - state.lastSkippedTurn.at < 4000 && (
+      {playing && state && 'lastSkippedTurn' in state && state.lastSkippedTurn && now < skippedUntil && (
         <div className="turn-skipped-notice" role="status" key={state.lastSkippedTurn.at}>
           <Timer size={16} />
           {state.lastSkippedTurn.nickname} hết giờ.{state.lastSkippedTurn.automaticMove

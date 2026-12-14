@@ -1,0 +1,111 @@
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.history-filters .field {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.history-row > div,
+.history-row .match-outcome,
+.history-replay .modal-heading > div,
+.history-replay .replay-scores {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.history-row h2,
+.history-replay .editor-actions {
+  flex-wrap: wrap;
+}
+
+.history-replay .replay-caro-grid,
+.history-replay .chess-grid,
+.history-replay .xq-replay {
+  margin-inline: auto;
+  max-width: min(100%, 52vh, 32rem);
+}
+
+.history-replay .chess-cell {
+  font-size: min(8vw, 5vh, 3rem);
+  line-height: 1;
+}
+
+.history-replay .replay-caro-cell {
+  font-size: min(3vw, 2.4vh, 1.25rem);
+  line-height: 1;
+}
+
+.history-playback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--panel-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.history-timeline,
+.history-transport,
+.history-speed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.history-playback label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.history-timeline {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.history-timeline input {
+  min-width: 0;
+  min-height: var(--space-8);
+}
+
+.history-transport .btn {
+  padding: var(--space-2);
+  width: var(--space-12);
+  min-width: 0;
+}
+
+.history-speed select {
+  width: auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .history-playback {
+    justify-content: center;
+    padding: var(--space-3);
+  }
+
+  .history-transport {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-playback .btn:hover {
+    transform: none;
+  }
+}

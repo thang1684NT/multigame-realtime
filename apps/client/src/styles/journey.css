@@ -1,0 +1,101 @@
+.journey, .journey-hero, .mission-board, .mission-board ul {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.journey-hero, .mission-board { padding: var(--space-5); }
+.journey-hero {
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, var(--accent-soft), var(--panel-raised));
+  gap: var(--space-3);
+}
+.journey header, .journey footer, .mission-board h2, .mission-meter, .mission-board li > span, .journey-stats strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.journey header svg, .journey-stats svg, .mission-board h2 svg { color: var(--accent); }
+.journey :is(h2,h3,p), .mission-board :is(h2,p,ul) { margin: 0; }
+.journey p, .mission-board p, .journey small, .journey-game span {
+  line-height: 1.6;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+.journey-hero > div, .journey-game {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.journey-hero b { color: var(--warning); }
+.journey progress, .mission-meter progress {
+  appearance: none;
+  border: 0;
+  background: var(--panel-soft);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  height: var(--space-2);
+  accent-color: var(--accent);
+}
+:is(.journey,.mission-meter) progress::-webkit-progress-bar { background: var(--panel-soft); }
+:is(.journey,.mission-meter) progress::-webkit-progress-value { background: var(--accent-gradient); }
+.journey-stats, .mission-board ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.journey-stats > div, .mission-board li {
+  display: grid;
+  align-content: space-between;
+  padding: var(--space-3);
+  gap: var(--space-2);
+  background: var(--panel-soft);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-soft);
+}
+.journey-stats strong { font-size: var(--font-size-h2); }
+.journey section { display: grid; gap: var(--space-2); }
+.journey-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.journey-days button {
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  min-height: var(--space-10);
+}
+.journey-days button[data-count='1'] { background: var(--success-soft); color: var(--success); }
+.journey-days button[data-count='2'] { background: color-mix(in srgb, var(--success) 30%, var(--panel)); color: var(--text); }
+.journey-days button[data-count='3'] { background: var(--success); color: var(--panel); }
+.journey-days button:is(:hover,[aria-pressed='true']) { box-shadow: inset 0 0 0 2px var(--focus); }
+.journey-game { border-bottom: 1px solid var(--line-soft); padding-block: var(--space-2); }
+.journey footer, .mission-board > header { flex-wrap: wrap; }
+.mission-board ul { list-style: none; padding: 0; }
+.mission-board li { grid-template-rows: 1fr auto auto; min-width: 0; }
+.mission-board li > span { justify-content: center; color: var(--success); min-height: var(--space-10); }
+.mission-board li.is-claimed { border-color: var(--success); }
+.mission-meter progress { flex: 1; background: var(--panel-raised); }
+.mission-meter progress::-webkit-progress-bar { background: var(--panel-raised); }
+.mission-board .is-claimed progress::-webkit-progress-value { background: var(--success); }
+.profile-editor, .profile-tab-panel { min-width: 0; }
+.segmented-tabs.profile-tabs { overflow-x: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-days button { transition: box-shadow 160ms ease; }
+  :is(.journey,.mission-meter) progress::-webkit-progress-value { transition: width 300ms ease; }
+}
+@media (max-width: 820px) {
+  .mission-board ul { grid-template-columns: 1fr; }
+  .journey-stats { gap: var(--space-1); }
+  .journey-stats > div { padding: var(--space-2); }
+  .journey-stats strong { font-size: var(--font-size-body); }
+  .journey-stats svg { display: none; }
+  .journey-hero, .mission-board { padding: var(--space-3); }
+}

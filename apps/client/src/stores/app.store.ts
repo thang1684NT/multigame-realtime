@@ -13,6 +13,7 @@ function storedNickname() {
 type AppState = AuthSlice &
   RoomSlice & {
     socket: Socket | null
+    retryConnection: (() => void) | null
     connected: boolean
     nickname: string
     rooms: PublicRoomSummary[]
@@ -22,6 +23,7 @@ type AppState = AuthSlice &
   }
 export const useAppStore = create<AppState>((set) => ({
   socket: null,
+  retryConnection: null,
   connected: false,
   ...createAuthSlice(),
   ...createRoomSlice(),

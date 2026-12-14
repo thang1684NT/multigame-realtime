@@ -3,5 +3,5 @@ export type Notification = {
   text: string
   readAt: string | null
   createdAt: string
-  payload: { kind?: string; roomCode?: string; inviteId?: string }
+  payload: { kind?: string; roomCode?: string; inviteId?: string; friendshipId?: string }
 }

@@ -24,13 +24,14 @@ export function createLeaderboardService(
     getLeaderboards: (async (req) => {
       const game = z.enum(Game).parse(req.query.game ?? 'CARO')
       if (game === 'XIANGQI') {
-        const input = z.strictObject({ game: z.literal('XIANGQI'), variant: z.enum(['OPEN', 'HIDDEN']).default('OPEN') }).parse(req.query)
+        const input = z.strictObject({ game: z.literal('XIANGQI'), variant: z.enum(['OPEN', 'HIDDEN']).default('OPEN'),
+          kind: z.enum(['ALL', 'HUMAN']).default('ALL') }).parse(req.query)
         const rows = await repository.xiangqiRating_findMany({
           where: {
             variant: input.variant, placementPlayed: { gte: 10 },
             OR: [
               { accountId: { not: null }, account: { isGuest: false } },
-              { botId: { not: null }, bot: { enabled: true } }
+              ...(input.kind === 'ALL' ? [{ botId: { not: null }, bot: { enabled: true } }] : [])
             ]
           },
           select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true,
@@ -83,9 +84,10 @@ export function createLeaderboardService(
             pool: row.pool, isBot: Boolean(row.bot), player: row.account ?? (row.bot ? publicBot(row.bot) : null) }
         }).filter(row => row.player).sort((a, b) => b.rating - a.rating).slice(0, 50)
       }
-      const rows = req.query.seasonId
+      const { seasonId } = z.strictObject({ game: z.enum(Game).optional(), seasonId: uuid.optional() }).parse(req.query)
+      const rows = seasonId
         ? await repository.seasonRating_findMany({
-            where: { game, seasonId: uuid.parse(req.query.seasonId), played: { gte: 3 } },
+            where: { game, seasonId, played: { gte: 3 } },
             orderBy: { rating: 'desc' },
             take: 50
           })
@@ -96,11 +98,13 @@ export function createLeaderboardService(
           })
       const users = await repository.account_findMany({
         where: { id: { in: rows.map((row) => row.accountId) }, isGuest: false },
-        select: { id: true, displayName: true, username: true }
+        select: { id: true, displayName: true, username: true, avatarUrl: true }
       })
-      return rows
-        .filter((row) => users.some((user) => user.id === row.accountId))
-        .map((row) => ({ ...row, player: users.find((user) => user.id === row.accountId) }))
+      const players = new Map(users.map(user => [user.id, user]))
+      return rows.flatMap(row => {
+        const player = players.get(row.accountId)
+        return player ? [{ ...row, player }] : []
+      })
     }) satisfies ServiceOperation,
     getSeasons: (async () =>
       repository.season_findMany({

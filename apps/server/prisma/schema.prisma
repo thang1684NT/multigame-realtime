@@ -149,7 +149,6 @@ model RoomEvent {
   response     Json
   @@unique([namespace, roomCode, sequence])
   @@unique([namespace, actorId, actionId])
-  @@index([namespace, roomCode, sequence])
 }
 
 model MatchRecord {
@@ -169,6 +168,7 @@ model MatchRecord {
   endedAt      DateTime?
   memberships  MatchParticipant[]
   @@index([game, endedAt])
+  @@index([startedAt(sort: Desc), id])
   @@index([endedAt, id])
   @@index([chessPool, endedAt])
   @@index([xiangqiVariant, endedAt])
@@ -309,6 +309,7 @@ model Friendship {
   status      String   @default("PENDING")
   updatedAt   DateTime @updatedAt
   @@unique([lowId, highId])
+  @@index([highId])
 }
 
 model Notification {
@@ -319,6 +320,7 @@ model Notification {
   readAt    DateTime?
   createdAt DateTime @default(now())
   @@index([accountId, createdAt])
+  @@index([accountId, readAt])
 }
 
 model Report {
@@ -332,6 +334,9 @@ model Report {
   resolution  String?
   reviewerId  String?
   createdAt   DateTime @default(now())
+  @@index([createdAt(sort: Desc), id])
+  @@index([status, createdAt(sort: Desc), id])
+  @@index([targetId, createdAt(sort: Desc), id])
 }
 
 model AuditLog {
@@ -426,6 +431,7 @@ model XuTransaction {
 
   @@index([accountId, createdAt, id])
   @@index([kind, createdAt])
+  @@index([matchStakeId])
 }
 
 /// Singleton platform Xu wallet: collects the 5% rake (RAKE_INCOME) and pays house grants.
@@ -450,6 +456,7 @@ model SystemXuLedger {
 
   @@index([kind, createdAt])
   @@index([accountId, createdAt])
+  @@index([matchStakeId])
 }
 
 /// One Xu stake escrowed by both players of a casual CARO/CHESS/XIANGQI match.
@@ -476,6 +483,8 @@ model MatchStake {
 
   @@index([roomCode, status, createdAt])
   @@index([status, createdAt])
+  @@index([playerAId])
+  @@index([playerBId])
 }
 
 model TopupPackage {

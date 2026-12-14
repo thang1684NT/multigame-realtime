@@ -5,3 +5,9 @@ export const queryClient = new QueryClient({
     mutations: { retry: false }
   }
 })
+
+export function refreshMatchQueries() {
+  for (const key of ['me', 'history', 'progress', 'xu-missions', 'xu-wallet', 'my-xu-ledger', 'notifications', 'leaderboard']) {
+    void queryClient.invalidateQueries({ queryKey: [key] })
+  }
+}

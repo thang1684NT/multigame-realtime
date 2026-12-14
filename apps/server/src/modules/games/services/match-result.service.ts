@@ -212,7 +212,8 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
           : []),
         ...(room.game === 'PICTIONARY' ? ['ARTIST'] : [])
       ]
-      if (room.caroState && won && room.caroState.moveCount <= 9) keys.push('PERFECT_CARO')
+      if (room.caroState?.winningLine && room.caroState.winningLine.length >= 5 && won && room.caroState.moveCount <= 9)
+        keys.push('PERFECT_CARO')
       if (room.pictionaryState?.fastGuessedSocketIds?.includes(player.socketId))
         keys.push('FAST_GUESSER')
       if (
@@ -223,6 +224,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         const recent = await tx.matchRecord.findMany({
           where: { status: 'FINISHED', memberships: { some: { accountId: player.accountId! } } },
           orderBy: [{ endedAt: 'desc' }, { id: 'desc' }],
+          select: { participants: true, result: true },
           take: 3
         })
         let streak = 0

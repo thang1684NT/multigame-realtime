@@ -15,6 +15,10 @@
 .xq-room .xq-opponent-tools .xq-match-actions { position: relative; width: 100%; }
 .xq-room .xq-opponent-tools .xq-action-pair { display: flex; gap: var(--space-2); }
 .xq-room .xq-opponent-tools .xq-action-pair > button { flex: 1; min-width: 0; min-height: var(--space-8); padding: var(--space-1); gap: var(--space-1); font-size: var(--font-size-xs); white-space: nowrap; }
+@media (max-width: 480px) {
+  .xq-room .xq-opponent-tools .xq-action-pair > button { white-space: normal; line-height: 1.2; }
+  .xq-room .xq-opponent-tools .xq-action-pair > button > svg { display: none; }
+}
 .xq-room .xq-opponent-tools .xq-draw-notice { position: absolute; z-index: 7; left: 0; right: 0; top: 100%; margin: var(--space-2) 0 0; }
 .xq-room .xq-stage:has(> .xq-result-reopen) .xq-stage-heading { visibility: hidden; }
 .xq-room .xq-stage > .xq-result-reopen { position: absolute; z-index: 5; top: 0; left: 50%; transform: translateX(-50%); min-height: var(--space-8); width: max-content; max-width: 100%; padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); }

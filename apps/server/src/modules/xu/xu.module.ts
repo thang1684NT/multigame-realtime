@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import type { HttpContext } from '../../shared/interfaces/application.interface.js'
-import { XuService } from './xu.service.js'
+import { dailyMissionParams, XuService } from './xu.service.js'
 import { getXuConfig, updateXuConfig } from './xu-config.service.js'
 import { requireStepUp } from '../admin/services/admin-step-up.js'
 import { requireAdmin } from '../cosmetics/cosmetics.service.js'
+
+const emptyInput = z.strictObject({})
 
 export function registerXuModule(context: HttpContext) {
   const { router, endpoint } = context, service = new XuService(context.prisma)
@@ -11,6 +13,17 @@ export function registerXuModule(context: HttpContext) {
   router.get('/xu/ledger', endpoint(async (req, _res, ctx) => service.ledger(ctx.account.id, req.query), true))
   router.post('/xu/exchange', endpoint(async (req, _res, ctx) => service.exchange(ctx.account, req.body), true, true))
   router.post('/xu/daily-claim', endpoint(async (_req, _res, ctx) => service.claimDaily(ctx.account), true, true))
+  router.get('/xu/missions', endpoint(async (req, _res, ctx) => {
+    emptyInput.parse(req.query)
+    emptyInput.optional().parse(req.body)
+    return service.missions(ctx.account)
+  }, true, true))
+  router.post('/xu/missions/:id/claim', endpoint(async (req, _res, ctx) => {
+    const { id } = dailyMissionParams.parse(req.params)
+    emptyInput.parse(req.query)
+    emptyInput.parse(req.body)
+    return service.claimMission(ctx.account, id)
+  }, true, true))
   router.get('/admin/users/:id/xu', endpoint(async (req, _res, ctx) => {
     requireAdmin(ctx.account)
     return service.walletView(z.string().uuid().parse(req.params.id))

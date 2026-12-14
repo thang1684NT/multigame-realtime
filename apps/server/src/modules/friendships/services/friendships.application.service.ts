@@ -12,12 +12,13 @@ export function createFriendshipsService(
   context: ApplicationContext,
   repository: FriendshipsHttpRepository
 ) {
-  const { store, accountPair, notify } = context
+  const { store, accountPair } = context
   return {
     getFriends: (async (_req, _res, ctx) => {
       const records = await repository.friendship_findMany({
         where: { OR: [{ lowId: ctx.account.id }, { highId: ctx.account.id }] }
       })
+      if (!records.length) return []
       const ids = records.map((record) =>
         record.lowId === ctx.account.id ? record.highId : record.lowId
       )
@@ -25,19 +26,18 @@ export function createFriendshipsService(
         where: { id: { in: ids } },
         select: { id: true, username: true, displayName: true, avatarUrl: true, settings: true }
       })
-      return records.map((record) => {
-        const user = users.find(
-          (user) =>
-            user.id !== ctx.account.id && (user.id === record.lowId || user.id === record.highId)
-        )
+      const usersById = new Map(users.map((user) => [user.id, user]))
+      usersById.delete(ctx.account.id)
+      const playingIds = new Set<string>()
+      for (const room of store?.allRooms() ?? []) {
+        if (room.status !== 'PLAYING') continue
+        for (const player of room.players) {
+          if (player.connected && player.accountId) playingIds.add(player.accountId)
+        }
+      }
+      return records.map((record, index) => {
+        const user = usersById.get(ids[index])
         const hidden = (user?.settings as { hideOnline?: boolean } | null)?.hideOnline
-        const playing = store
-          ?.allRooms()
-          .some(
-            (room) =>
-              room.status === 'PLAYING' &&
-              room.players.some((player) => player.accountId === user?.id && player.connected)
-          )
         return {
           ...record,
           player: user
@@ -50,7 +50,7 @@ export function createFriendshipsService(
                   hidden || record.status === 'BLOCKED'
                     ? 'HIDDEN'
                     : isOnline(user.id)
-                      ? playing
+                      ? playingIds.has(user.id)
                         ? 'IN_GAME'
                         : 'ONLINE'
                       : 'OFFLINE'
@@ -61,7 +61,7 @@ export function createFriendshipsService(
     }) satisfies ServiceOperation,
     postFriends: (async (req, res, ctx) => {
       const { targetId } = z.strictObject({ targetId: uuid }).parse(req.body)
-      const target = await repository.account_findUnique({ where: { id: targetId } })
+      const target = await repository.account_findUnique({ where: { id: targetId }, select: { isGuest: true } })
       if (!target || target.isGuest || targetId === ctx.account.id) {
         res.status(400)
         return { error: 'Người chơi không hợp lệ.' }
@@ -72,12 +72,15 @@ export function createFriendshipsService(
         res.status(409)
         return { error: 'Quan hệ bạn bè đã tồn tại hoặc đã bị chặn.' }
       }
-      const record = await repository.friendship_create({
-        data: { ...pair, requesterId: ctx.account.id }
+      const { record, notification } = await repository.transaction(async tx => {
+        const record = await tx.friendship.create({ data: { ...pair, requesterId: ctx.account.id } })
+        const notification = await tx.notification.create({ data: {
+          accountId: targetId, text: `${ctx.account.displayName} đã gửi lời mời kết bạn.`,
+          payload: { kind: 'FRIEND_REQUEST', friendshipId: record.id }
+        }, select: { id: true } })
+        return { record, notification }
       })
-      await notify(targetId, `${ctx.account.displayName} đã gửi lời mời kết bạn.`, {
-        friendshipId: record.id
-      })
+      accountEvents.emit('notification', { accountId: targetId, id: notification.id, kind: 'FRIEND_REQUEST' })
       return record
     }) satisfies ServiceOperation,
     patchFriendsId: (async (req, res, ctx) => {

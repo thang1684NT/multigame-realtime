@@ -25,7 +25,6 @@ type Rank = {
   rankedPlayed?: number
   placementPlayed?: number
   pool?: string
-  isBot?: boolean
   player: Player
 }
 
@@ -101,6 +100,7 @@ export default function LeaderboardPage() {
   const season = params.get('season') ?? ''
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
+    next.delete('kind')
     for (const [key, value] of Object.entries(patch)) {
       if (value) next.set(key, value)
       else next.delete(key)
