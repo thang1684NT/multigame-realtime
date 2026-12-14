@@ -32,13 +32,13 @@ export type HandFanGeometry = {
 
 /** Fan geometry keeps every card readable from 2 up to 30+ cards. The hand
  *  always fits the dock width; cards shrink and overlap instead of forcing a
- *  horizontal scrollbar. Hand cards are deliberately compact (max 64px wide,
+ *  horizontal scrollbar. Hand cards are deliberately compact (max 56px wide,
  *  well under the centre piles): each card overlaps only the right corner of
  *  the one beneath it, so the top-left rank of every card stays visible. */
 export function handFanGeometry(total: number, containerWidth = 820): HandFanGeometry {
   const safe = Math.max(total, 1)
   const available = Math.max(200, containerWidth * 0.98)
-  const width = Math.max(34, Math.min(64, Math.round(available / 8.6)))
+  const width = Math.max(34, Math.min(56, Math.round(available / 8.6)))
   const step = safe > 1
     ? Math.max(6, Math.min(width * 0.72, (available - width) / (safe - 1)))
     : 0

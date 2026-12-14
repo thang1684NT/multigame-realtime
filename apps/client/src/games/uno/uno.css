@@ -665,8 +665,8 @@
   flex: 0 0 auto;
   /* Smaller than the centre piles: the hand is a compact fan, not the focus
      of the table. The JS fan geometry sets the exact width per hand size. */
-  width: var(--uno-card-w, 64px);
-  height: calc(var(--uno-card-w, 64px) * 1.5);
+  width: var(--uno-card-w, 56px);
+  height: calc(var(--uno-card-w, 56px) * 1.5);
   margin-left: var(--uno-step, 0px);
   padding: 0;
   border: 0;
@@ -1213,8 +1213,8 @@
   .uno-hand-hint { display: none; }
   .uno-hand-scroll { padding-top: 14px; }
   .uno-hand-card {
-    width: min(var(--uno-card-w, 64px), 58px);
-    height: calc(min(var(--uno-card-w, 64px), 58px) * 1.5);
+    width: min(var(--uno-card-w, 56px), 54px);
+    height: calc(min(var(--uno-card-w, 56px), 54px) * 1.5);
   }
   .uno-dock-actions .uno-btn { min-height: 27px; padding-block: 2px; }
   .uno-seat { max-width: 140px; }
