@@ -1,22 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Socket } from 'socket.io-client'
-import { lobbyClient, type DrawStroke, type PictionaryPublicState } from '../../../lib/socket'
-import { playTurnSound } from '../../shared/hooks/turn-sound'
+import { lobbyClient, type PictionaryPublicState } from '../../../lib/socket'
+import { playGameSound, playTurnSound } from '../../shared/hooks/turn-sound'
+import { useBreakSeconds } from '../hooks/useBreakSeconds'
+import { CANVAS_HEIGHT, CANVAS_WIDTH, drawStrokeOnContext, paintDrawing } from '../draw'
+import { DrawingTools, INK_COLORS } from './DrawingTools'
+import { createStrokeSender } from '../stroke-sender'
+import { WordPicker } from './WordPicker'
+import { WordStrip } from './WordStrip'
 
-const CANVAS_WIDTH = 640
-const CANVAS_HEIGHT = 380
-const STROKE_BATCH_INTERVAL_MS = 40
-
-const PALETTE = [
-  { color: '#1a2635', label: 'Đen' },
-  { color: '#126553', label: 'Xanh lá' },
-  { color: '#c0392b', label: 'Đỏ' },
-  { color: '#2563eb', label: 'Xanh dương' },
-  { color: '#d97706', label: 'Cam' },
-  { color: '#ffffff', label: 'Tẩy' }
-]
-
-const BRUSH_SIZES = [3, 6, 12]
+const BRUSH_DEFAULT = 6
 
 type PictionaryBoardProps = {
   socket: Socket | null
@@ -25,33 +18,11 @@ type PictionaryBoardProps = {
   currentSocketId: string
   isHost: boolean
   ranked?: boolean
-}
-
-function drawStrokeOnContext(ctx: CanvasRenderingContext2D, stroke: DrawStroke) {
-  if (stroke.points.length === 0) return
-  ctx.save()
-  ctx.strokeStyle = stroke.color
-  ctx.fillStyle = stroke.color
-  ctx.lineWidth = stroke.size
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-
-  if (stroke.points.length === 1) {
-    const pt = stroke.points[0]
-    ctx.beginPath()
-    ctx.arc(pt.x * CANVAS_WIDTH, pt.y * CANVAS_HEIGHT, stroke.size / 2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-    return
-  }
-
-  ctx.beginPath()
-  ctx.moveTo(stroke.points[0].x * CANVAS_WIDTH, stroke.points[0].y * CANVAS_HEIGHT)
-  for (let index = 1; index < stroke.points.length; index += 1) {
-    ctx.lineTo(stroke.points[index].x * CANVAS_WIDTH, stroke.points[index].y * CANVAS_HEIGHT)
-  }
-  ctx.stroke()
-  ctx.restore()
+  /** Player list and chat, laid out on either side of the board. */
+  players?: ReactNode
+  side?: ReactNode
+  /** Asked before ending somebody else's turn while they are drawing. */
+  confirm?: (message: string) => Promise<boolean>
 }
 
 export default function PictionaryBoard({
@@ -60,316 +31,245 @@ export default function PictionaryBoard({
   state,
   currentSocketId,
   isHost,
-  ranked = false
+  ranked = false,
+  players,
+  side,
+  confirm
 }: PictionaryBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef(false)
-  const pendingPointsRef = useRef<Array<{ x: number; y: number }>>([])
-  const flushTimerRef = useRef<number | null>(null)
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null)
+  // The sender outlives renders, so it reads the current socket and room through this ref.
+  const linkRef = useRef({ socket, roomCode })
+  linkRef.current = { socket, roomCode }
+  const [sender] = useState(() =>
+    createStrokeSender(async (stroke) => {
+      const link = linkRef.current
+      if (!link.socket) return
+      try {
+        await lobbyClient.sendDrawStroke(link.socket, { code: link.roomCode, ...stroke })
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : 'Không thể gửi nét vẽ.')
+        throw failure
+      }
+    })
+  )
 
-  const [color, setColor] = useState('#1a2635')
-  const [size, setSize] = useState(6)
-  const [guessText, setGuessText] = useState('')
-  const [guessNotice, setGuessNotice] = useState('')
+  const [color, setColor] = useState(INK_COLORS[0]!.color)
+  const [size, setSize] = useState(BRUSH_DEFAULT)
+  const [filling, setFilling] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(state.roundDurationSec)
 
   const isDrawer = state.drawerSocketId === currentSocketId
+  const breakSeconds = useBreakSeconds(state.startsAt)
+  // Between rounds the server accepts nothing, so the board is closed until the break is over.
+  const drawing = state.status === 'DRAWING' && breakSeconds === 0
+  const onBreak = state.status === 'DRAWING' && breakSeconds > 0
   useEffect(() => {
     if (isDrawer && state.status === 'DRAWING') playTurnSound()
   }, [isDrawer, state.roundIndex, state.status])
-  const alreadyGuessed = state.guessedSocketIds.includes(currentSocketId)
-
+  // Chime when somebody gets the word, but not for guesses already made before this screen opened.
+  const correctSoFar = useRef(state.guessedSocketIds.length)
   useEffect(() => {
-    function updateClock() {
-      const remaining = Math.max(0, Math.ceil((Date.parse(state.roundEndsAt) - Date.now()) / 1000))
-      setSecondsLeft(remaining)
-    }
-    updateClock()
-    if (state.status !== 'DRAWING') return
-    const timer = window.setInterval(updateClock, 500)
-    return () => window.clearInterval(timer)
-  }, [state.roundEndsAt, state.status])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
-    for (const stroke of state.strokes) {
-      drawStrokeOnContext(ctx, stroke)
-    }
-  }, [state.strokes, state.roundIndex, state.status])
-
-  function flushPendingPoints() {
-    if (flushTimerRef.current !== null) {
-      window.clearTimeout(flushTimerRef.current)
-      flushTimerRef.current = null
-    }
-    const batch = pendingPointsRef.current
-    if (!socket || batch.length === 0) return
-    pendingPointsRef.current = []
-    void lobbyClient
-      .sendDrawStroke(socket, {
-        code: roomCode,
-        points: batch,
-        color,
-        size
-      })
-      .catch((failure) => {
-        setError(failure instanceof Error ? failure.message : 'Không thể gửi nét vẽ.')
-      })
+    if (state.guessedSocketIds.length > correctSoFar.current) playGameSound('correct')
+    correctSoFar.current = state.guessedSocketIds.length
+  }, [state.guessedSocketIds.length])
+  /** The server's strokes, then whatever of ours it has not confirmed yet so the line never flickers away. */
+  function repaint() {
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx) return
+    paintDrawing(ctx, state.strokes)
+    for (const stroke of sender.unconfirmed()) drawStrokeOnContext(ctx, stroke)
   }
+  useEffect(repaint, [state.strokes, state.roundIndex, state.status])
+  useEffect(() => () => sender.clear(), [state.roundIndex, sender])
 
   function toNormalizedPoint(event: PointerEvent<HTMLCanvasElement>) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-    const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+    const canvas = event.currentTarget
+    const rect = canvas.getBoundingClientRect()
+    // The bounding box includes the CSS border; the drawing surface is inside it.
+    const width = canvas.clientWidth || rect.width
+    const height = canvas.clientHeight || rect.height
+    const x = Math.min(1, Math.max(0, (event.clientX - rect.left - canvas.clientLeft) / width))
+    const y = Math.min(1, Math.max(0, (event.clientY - rect.top - canvas.clientTop) / height))
     return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) }
   }
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
-    if (!isDrawer || state.status !== 'DRAWING') return
+    if (!isDrawer || !drawing) return
+    const pt = toNormalizedPoint(event)
+    const ctx = canvasRef.current?.getContext('2d')
+    if (filling) {
+      // A fill is one click: a stroke of a single point that is sent straight away.
+      sender.begin({ id: Math.random().toString(36).slice(2, 12), color, size, fill: true }, pt)
+      if (ctx) drawStrokeOnContext(ctx, { points: [pt], color, size, fill: true })
+      sender.end()
+      return
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
     drawingRef.current = true
-    const pt = toNormalizedPoint(event)
-    pendingPointsRef.current = [pt]
+    lastPointRef.current = pt
+    // One id per pen press, so the server can join its batches into a single stroke.
+    sender.begin({ id: Math.random().toString(36).slice(2, 12), color, size }, pt)
 
-    const ctx = canvasRef.current?.getContext('2d')
     if (ctx) drawStrokeOnContext(ctx, { points: [pt], color, size })
   }
 
   function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
-    if (!drawingRef.current || !isDrawer || state.status !== 'DRAWING') return
+    if (!drawingRef.current || !isDrawer || !drawing) return
     const pt = toNormalizedPoint(event)
-    const batch = pendingPointsRef.current
-    const prev = batch.at(-1)
-    batch.push(pt)
+    const prev = lastPointRef.current
+    lastPointRef.current = pt
+    sender.add(pt)
 
     const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) {
-      drawStrokeOnContext(ctx, { points: prev ? [prev, pt] : [pt], color, size })
-    }
-
-    if (flushTimerRef.current === null) {
-      flushTimerRef.current = window.setTimeout(flushPendingPoints, STROKE_BATCH_INTERVAL_MS)
-    }
+    if (ctx) drawStrokeOnContext(ctx, { points: prev ? [prev, pt] : [pt], color, size })
   }
 
   function handlePointerUp() {
     if (!drawingRef.current) return
     drawingRef.current = false
-    flushPendingPoints()
+    sender.end()
   }
 
-  async function handleClear() {
-    if (!socket || !isDrawer) return
+  async function run(command: () => Promise<unknown>, fallback: string) {
     setError('')
     try {
-      await lobbyClient.clearCanvas(socket, roomCode)
+      await command()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Không thể xóa bảng vẽ.')
+      setError(failure instanceof Error ? failure.message : fallback)
     }
   }
 
-  async function handleGuessSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError('')
-    setGuessNotice('')
-    const trimmed = guessText.trim()
-    if (!trimmed) {
-      setError('Nhập câu đoán của bạn.')
+  function handleClear() {
+    sender.clear()
+    if (socket && isDrawer) void run(() => lobbyClient.clearCanvas(socket, roomCode), 'Không thể xóa bảng vẽ.')
+  }
+
+  function handleUndo() {
+    // A line still waiting here has nothing to undo on the server.
+    if (sender.dropUnsentPress()) {
+      repaint()
       return
     }
-    if (!socket) return
-
-    setBusy(true)
-    try {
-      const result = await lobbyClient.submitGuess(socket, { code: roomCode, text: trimmed })
-      setGuessText('')
-      if (result.correct) {
-        setGuessNotice(`Chính xác! Bạn nhận +${result.pointsEarned} điểm.`)
-      }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Không thể gửi câu đoán.')
-    } finally {
-      setBusy(false)
-    }
+    sender.clear()
+    if (socket && isDrawer) void run(() => lobbyClient.undoStroke(socket, roomCode), 'Không thể hoàn tác.')
   }
+
+  function handleChoose(word: string) {
+    if (socket && isDrawer) void run(() => lobbyClient.choosePictionaryWord(socket, roomCode, word), 'Không đổi được từ.')
+  }
+
+  const undoRef = useRef(handleUndo)
+  undoRef.current = handleUndo
+  useEffect(() => {
+    if (!isDrawer || !drawing) return
+    const onKey = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+      if (typing || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return
+      event.preventDefault()
+      undoRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isDrawer, drawing])
+
+  const roundRef = useRef(state.roundIndex)
+  roundRef.current = state.roundIndex
 
   async function handleEndRound() {
     if (!socket) return
-    setBusy(true)
-    setError('')
-    try {
-      await lobbyClient.endPictionaryRound(socket, roomCode)
-      setGuessNotice('')
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Không thể kết thúc vòng.')
-    } finally {
-      setBusy(false)
+    // Ending your own turn, or one nobody has started drawing, loses nothing.
+    if (!isDrawer && state.strokes.length > 0 && confirm) {
+      const asked = state.roundIndex
+      if (!(await confirm(`${state.drawerNickname} đang vẽ dở. Kết thúc lượt này?`))) return
+      if (roundRef.current !== asked) return
     }
+    setBusy(true)
+    await run(() => lobbyClient.endPictionaryRound(socket, roomCode), 'Không thể kết thúc vòng.')
+    setBusy(false)
   }
 
-  const sortedScores = Object.entries(state.scores)
-    .map(([socketId, info]) => ({ socketId, ...info }))
-    .sort(
-      (left, right) => right.score - left.score || left.nickname.localeCompare(right.nickname, 'vi')
-    )
+  const picker =
+    isDrawer && state.status === 'DRAWING' && state.choices && state.choices.length > 1 &&
+    state.strokes.length === 0 && state.guessedSocketIds.length === 0 ? (
+      <WordPicker choices={state.choices} current={state.secretWord} onChoose={handleChoose} />
+    ) : null
 
   return (
-    <section className="panel pictionary-section" aria-labelledby="pictionary-heading">
-      <div className="list-heading caro-header">
-        <div>
-          <h2 id="pictionary-heading">
-            Vẽ đoán chữ · Vòng {state.roundIndex + 1}/{state.totalRounds}
-          </h2>
-          <p className="hint">
-            Người vẽ: <strong>{state.drawerNickname}</strong>
-            {state.status === 'DRAWING' && (
-              <>
-                {' '}
-                · Còn <strong>{secondsLeft}s</strong>
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="caro-status-group">
-          {state.status === 'DRAWING' && isDrawer && state.secretWord && (
-            <span className="status-pill winner" data-testid="secret-word-badge">
-              Từ khóa của bạn: {state.secretWord}
-            </span>
-          )}
-          {state.status === 'DRAWING' && !isDrawer && (
-            <span className="status-pill online">
-              {state.hint ?? `Từ khóa gồm ${state.wordLength} ký tự`}
-            </span>
-          )}
-          {state.status === 'FINISHED' && (
-            <span className="status-pill winner">Đã kết thúc ván!</span>
-          )}
-          {state.status === 'DRAWING' && !ranked && (isHost || isDrawer) && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => void handleEndRound()}
-            >
+    <section className="pic-board" aria-labelledby="pictionary-heading">
+      <WordStrip
+        state={state}
+        isDrawer={isDrawer}
+        onBreak={onBreak}
+        action={
+          drawing && !ranked && (isHost || isDrawer) ? (
+            <button type="button" className="secondary pic-end-round" disabled={busy} onClick={() => void handleEndRound()}>
               Kết thúc vòng
             </button>
+          ) : undefined
+        }
+      />
+
+      <div className="pic-columns">
+        {players && <div className="pic-players">{players}</div>}
+        <div className="pic-stage">
+          {error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
           )}
-        </div>
-      </div>
-
-      {state.revealedWord && (
-        <p className="notice pictionary-banner" role="status">
-          Đáp án vòng vừa rồi: <strong>{state.revealedWord}</strong>
-        </p>
-      )}
-      {guessNotice && (
-        <p className="notice pictionary-banner" role="status">
-          {guessNotice}
-        </p>
-      )}
-      {error && (
-        <p className="field-error pictionary-banner" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="pictionary-layout">
-        <div className="canvas-column">
+          <div className="pic-paper-area">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
+              className={isDrawer && drawing ? 'draw-canvas drawable' : 'draw-canvas'}
+              aria-label="Bảng vẽ Pictionary"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+            />
+            {onBreak && (
+              <div className="pic-break">
+                <div role="status">
+                  <p>Đáp án là</p>
+                  <strong>{state.revealedWord}</strong>
+                  {state.lastRound && (
+                    <p className="pic-break-score">
+                      {state.lastRound.correct} trên {state.lastRound.total} người đoán đúng
+                    </p>
+                  )}
+                </div>
+                <p className="pic-break-next">
+                  <span aria-hidden="true">{breakSeconds}</span>
+                  {isDrawer ? 'Đến lượt bạn vẽ, chuẩn bị nhé' : `Sắp đến lượt ${state.drawerNickname} vẽ`}
+                </p>
+                {picker}
+              </div>
+            )}
+            {/* Laid over the board so that it leaving on the first stroke cannot move the canvas. */}
+            {!onBreak && picker && <div className="pic-choices-overlay">{picker}</div>}
+          </div>
+          {isDrawer && state.status === 'DRAWING' && <p className="pic-rotate-tip">Xoay ngang điện thoại để vẽ rộng hơn.</p>}
           {isDrawer && state.status === 'DRAWING' && (
-            <div className="draw-toolbar" aria-label="Công cụ vẽ">
-              <div className="swatch-row">
-                {PALETTE.map((item) => (
-                  <button
-                    key={item.color}
-                    type="button"
-                    className={color === item.color ? 'swatch active' : 'swatch'}
-                    style={{ background: item.color }}
-                    aria-label={`Màu ${item.label}`}
-                    title={item.label}
-                    onClick={() => setColor(item.color)}
-                  />
-                ))}
-              </div>
-              <div className="size-row">
-                {BRUSH_SIZES.map((brush) => (
-                  <button
-                    key={brush}
-                    type="button"
-                    className={size === brush ? 'secondary active-size' : 'secondary'}
-                    onClick={() => setSize(brush)}
-                  >
-                    {brush}px
-                  </button>
-                ))}
-                <button type="button" className="danger" onClick={() => void handleClear()}>
-                  Xóa hết
-                </button>
-              </div>
-            </div>
-          )}
-
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-            className={
-              isDrawer && state.status === 'DRAWING' ? 'draw-canvas drawable' : 'draw-canvas'
-            }
-            aria-label="Bảng vẽ Pictionary"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-          />
-
-          {!isDrawer && state.status === 'DRAWING' && (
-            <form className="guess-form" onSubmit={handleGuessSubmit} noValidate>
-              <label htmlFor="pictionary-guess-input" className="sr-only">
-                Đoán từ khóa
-              </label>
-              <div className="inline-form">
-                <input
-                  id="pictionary-guess-input"
-                  value={guessText}
-                  disabled={busy || alreadyGuessed}
-                  placeholder={
-                    alreadyGuessed
-                      ? 'Bạn đã đoán đúng vòng này!'
-                      : 'Nhập từ khóa bạn đoán (không cần phân biệt dấu)…'
-                  }
-                  onChange={(event) => {
-                    setGuessText(event.target.value)
-                    setError('')
-                  }}
-                />
-                <button type="submit" className="primary" disabled={busy || alreadyGuessed}>
-                  Đoán
-                </button>
-              </div>
-            </form>
+            <DrawingTools
+              color={color}
+              size={size}
+              onColor={setColor}
+              onSize={setSize}
+              onUndo={handleUndo}
+              onClear={handleClear}
+              canUndo={state.strokes.length > 0}
+              canClear={state.strokes.length > 0}
+              filling={filling}
+              onFilling={setFilling}
+            />
           )}
         </div>
-
-        <aside className="scoreboard-box" aria-label="Bảng điểm Pictionary">
-          <h3>Bảng điểm</h3>
-          <ul className="member-list">
-            {sortedScores.map((entry, idx) => (
-              <li key={entry.socketId} className="member-item">
-                <span className="member-name">
-                  #{idx + 1} {entry.nickname}
-                </span>
-                <span className="capacity-pill">{entry.score} điểm</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        {side && <aside className="pic-side">{side}</aside>}
       </div>
     </section>
   )

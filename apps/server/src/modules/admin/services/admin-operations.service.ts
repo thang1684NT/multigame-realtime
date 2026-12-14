@@ -158,6 +158,8 @@ export class AdminOperationsService {
                 'turnSeconds',
                 'rounds',
                 'roundSeconds',
+                'pictionaryLaps',
+                'pictionaryLevel',
                 'mode',
                 'allowUndo'
               ].includes(key)

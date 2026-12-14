@@ -15,6 +15,8 @@ export function RoomSidebar({
   currentSocketId: string
 }) {
   const [tab, setTab] = useState<'chat' | 'moves'>('chat')
+  // Pictionary has no moves to list.
+  const hasMoves = room.game !== 'PICTIONARY'
   const moves =
     room.caroState?.history?.map(
       (move) => `${move.mark} · Hàng ${move.row + 1}, cột ${move.col + 1}`
@@ -29,7 +31,7 @@ export function RoomSidebar({
         <span>{room.players.length} người trong phòng</span>
         <span className="tag">{room.settings?.mode === 'RANKED' ? 'Xếp hạng' : 'Chơi vui'}</span>
       </header>
-      <div className="conversation-tabs" role="tablist" aria-label="Thông tin ván">
+      {hasMoves && <div className="conversation-tabs" role="tablist" aria-label="Thông tin ván">
         <button
           id="room-chat-tab"
           role="tab"
@@ -50,7 +52,7 @@ export function RoomSidebar({
           <ListOrdered size={13} />
           Nước đi
         </button>
-      </div>
+      </div>}
       <section
         id="room-chat-panel"
         className="sidebar-tab-panel"

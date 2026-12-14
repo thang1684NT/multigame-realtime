@@ -41,6 +41,10 @@ export type CaroGameState = {
 }
 
 export type DrawStroke = {
+  /** Same value for every batch of one pen press. */
+  id?: string
+  /** Flood-fills from the single point instead of drawing a line. */
+  fill?: boolean
   points: Array<{ x: number; y: number }>
   color: string
   size: number
@@ -61,7 +65,16 @@ export type PictionaryPublicState = {
   scores: Record<string, { nickname: string; score: number }>
   guessedSocketIds: string[]
   revealedWord: string | null
+  /** Set between rounds: the new round accepts nothing before this moment. */
+  startsAt?: string
+  lastRound?: { correct: number; total: number }
+  /** Sent to the drawer only, while the word can still be swapped. */
+  choices?: string[]
+  /** How many finished drawings can be viewed after the game. */
+  drawings?: number
 }
+
+export type PictionaryDrawing = { word: string; drawer: string; strokes: DrawStroke[] }
 
 export type ChessState = {
   startsAt?: number
@@ -147,6 +160,10 @@ export type ActiveRoom = {
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number
+    /** Turns each player draws in one Pictionary game (1–3). */
+    pictionaryLaps?: number
+    /** Limits the word bank when no topic pack is chosen. */
+    pictionaryLevel?: 'easy' | 'medium' | 'hard'
   }
   code: string
   name: string
