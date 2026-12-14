@@ -42,7 +42,10 @@ export function handFanGeometry(total: number, containerWidth = 820): HandFanGeo
   const step = safe > 1
     ? Math.max(6, Math.min(width * 0.72, (available - width) / (safe - 1)))
     : 0
-  const spread = Math.min(2, 22 / safe)
+  // Keep fan rotation tiny: every degree of rotation resamples the face and
+  // visibly softens the printed number at hand sizes. The arc mainly comes
+  // from lift, which the card rounds to whole pixels.
+  const spread = Math.min(0.8, 10 / safe)
   return { step, width, rotate: spread, lift: Math.min(1.6, 12 / safe) }
 }
 
@@ -61,7 +64,8 @@ export const UnoHandCard = memo(function UnoHandCard({ skin, card, index, total,
 }) {
   const middle = (total - 1) / 2
   const rotate = (index - middle) * geometry.rotate
-  const lift = Math.abs(index - middle) * geometry.lift
+  // Whole-pixel lift: fractional translates resample the face and blur it.
+  const lift = Math.round(Math.abs(index - middle) * geometry.lift)
   return (
     <button
       type="button"

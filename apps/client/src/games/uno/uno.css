@@ -678,7 +678,10 @@
   transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
   z-index: 1;
 }
-.uno-hand-card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 5px #00000040); }
+/* No drop-shadow filter on faces: filtering forces an offscreen raster pass
+   that softens the printed number at hand sizes. Overlapping white edges
+   already separate the cards on the felt. */
+.uno-hand-card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .uno-hand-card-back { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 /* Deal-in during the countdown: backs fly from the table centre into the
    fan (staggered via inline animation-delay), then flip face-up at start.
@@ -700,9 +703,8 @@
    whether it is playable right now or not. */
 .uno-hand-card.is-blocked { opacity: 1; }
 .uno-hand-card.is-playable { cursor: pointer; }
-/* Playable = lifted brightness on the same single shadow (a second glow
-   shadow forced an extra blur pass over every playable face). */
-.uno-hand-card.is-playable img { filter: drop-shadow(0 3px 5px #00000040) brightness(1.08); }
+/* Playable = brightness lift only (any shadow filter softens the face). */
+.uno-hand-card.is-playable img { filter: brightness(1.08); }
 .uno-hand-card.is-playable:hover,
 .uno-hand-card.is-playable:focus-visible {
   transform: rotate(0deg) translateY(-18px) scale(1.06);
@@ -716,7 +718,7 @@
   border-radius: 12px;
   border: 2px solid var(--uno-gold);
 }
-.uno-hand-card.is-drawn img { filter: drop-shadow(0 0 8px #f0a202e6); }
+.uno-hand-card.is-drawn img { filter: brightness(1.12); }
 .uno-hand-card-drawn {
   position: absolute;
   left: 50%;
