@@ -195,62 +195,24 @@
 .xq-skin-thuy-mac .xq-impact-target > .xq-piece,
 .xq-skin-thuy-mac .xq-finish-target > .xq-piece { opacity: 1; animation: none; }
 
-/* Store preview */
-.xq-skin-preview {
-  position: relative;
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: 46px var(--space-5) var(--space-4);
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(#f8f4ea2b, #f8f4ea0d), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
+/* Store preview — same stage layout as the chess preview (player cards either
+   side of the board, controls pinned to the bottom); only the artwork differs.
+   Compound selectors outrank cosmetics.css `.skin-preview` regardless of import order. */
+.skin-preview.xq-skin-preview {
+  min-height: 460px;
+  padding: 42px 24px 48px;
+  background: linear-gradient(#f8f4ea2b, #19130966), var(--xq-skin-background) center / cover no-repeat, var(--xq-skin-paper);
   border: 1px solid #c9a86a4d;
-  isolation: isolate;
 }
-.xq-skin-preview-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 168px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.xq-skin-preview-seats { display: grid; gap: var(--space-2); min-width: 0; }
-.xq-skin-preview-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
-  border-radius: 8px;
-  border: 1px solid #c9a86a4d;
-  background: linear-gradient(165deg, #2a241cf5, #16130ffa);
-  color: #f4ead6;
-}
-.xq-skin-preview-card.is-active { border-color: var(--xq-skin-gold); box-shadow: 0 0 0 1px #c9a86a33; }
-.xq-skin-preview-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid #c9a86a80;
-  color: #f1e2c5;
-  font-family: var(--font-family-xiangqi);
-  font-size: 1.1rem;
-}
-.xq-skin-preview-avatar > svg { position: absolute; right: -4px; top: -4px; color: var(--xq-skin-gold); }
-.xq-skin-preview-card strong { font-size: .8rem; font-weight: 650; }
-.xq-skin-preview-card small { display: block; color: #b9aa8e; font-size: .66rem; }
-.xq-skin-preview-card b { font: 600 .95rem/1 var(--font-family-mono); color: #f7eedb; }
-.xq-skin-preview-board { width: 100%; max-width: 340px; margin-inline: auto; min-width: 0; }
+.skin-preview.xq-skin-preview .preview-caption { color: var(--xq-skin-ink); background: color-mix(in srgb, var(--xq-skin-paper) 82%, transparent); padding: 2px 8px; border-radius: var(--radius-pill); }
+.skin-preview.xq-skin-preview .preview-player { background: linear-gradient(165deg, #2a241cf5, #16130ffa); border-color: #c9a86a80; color: #f4ead6; }
+.skin-preview.xq-skin-preview .preview-player small { color: #b9aa8e; }
+.skin-preview-board-surround.xq-skin-preview-board { grid-column: 2; grid-row: 1; width: 100%; max-width: 360px; min-width: 0; justify-self: center; }
 .xq-skin-preview-board .xq-frame { width: 100%; }
-/* cosmetics.css pins .preview-controls absolute over the board (chess preview);
-   in flow here so the buttons never cover the bottom rank. */
-.xq-skin-preview .preview-controls { position: static; transform: none; flex-wrap: wrap; justify-content: center; margin-top: var(--space-2); }
-.xq-skin-preview .preview-caption { color: var(--xq-skin-ink); background: color-mix(in srgb, var(--xq-skin-paper) 82%, transparent); padding: 2px 8px; border-radius: var(--radius-pill); }
+.xq-preview-piece { width: 34px; height: 41px; object-fit: contain; }
+.xq-preview-captured-piece { width: 20px; height: 20px; object-fit: contain; }
+.xq-preview-captured-glyph { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #c9a86a80; font-size: .62rem; color: #f1e2c5; }
+.xq-skin-preview .preview-avatar { font-family: var(--font-family-xiangqi); font-size: 1.05rem; color: #f1e2c5; }
 
 .preview-controls { display: flex; gap: var(--space-2); }
 .preview-controls button {
@@ -269,11 +231,10 @@
 
 .xq-product-piece { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px #15102455); }
 
-@media (max-width: 900px) {
-  .xq-skin-preview-stage { grid-template-columns: minmax(0, 1fr); }
-  .xq-skin-preview-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .xq-skin-preview-card { grid-template-columns: 32px minmax(0, 1fr); }
-  .xq-skin-preview-card b { display: none; }
+@media (max-width: 520px) {
+  .skin-preview.xq-skin-preview { min-height: 345px; padding: 43px 25px 52px; }
+  .skin-preview.xq-skin-preview .preview-player { display: none; }
+  .skin-preview-board-surround.xq-skin-preview-board { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .xq-ink-sprite { display: none; }

@@ -16,9 +16,10 @@ describe('Compact lobby room rows',()=>{
  it('keeps player capacity visible alongside the live format and spectator action',()=>{
   const join=vi.fn()
   render(<PublicRoomList rooms={[{...rooms[1],status:'PLAYING',allowSpectators:true,spectatorCount:3,timeSeconds:180,increment:2,turnSeconds:60}]} connected onJoinRoom={join}/>)
-  expect(screen.getByText('Cờ vua · Blitz · 3+2 · 60s/lượt')).toBeInTheDocument()
+  expect(screen.getByText('Blitz')).toBeInTheDocument()
   expect(screen.getByText('2/2')).toBeInTheDocument()
-  expect(screen.getByText('Đang đấu · 3 người xem')).toBeInTheDocument()
+  expect(screen.getByText('Đang chơi · 3 người xem')).toBeInTheDocument()
+  expect(screen.queryByText('#N3H8Q5')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'Xem trận Phòng đã đầy'}))
   expect(join).toHaveBeenCalledWith('N3H8Q5',undefined,true)
  })
@@ -27,7 +28,7 @@ describe('Compact lobby room rows',()=>{
    {...rooms[0],game:'CHESS',timeSeconds:420,increment:3,turnSeconds:45},
    {...rooms[1],game:'XIANGQI',xiangqiVariant:'HIDDEN',timeSeconds:1200,increment:0,turnSeconds:60}
   ]} connected onJoinRoom={vi.fn()}/>)
-  expect(screen.getByText('Cờ vua · Tùy chỉnh · 7+3 · 45s/lượt')).toBeInTheDocument()
-  expect(screen.getByText('Cờ tướng · Cờ úp · 20+0 · 60s/lượt')).toBeInTheDocument()
+  expect(screen.getByText('Tùy chỉnh · 7+3 · 45s/lượt')).toBeInTheDocument()
+  expect(screen.getByText('Cờ úp · Cờ nhanh')).toBeInTheDocument()
  })
 })

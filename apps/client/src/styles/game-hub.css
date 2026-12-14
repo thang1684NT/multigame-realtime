@@ -278,7 +278,7 @@
   gap: var(--space-2);
 }
 .hub-room-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 /* Party card */
@@ -431,7 +431,20 @@
   font-size: 0.72rem;
 }
 .rooms-page-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rooms-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.rooms-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-width: 1100px) {
@@ -487,7 +500,7 @@
     justify-content: center;
   }
   .hub-room-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rooms-filter-row {
     flex-wrap: wrap;

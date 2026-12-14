@@ -22,6 +22,7 @@ const AdminLogin = lazy(() => import('../../features/admin/components/AdminLogin
 const AdminUsers = lazy(() => import('../../features/admin/components/AdminUsers'))
 const AdminUserDetail = lazy(() => import('../../features/admin/components/AdminUserDetail'))
 const AdminWallets = lazy(() => import('../../features/admin/components/AdminWallets'))
+const AdminXuFinance = lazy(() => import('../../features/admin/components/AdminXuFinance'))
 const AdminAudit = lazy(() => import('../../features/admin/components/AdminAudit'))
 const AdminContent = lazy(() => import('../../features/admin/components/AdminContent'))
 const AdminSeasons = lazy(() =>
@@ -55,7 +56,9 @@ const AdminChatLog = lazy(() =>
   import('../../features/admin/components/AdminModeration').then((m) => ({ default: m.AdminChatLog }))
 )
 const AdminSkins = lazy(() => import('../../features/admin/components/AdminSkins'))
+const AdminTopups = lazy(() => import('../../features/admin/components/AdminTopups'))
 const Cosmetics = lazy(() => import('../../features/cosmetics'))
+const Wallet = lazy(() => import('../../features/wallet'))
 const Templates = lazy(() => import('../../features/room/components/TemplatesPage'))
 function Landing() {
   const account = useAppStore((s) => s.account),
@@ -92,6 +95,8 @@ export function AppRoutes() {
               element: <ProtectedRoute adminOnly />,
               children: [
                 { path: 'wallets', element: <AdminWallets /> },
+                { path: 'xu-finance', element: <AdminXuFinance /> },
+            { path: 'topups', element: <AdminTopups /> },
                 { path: 'skins', element: <AdminSkins /> },
                 { path: 'games', element: <AdminContent key="games" /> },
                 { path: 'word-sets', element: <AdminContent key="word-sets" /> },
@@ -127,6 +132,7 @@ export function AppRoutes() {
         { path: 'notifications', element: <Notifications /> },
         { path: 'templates', element: <Templates /> },
         { path: 'shop', element: <Cosmetics /> },
+        { path: 'wallet', element: <Wallet /> },
         { element: <GameLayout />, children: [{ path: 'rooms/:code', element: <Room /> }] },
         {
           element: <ProtectedRoute />,

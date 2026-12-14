@@ -1,0 +1,632 @@
+{
+  "schemaVersion": 1,
+  "label": "rt01-baseline",
+  "createdAt": "2026-12-13T02:01:35.972Z",
+  "build": {
+    "commit": "b34757ec8fb3059a5c0741f195a1d729cdf50319",
+    "dirty": true,
+    "node": "v24.16.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "isolation": {
+    "server": "owned 127.0.0.1 ephemeral port",
+    "database": "unique local SQLite file; deleted after run",
+    "redis": "disabled",
+    "clientAndServerSameProcess": true,
+    "warning": "Load generation, rule selection, server and SQLite share this machine/process; client ACK includes local scheduling and database contention. Not production capacity or SLA evidence."
+  },
+  "config": {
+    "humanRoomsPerGame": 1,
+    "botRooms": 2,
+    "lobbyClients": 3,
+    "pictionaryRooms": 1,
+    "rounds": 12,
+    "intervalMs": 100,
+    "rampEvery": 3,
+    "maxErrors": 3,
+    "maxRssMb": 2048,
+    "maxLoopLagMs": 1000,
+    "botDifficulty": "easy"
+  },
+  "stages": [
+    {
+      "round": 0,
+      "activeRooms": 2
+    },
+    {
+      "round": 3,
+      "activeRooms": 4
+    },
+    {
+      "round": 6,
+      "activeRooms": 6
+    },
+    {
+      "round": 9,
+      "activeRooms": 6
+    }
+  ],
+  "stoppedEarly": false,
+  "errors": 0,
+  "failures": [],
+  "server": {
+    "elapsedMs": 2882.429,
+    "process": {
+      "cpuMs": 1187,
+      "cpuPercentOneCore": 41.181,
+      "rssBytes": 190287872,
+      "peakRssBytes": 190627840,
+      "eventLoopDelayMs": {
+        "p50": 14.082,
+        "p95": 21.692,
+        "p99": 25.543,
+        "max": 30.884
+      },
+      "eventLoopSamplingResolutionMs": 10
+    },
+    "percentileWindow": "last 8192 observations per series; counts/sums cover full measurement",
+    "series": [
+      {
+        "name": "ack_bytes",
+        "event": "caro:move",
+        "game": "OTHER",
+        "count": 19,
+        "sum": 33999,
+        "mean": 1789.421,
+        "p50": 1787,
+        "p95": 1974,
+        "p99": 1974,
+        "max": 1974
+      },
+      {
+        "name": "ack_bytes",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 156,
+        "mean": 13,
+        "p50": 13,
+        "p95": 13,
+        "p99": 13,
+        "max": 13
+      },
+      {
+        "name": "ack_bytes",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 6,
+        "sum": 588,
+        "mean": 98,
+        "p50": 98,
+        "p95": 98,
+        "p99": 98,
+        "max": 98
+      },
+      {
+        "name": "ack_bytes",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 117,
+        "mean": 13,
+        "p50": 13,
+        "p95": 13,
+        "p99": 13,
+        "max": 13
+      },
+      {
+        "name": "ack_server",
+        "event": "caro:move",
+        "game": "OTHER",
+        "count": 19,
+        "sum": 35.543,
+        "mean": 1.871,
+        "p50": 0.503,
+        "p95": 11.171,
+        "p99": 11.171,
+        "max": 11.171
+      },
+      {
+        "name": "ack_server",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 749.928,
+        "mean": 62.494,
+        "p50": 60.637,
+        "p95": 69.999,
+        "p99": 69.999,
+        "max": 69.999
+      },
+      {
+        "name": "ack_server",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 6,
+        "sum": 6.585,
+        "mean": 1.097,
+        "p50": 0.463,
+        "p95": 3.603,
+        "p99": 3.603,
+        "max": 3.603
+      },
+      {
+        "name": "ack_server",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 558.548,
+        "mean": 62.061,
+        "p50": 62.499,
+        "p95": 69.716,
+        "p99": 69.716,
+        "max": 69.716
+      },
+      {
+        "name": "db_reads",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 10,
+        "sum": 10,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "db_writes",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 450,
+        "sum": 450,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "db",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 460,
+        "sum": 835.905,
+        "mean": 1.817,
+        "p50": 0.886,
+        "p95": 11.733,
+        "p99": 16.632,
+        "max": 28.696
+      },
+      {
+        "name": "game_rules",
+        "event": "caro:move",
+        "game": "CARO",
+        "count": 19,
+        "sum": 1.564,
+        "mean": 0.082,
+        "p50": 0.036,
+        "p95": 0.798,
+        "p99": 0.798,
+        "max": 0.798
+      },
+      {
+        "name": "game_rules",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 18.213,
+        "mean": 1.518,
+        "p50": 1.451,
+        "p95": 2.846,
+        "p99": 2.846,
+        "max": 2.846
+      },
+      {
+        "name": "game_rules",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 5.585,
+        "mean": 0.621,
+        "p50": 0.542,
+        "p95": 1.367,
+        "p99": 1.367,
+        "max": 1.367
+      },
+      {
+        "name": "incoming_bytes",
+        "event": "caro:move",
+        "game": "OTHER",
+        "count": 19,
+        "sum": 1967,
+        "mean": 103.526,
+        "p50": 103,
+        "p95": 105,
+        "p99": 105,
+        "max": 105
+      },
+      {
+        "name": "incoming_bytes",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 1320,
+        "mean": 110,
+        "p50": 110,
+        "p95": 110,
+        "p99": 110,
+        "max": 110
+      },
+      {
+        "name": "incoming_bytes",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 6,
+        "sum": 642,
+        "mean": 107,
+        "p50": 107,
+        "p95": 107,
+        "p99": 107,
+        "max": 107
+      },
+      {
+        "name": "incoming_bytes",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 1008,
+        "mean": 112,
+        "p50": 112,
+        "p95": 112,
+        "p99": 112,
+        "max": 112
+      },
+      {
+        "name": "incoming_events",
+        "event": "caro:move",
+        "game": "OTHER",
+        "count": 19,
+        "sum": 19,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "incoming_events",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 12,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "incoming_events",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 6,
+        "sum": 6,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "incoming_events",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 9,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "outgoing_bytes",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 18,
+        "sum": 2124,
+        "mean": 118,
+        "p50": 118,
+        "p95": 118,
+        "p99": 118,
+        "max": 118
+      },
+      {
+        "name": "outgoing_bytes",
+        "event": "game:state",
+        "game": "OTHER",
+        "count": 31,
+        "sum": 56363,
+        "mean": 1818.161,
+        "p50": 1807,
+        "p95": 1993,
+        "p99": 1993,
+        "max": 1993
+      },
+      {
+        "name": "outgoing_bytes",
+        "event": "lobby:rooms",
+        "game": "OTHER",
+        "count": 406,
+        "sum": 792106,
+        "mean": 1951,
+        "p50": 1951,
+        "p95": 1951,
+        "p99": 1951,
+        "max": 1951
+      },
+      {
+        "name": "outgoing_bytes",
+        "event": "room:updated",
+        "game": "OTHER",
+        "count": 83,
+        "sum": 257985,
+        "mean": 3108.253,
+        "p50": 3088,
+        "p95": 4510,
+        "p99": 4686,
+        "max": 4686
+      },
+      {
+        "name": "outgoing_events",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 18,
+        "sum": 18,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "outgoing_events",
+        "event": "game:state",
+        "game": "OTHER",
+        "count": 31,
+        "sum": 31,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "outgoing_events",
+        "event": "lobby:rooms",
+        "game": "OTHER",
+        "count": 406,
+        "sum": 406,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "outgoing_events",
+        "event": "room:updated",
+        "game": "OTHER",
+        "count": 83,
+        "sum": 83,
+        "mean": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1
+      },
+      {
+        "name": "packet_middleware",
+        "event": "caro:move",
+        "game": "OTHER",
+        "count": 19,
+        "sum": 26.104,
+        "mean": 1.374,
+        "p50": 0.015,
+        "p95": 10.724,
+        "p99": 10.724,
+        "max": 10.724
+      },
+      {
+        "name": "packet_middleware",
+        "event": "chess:move",
+        "game": "OTHER",
+        "count": 12,
+        "sum": 34.006,
+        "mean": 2.834,
+        "p50": 0.013,
+        "p95": 29.018,
+        "p99": 29.018,
+        "max": 29.018
+      },
+      {
+        "name": "packet_middleware",
+        "event": "draw:stroke",
+        "game": "OTHER",
+        "count": 6,
+        "sum": 3.268,
+        "mean": 0.545,
+        "p50": 0.006,
+        "p95": 3.236,
+        "p99": 3.236,
+        "max": 3.236
+      },
+      {
+        "name": "packet_middleware",
+        "event": "xiangqi:move",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 28.711,
+        "mean": 3.19,
+        "p50": 0.012,
+        "p95": 26.835,
+        "p99": 26.835,
+        "max": 26.835
+      },
+      {
+        "name": "serialize_send",
+        "event": "OTHER",
+        "game": "CARO",
+        "count": 7,
+        "sum": 4.787,
+        "mean": 0.684,
+        "p50": 0.889,
+        "p95": 1.364,
+        "p99": 1.364,
+        "max": 1.364
+      },
+      {
+        "name": "serialize_send",
+        "event": "OTHER",
+        "game": "CHESS",
+        "count": 12,
+        "sum": 9.952,
+        "mean": 0.829,
+        "p50": 0.829,
+        "p95": 1.037,
+        "p99": 1.037,
+        "max": 1.037
+      },
+      {
+        "name": "serialize_send",
+        "event": "OTHER",
+        "game": "PICTIONARY",
+        "count": 1,
+        "sum": 0.823,
+        "mean": 0.823,
+        "p50": 0.823,
+        "p95": 0.823,
+        "p99": 0.823,
+        "max": 0.823
+      },
+      {
+        "name": "serialize_send",
+        "event": "OTHER",
+        "game": "XIANGQI",
+        "count": 9,
+        "sum": 7.155,
+        "mean": 0.795,
+        "p50": 0.775,
+        "p95": 0.933,
+        "p99": 0.933,
+        "max": 0.933
+      },
+      {
+        "name": "session_lookup",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 9,
+        "sum": 91.296,
+        "mean": 10.144,
+        "p50": 4.759,
+        "p95": 29.001,
+        "p99": 29.001,
+        "max": 29.001
+      },
+      {
+        "name": "snapshot_bytes",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 63,
+        "sum": 2215087,
+        "mean": 35160.111,
+        "p50": 35266,
+        "p95": 49241,
+        "p99": 52119,
+        "max": 52119
+      },
+      {
+        "name": "snapshot_capture",
+        "event": "OTHER",
+        "game": "OTHER",
+        "count": 63,
+        "sum": 3445.901,
+        "mean": 54.697,
+        "p50": 57.022,
+        "p95": 69.054,
+        "p99": 70.225,
+        "max": 70.225
+      }
+    ]
+  },
+  "client": {
+    "elapsedMs": 2882.764,
+    "process": {
+      "cpuMs": 1187,
+      "cpuPercentOneCore": 41.176,
+      "rssBytes": 190287872,
+      "peakRssBytes": 190287872,
+      "eventLoopDelayMs": {
+        "p50": 0.001,
+        "p95": 0.001,
+        "p99": 0.001,
+        "max": 0
+      },
+      "eventLoopSamplingResolutionMs": 10
+    },
+    "percentileWindow": "last 8192 observations per series; counts/sums cover full measurement",
+    "series": [
+      {
+        "name": "ack_server",
+        "event": "caro:move",
+        "game": "CARO",
+        "count": 19,
+        "sum": 216.291,
+        "mean": 11.384,
+        "p50": 12.004,
+        "p95": 15.999,
+        "p99": 15.999,
+        "max": 15.999
+      },
+      {
+        "name": "ack_server",
+        "event": "chess:move",
+        "game": "CHESS",
+        "count": 12,
+        "sum": 812.701,
+        "mean": 67.725,
+        "p50": 67.357,
+        "p95": 74.6,
+        "p99": 74.6,
+        "max": 74.6
+      },
+      {
+        "name": "ack_server",
+        "event": "draw:stroke",
+        "game": "PICTIONARY",
+        "count": 6,
+        "sum": 61.044,
+        "mean": 10.174,
+        "p50": 9.758,
+        "p95": 12.499,
+        "p99": 12.499,
+        "max": 12.499
+      },
+      {
+        "name": "ack_server",
+        "event": "xiangqi:move",
+        "game": "XIANGQI",
+        "count": 9,
+        "sum": 617.089,
+        "mean": 68.565,
+        "p50": 68.31,
+        "p95": 74.144,
+        "p99": 74.144,
+        "max": 74.144
+      }
+    ],
+    "metricMeaning": "ack_server series here is client send-to-ACK milliseconds; server ack_server is server middleware-entry-to-ACK milliseconds"
+  }
+}

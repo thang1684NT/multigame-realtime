@@ -1,4 +1,5 @@
 import { type PrismaClient } from '@prisma/client'
+import { randomUUID } from 'node:crypto'
 import type { Server } from 'socket.io'
 import { z } from 'zod'
 import type { RedisConnection } from '../config/redis.config.js'
@@ -14,32 +15,40 @@ import {
 } from '../modules/rooms/services/room.service.js'
 import { PublicError } from '../shared/errors/public.error.js'
 import { createSnapshotAdapter } from './adapters/snapshot.adapter.js'
+import { deferredIo, deferRoomMembership, persistRoomProjection, registerRoomListener } from './room-runtime.js'
+import { getLobbyPublisher } from './lobby-publisher.js'
 import { sendAck } from './events/ack.js'
 import { registerChatGateway } from './gateways/chat.gateway.js'
 import { registerGamesGateway } from './gateways/games.gateway.js'
 import { registerMatchmakingGateway } from './gateways/matchmaking.gateway.js'
 import { registerRoomsGateway } from './gateways/rooms.gateway.js'
 import { installPacketMiddleware } from './handlers/packet.middleware.js'
+import { stopLegacyPictionaryClock } from './handlers/lobby.handler.js'
 import { installSocketAuthentication } from './socket.middleware.js'
 import { StockfishService } from '../infrastructure/bots/stockfish.service.js'
+import { CaroBotService } from '../infrastructure/bots/caro-bots.service.js'
+import { botResourceBudget } from '../infrastructure/bots/bot-budget.js'
 import { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
+import { VirtualRoomsService } from '../modules/rooms/services/virtual-rooms.service.js'
 import type { QueueEntry } from './events/gateway-context.js'
 import { adminBus, type AdminCommand } from '../infrastructure/messaging/admin.bus.js'
-import { outcome, persistMatch } from '../modules/games/services/match-result.service.js'
+import { outcome } from '../modules/games/services/match-result.service.js'
 import { publishRoomRegistry } from '../modules/admin/services/admin-rooms.js'
 import { applyNoticeConfig, publicNotices } from '../modules/admin/services/platform-notices.js'
+import { realtimeMetrics } from '../infrastructure/observability/realtime.metrics.js'
 
 type Ack = (result: { ok: boolean; error?: string; [key: string]: unknown }) => void
 
 export async function installPlatform(
-  io: Server,
+  rawIo: Server,
   store: LobbyStore,
   prisma: PrismaClient,
   redis: RedisConnection | null,
   snapshotKey = 'main'
 ) {
+  const io = deferredIo(rawIo)
   const accounts = new Accounts(prisma),
     chat = new ChatRepository(prisma)
   const invites = new RoomInvites(prisma, store)
@@ -47,9 +56,9 @@ export async function installPlatform(
   let stopped = false
   let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']
   const queued = new Map<string, QueueEntry>()
-  const stockfish = new StockfishService()
-  const xiangqiBots = new XiangqiBots()
-  const actionCache = new Map<string, { result: unknown; expires: number }>()
+  const stockfish = new StockfishService(undefined, { budget: botResourceBudget })
+  const xiangqiBots = new XiangqiBots(undefined, { budget: botResourceBudget })
+  const caroBots = new CaroBotService({ budget: botResourceBudget })
   const recorded = new Set<string>(),
     announced = new Set<string>()
   const revoke = (input: { accountId?: string; tokenHash?: string }) => {
@@ -74,14 +83,6 @@ export async function installPlatform(
       if (socket.data.session?.accountId === event.accountId) socket.emit('notification:new', event)
   }
   accountEvents.on('notification', notify)
-  const hideChat = (input: { id: string; roomId: string }) => {
-    for (const room of store.allRooms())
-      if (room.id === input.roomId) {
-        room.messages = room.messages.filter((message) => message.id !== input.id)
-        io.to(room.code).emit('chat:hidden', { id: input.id })
-      }
-    void capture()
-  }
   const snapshots = await createSnapshotAdapter({
     io,
     store,
@@ -91,9 +92,33 @@ export async function installPlatform(
     disconnected,
     recorded
   })
-  const { capture, publish } = snapshots
-  const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture })
-  const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture })
+  const { capture, publish, runtime } = snapshots
+  // Lifecycle events have no client retry. Reconcile an uncertain receipt with the
+  // same action identity before admitting a later mutation for the affected room.
+  const runLifecycle: typeof runtime.run = async (input, work) => {
+    const action = { ...input, actionId: input.actionId ?? randomUUID() }
+    for (let attempt = 0; ; attempt++) {
+      try { return await runtime.run(action, work) }
+      catch (error) {
+        if (!(error instanceof PublicError) || error.code !== 'COMMIT_UNCERTAIN' || attempt >= 2) throw error
+      }
+    }
+  }
+  const hideChat = (input: { id: string; roomId: string }) => {
+    for (const room of store.allRooms()) if (room.id === input.roomId) {
+      void runLifecycle({ codes: [room.code], actorId: 'moderation:' + input.roomId, event: 'chat:hidden', payload: input }, () => {
+        const current = store.getRoom(room.code)
+        if (!current || current.id !== input.roomId) return
+        current.messages = current.messages.filter(message => message.id !== input.id)
+      }).then(() => io.to(room.code).emit('chat:hidden', { id: input.id }))
+        .catch(() => console.error('Chat moderation could not commit; durable recovery retained.'))
+    }
+  }
+  stopLegacyPictionaryClock(store)
+  const chessMatchmaking = new ChessMatchmaking({ io, prisma, store, queued, stockfish, publish, capture, runtime })
+  const xiangqiMatchmaking = new XiangqiMatchmaking({ io, prisma, store, queued, xiangqiBots, publish, capture, runtime })
+  // Seeded casual lobby rooms (test/lobby seeding); disabled unless VIRTUAL_ROOMS_PER_GAME > 0.
+  const virtualRooms = new VirtualRoomsService({ io, store, publish, prisma })
   accountEvents.on('chat-hidden', hideChat)
   // Admin commands arrive from any API process (Redis pub/sub) or locally; only the room owner acts on rooms.
   const applyAdminCommand = async (command: AdminCommand) => {
@@ -103,41 +128,40 @@ export async function installPlatform(
       io.emit('platform:notices', publicNotices())
       return
     }
-    const room = store.getRoom(command.code)
-    if (!room) return
-    const abortMatch = async (reason: string) => {
-      if (!room.matchId || outcome(room)) return
-      await persistMatch(prisma, room)
-      await prisma.matchRecord.updateMany({
-        where: { id: room.matchId, status: 'IN_GAME' },
-        data: { status: 'ABORTED', endedAt: new Date(), result: { reason, winners: [], draw: true } }
-      })
-    }
-    const evict = (socketId: string, payload: Record<string, unknown>) => {
-      store.leaveRoom(socketId)
-      io.to(socketId).emit('room:kicked', payload)
-      void io.sockets.sockets.get(socketId)?.leave(room.code)
-    }
-    const members = [...room.players, ...(room.spectators ?? [])].filter((m) => !m.isBot)
-    if (command.type === 'room:kick') {
-      const targets = members.filter((m) => m.accountId === command.accountId)
-      if (!targets.length) return
-      // Remember the kick so the account cannot rejoin this room with the same code (bounded).
-      room.kickedAccountIds = [...(room.kickedAccountIds ?? []).filter((id) => id !== command.accountId), command.accountId].slice(-100)
-      if (targets.some((t) => room.players.includes(t))) await abortMatch('ADMIN_KICK')
-      for (const t of targets) evict(t.socketId, { reason: command.reason, byAdmin: true })
+    const result = await runLifecycle({ codes: [command.code], actorId: 'admin:' + command.code, event: command.type, payload: command }, () => {
+      const room = store.getRoom(command.code)
+      if (!room) return null
+      const members = [...room.players, ...(room.spectators ?? [])].filter(member => !member.isBot)
+      const targets = command.type === 'room:kick' ? members.filter(member => member.accountId === command.accountId) : members
+      if (!targets.length) return null
+      const abort = room.matchId && !outcome(room) &&
+        (command.type === 'room:close' || targets.some(target => room.players.includes(target)))
+      const response = { evicted: targets.map(target => target.socketId) }
+      const projection = abort ? { __runtimeResult: 'room-command-v1', response, projection: {
+        room: structuredClone(room), abort: true, abortReason: command.type === 'room:kick' ? 'ADMIN_KICK' : 'ADMIN_CLOSED'
+      } } : null
+      if (command.type === 'room:kick') {
+        room.kickedAccountIds = [...(room.kickedAccountIds ?? []).filter(id => id !== command.accountId), command.accountId].slice(-100)
+      }
+      for (const target of targets) {
+        store.leaveRoom(target.socketId)
+      }
       const remaining = store.getRoom(command.code)
-      if (remaining) {
+      if (remaining && command.type === 'room:kick') {
         store.systemMessage(remaining, `Quản trị viên đã mời ${targets[0].nickname} ra khỏi phòng.`)
         publish(remaining)
       }
-    } else {
-      await abortMatch('ADMIN_CLOSED')
-      for (const m of members) evict(m.socketId, { reason: command.reason, closed: true })
+      getLobbyPublisher(rawIo, store).markChanged()
+      return projection ?? response
+    })
+    await persistRoomProjection(prisma, result, runtime)
+    getLobbyPublisher(rawIo, store).markChanged()
+    // Delivery is repeatable even when runLifecycle reconciled a lost commit receipt.
+    const deliveries = result && 'response' in result ? result.response : result
+    for (const socketId of deliveries?.evicted ?? []) {
+      io.to(socketId).emit('room:kicked', { reason: command.reason, byAdmin: true, ...(command.type === 'room:close' ? { closed: true } : {}) })
+      await io.sockets.sockets.get(socketId)?.leave(command.code)
     }
-    // Lobbies must stop listing a room that an admin action removed.
-    if (!store.getRoom(command.code)) io.emit('lobby:rooms', store.listPublicRooms())
-    await capture()
   }
   const offAdminBus = adminBus.on(applyAdminCommand)
   const roomRegistry = redis
@@ -147,29 +171,51 @@ export async function installPlatform(
   if (redis) void publishRoomRegistry(store).catch(() => undefined)
   installSocketAuthentication(io, accounts)
   io.on('connection', (socket) => {
+    socket.data.roomRuntime = runtime
     const session = socket.data.session
-    markOnline(session.accountId, socket.id)
-    const previousId = session.lastSocketId as string | null
-    const accountMember = store
-      .allRooms()
-      .flatMap((room) => [...room.players, ...(room.spectators ?? [])])
-      .find((player) => player.accountId === session.accountId)
-    const restoreId =
-      previousId && store.getSocketRoomCode(previousId) ? previousId : accountMember?.socketId
-    if (restoreId) {
-      disconnected.delete(restoreId)
-      const room = store.reconnect(restoreId, socket.id)
-      if (room) {
-        void socket.join(room.code)
-        publish(room)
-      }
-      if (restoreId !== socket.id) io.sockets.sockets.get(restoreId)?.disconnect(true)
+    deferRoomMembership(socket)
+    const restoreMember = () => {
+      const members = store.allRooms().flatMap(room => [...room.players, ...(room.spectators ?? [])])
+      return members.find(player => player.accountId === session.accountId) ??
+        members.find(player => player.socketId === session.lastSocketId && (!player.accountId || player.accountId === session.accountId))
     }
-    void prisma.session
-      .update({ where: { id: session.id }, data: { lastSocketId: socket.id } })
-      .catch(() => socket.disconnect(true))
-    socket.emit('session:ready', { account: publicAccount(session.account), restoredRoomCode: store.getSocketRoomCode(socket.id) ?? null })
-    socket.emit('platform:notices', publicNotices())
+    const ready = runLifecycle({ codes: [], resolveCodes: () => {
+      const member = restoreMember()
+      const code = member ? store.getSocketRoomCode(member.socketId) : undefined
+      return code ? [code] : []
+    }, actorId: session.accountId, event: 'session:reconnect', payload: { socketId: socket.id } }, async () => {
+      if (!socket.connected || stopped) return
+      const member = restoreMember()
+      const restoreId = member?.socketId
+      if (member && !member.accountId) member.accountId = session.accountId
+      if (restoreId && restoreId !== socket.id) {
+        const room = store.reconnect(restoreId, socket.id)
+        if (room) publish(room)
+      }
+      return { restoreId }
+    }).then(async result => {
+      if (!socket.connected || stopped) return
+      const code = store.getSocketRoomCode(socket.id)
+      if (code) await socket.join(code)
+      if (result?.restoreId && result.restoreId !== socket.id) {
+        disconnected.delete(result.restoreId)
+        io.sockets.sockets.get(result.restoreId)?.disconnect(true)
+      }
+      await runLifecycle({ codes: [], actorId: session.accountId, event: 'session:activate', payload: { socketId: socket.id } }, async () => {
+        // A newer connection may have won the actor queue while this socket was
+        // delivering its restore result. Never overwrite that socket's session.
+        const current = restoreMember()
+        if (!socket.connected || (current && current.socketId !== socket.id)) throw new Error('Phiên đã được kết nối ở nơi khác.')
+        await prisma.session.update({ where: { id: session.id }, data: { lastSocketId: socket.id } })
+        markOnline(session.accountId, socket.id)
+      })
+      socket.emit('session:ready', { account: publicAccount(session.account), restoredRoomCode: store.getSocketRoomCode(socket.id) ?? null })
+      socket.emit('platform:notices', publicNotices())
+    }).catch(error => { socket.disconnect(true); throw error })
+    // Legacy listeners are registered first. Gate every incoming packet until
+    // reconnect commits, so an early state sync or move cannot see its draft.
+    socket.use((_packet, next) => { void ready.then(() => next(), () => next(new Error('Không khôi phục được phiên.'))) })
+    void ready.catch(() => undefined)
     installPacketMiddleware({
       socket,
       session,
@@ -178,58 +224,21 @@ export async function installPlatform(
       invites,
       accounts,
       redis,
-      actionCache,
       enabledGames: () => enabledGames
-    })
-    socket.onAny((event: string) => {
-      if (['room:create', 'room:join', 'room:leave', 'room:invite:respond'].includes(event))
-        for (const [key, entry] of queued) if (entry.members.includes(socket.id)) queued.delete(key)
-      const priorCode = store.getSocketRoomCode(socket.id)
-      const priorMatch = priorCode ? store.getRoom(priorCode)?.matchId : undefined
-      queueMicrotask(() => {
-        const member = store.member(socket.id)
-        if (member) {
-          const roomCode = store.getSocketRoomCode(socket.id),
-            activeRoom = roomCode ? store.getRoom(roomCode) : undefined
-          if (activeRoom) activeRoom.lastActiveAt = Date.now()
-          member.accountId = session.accountId
-          member.registered = !socket.data.session.account.isGuest
-          member.connected = true
-          if (
-            activeRoom &&
-            ['room:create', 'room:join'].includes(event) &&
-            priorCode !== activeRoom.code
-          ) {
-            store.systemMessage(activeRoom, `${member.nickname} đã vào phòng.`)
-            publish(activeRoom)
-          }
-          if (
-            activeRoom &&
-            event === 'game:start' &&
-            activeRoom.matchId &&
-            activeRoom.matchId !== priorMatch
-          ) {
-            store.systemMessage(activeRoom, `Ván ${activeRoom.game} đã bắt đầu.`)
-            publish(activeRoom)
-          }
-        }
-        if (!['draw:stroke', 'chat:history', 'lobby:list', 'state:sync'].includes(event))
-          void capture()
-      })
     })
     const handle = <T>(
       event: string,
       schema: z.ZodType<T>,
       action: (input: T) => unknown | Promise<unknown>
     ) => {
-      socket.on(event, async (payload: unknown, ack?: Ack) => {
+      registerRoomListener(socket, event, async (payload: unknown, ack?: Ack) => {
         try {
           const input = schema.parse(payload),
-            result = await action(input)
+            result = await realtimeMetrics.measure('game_rules', { event }, async () => action(input))
           const code = store.getSocketRoomCode(socket.id),
             room = code ? store.getRoom(code) : undefined
-          if (room) publish(room)
-          await capture()
+          if (room && !['state:sync', 'matchmaking:join', 'matchmaking:cancel'].includes(event)) publish(room)
+          // Checkpoint runs separately after durable room event commit.
           const visible =
             result && typeof result === 'object' && 'players' in result && 'code' in result
               ? serializeRoomForSocket(result as ActiveRoom, socket.id)
@@ -292,25 +301,26 @@ export async function installPlatform(
     socket.on('disconnect', () => {
       markOffline(session.accountId, socket.id)
       for (const [key, group] of queued) if (group.members.includes(socket.id)) queued.delete(key)
-      const member = store.member(socket.id)
-      if (member) {
+      void runLifecycle({ codes: [], resolveCodes: () => {
+        const code = store.getSocketRoomCode(socket.id)
+        return code ? [code] : []
+      }, actorId: session.accountId, event: 'session:disconnect', payload: { socketId: socket.id } }, () => {
+        const member = store.member(socket.id)
+        const code = store.getSocketRoomCode(socket.id), room = code ? store.getRoom(code) : undefined
+        if (!member || !room) return
         member.connected = false
-        disconnected.set(socket.id, Date.now() + 60_000)
-      }
-      const code = store.getSocketRoomCode(socket.id),
-        room = code ? store.getRoom(code) : undefined
-      if (room) {
-        store.systemMessage(
-          room,
-          (member?.nickname ?? 'Người chơi') + ' mất kết nối, giữ chỗ 60 giây.'
-        )
+        store.systemMessage(room, member.nickname + ' mất kết nối, giữ chỗ 60 giây.')
         publish(room)
-      }
-      void capture()
+      }).then(() => {
+        if (store.member(socket.id)?.connected === false) disconnected.set(socket.id, Date.now() + 60_000)
+      }).catch(() => { if (!stopped) console.error('Disconnect could not commit; durable recovery retained.') })
     })
   })
 
   const stopTick = startPlatformTick({
+    closeBots: async () => { await Promise.all([caroBots.close(), stockfish.close(), xiangqiBots.close()]) },
+    runtime,
+    caroBots,
     xiangqiBots,
     xiangqiMatchmaking,
     stockfish,
@@ -331,11 +341,11 @@ export async function installPlatform(
   return {
     capture,
     stop: async () => {
-      stopTick()
+      stopped = true
+      await stopTick()
       chessMatchmaking.stop()
-      stockfish.close()
-      xiangqiBots.close()
       xiangqiMatchmaking.stop()
+      virtualRooms.stop()
       accountEvents.off('revoked', revoke)
       accountEvents.off('notification', notify)
       accountEvents.off('chat-hidden', hideChat)

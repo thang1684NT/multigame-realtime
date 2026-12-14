@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, joinRoom } from './helpers'
+import { createRoom, joinRoom, placeXu } from './helpers'
 import { mkdir } from 'node:fs/promises'
 
 test('large chess board, capture history, check effects and sidebar controls', async ({
@@ -15,6 +15,7 @@ test('large chess board, capture history, check effects and sidebar controls', a
   try {
     const code = await createRoom(page, 'Cờ vua', 'Chess White', 'Chess visual QA')
     await joinRoom(second, code, 'Chess Black')
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.locator('.game-start-effect strong')).toHaveText('3')
     await expect(page.locator('.game-start-effect strong')).toHaveText('2')
@@ -108,7 +109,7 @@ test('large chess board, capture history, check effects and sidebar controls', a
   }
 })
 
-test('low turn time warns, expires into a skipped turn and allows chess to continue', async ({ page, browser }) => {
+test('low turn time warns and forfeits once the authoritative deadline expires', async ({ page, browser }) => {
   test.setTimeout(60000)
   const context = await browser.newContext(), second = await context.newPage()
   const errors: string[] = []
@@ -124,17 +125,17 @@ test('low turn time warns, expires into a skipped turn and allows chess to conti
       })
       if (!result.ok) throw new Error(result.error)
     }, code)
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu cờ vua/ }).click()
     await expect(page.locator('.game-start-effect')).toHaveCount(0, { timeout: 6000 })
-    await expect(page.locator('.player-tile.is-self .time-warning')).toContainText('Hết giờ sẽ chuyển lượt', { timeout: 10000 })
-    await expect(page.locator('.turn-skipped-notice')).toContainText('Đã chuyển lượt', { timeout: 8000 })
-    await expect(page.locator('.match-result')).toHaveCount(0)
-    await second.getByRole('button', { name: 'e7 p', exact: true }).click()
-    await second.getByRole('button', { name: 'e5', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'e5 p', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'e2 P', exact: true }).click()
-    await page.getByRole('button', { name: 'e4', exact: true }).click()
-    await expect(second.getByRole('button', { name: 'e4 P', exact: true })).toBeVisible()
+    await expect(page.locator('.player-tile.is-self .time-warning')).toContainText('Hết giờ xử thua', { timeout: 10000 })
+    await expect(page.locator('.match-result.lost')).toBeVisible({ timeout: 10000 })
+    await expect(second.locator('.match-result.won')).toBeVisible()
+    await expect(page.locator('.turn-skipped-notice')).toHaveCount(0)
+    await expect(page.getByRole('grid', { name: 'Bàn cờ vua 8 nhân 8' }).locator('button:enabled')).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('.match-result.lost')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'e2 P', exact: true })).toBeDisabled()
     expect(errors).toEqual([])
   } finally { await context.close() }
 })

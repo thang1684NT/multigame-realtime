@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { choose, createRoom } from './helpers'
+
+async function selectPool(page: Page, name: 'Rapid' | 'Long') {
+  const radio = page.getByRole('radio', { name: new RegExp(name) })
+  // Selection updates the URL through React Router. Assert the committed DOM
+  // after navigation instead of check() inspecting the previous controlled input.
+  await radio.click()
+  await expect(radio).toBeChecked()
+  await expect(page).toHaveURL(new RegExp(`[?&]pool=${name.toUpperCase()}(?:&|$)`))
+  await expect(page.getByRole('region', { name: `Hạng ${name}`, exact: true })).toBeVisible()
+}
 
 test('375px rank guide, independent pool selectors and Stockfish practice', async ({ page }) => {
   test.setTimeout(60000)
@@ -16,8 +26,7 @@ test('375px rank guide, independent pool selectors and Stockfish practice', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     await page.screenshot({ path: `artifacts/chess-ranks-375-${theme}.png`, fullPage: true })
   }
-  await page.getByRole('radio', { name: /Rapid/ }).check()
-  await expect(page.getByRole('radio', { name: /Rapid/ })).toBeChecked()
+  await selectPool(page, 'Rapid')
   await createRoom(page, 'Cờ vua', 'Stockfish QA', 'Stockfish practice')
   await choose(page, 'Elo bot luyện tập (500–3000)', '1500 Elo')
   await page.getByRole('button', { name: /Thêm bot/ }).click()
@@ -52,7 +61,7 @@ test('Ranked bot fallback displays and preserves the committed Elo result', asyn
   await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click()
   await expect(page).toHaveURL('/')
   await page.goto('/games/chess?mode=ranked')
-  await page.getByRole('radio', { name: /Long/ }).check()
+  await selectPool(page, 'Long')
   await expect(page.getByText('Phân hạng 0/10 trận', { exact: true })).toBeVisible()
   const queueButton = page.getByRole('button', { name: /Tìm trận xếp hạng/ })
   await expect(queueButton).toBeEnabled()
@@ -78,6 +87,8 @@ test('Ranked bot fallback displays and preserves the committed Elo result', asyn
   await expect(page.getByText('Ưu tiên người thật. Sau 30 giây', { exact: false })).toHaveCount(0)
   await expect(page).toHaveURL(/\/rooms\/[A-Z0-9]+$/, { timeout: 45000 })
   await expect(page.locator('.room-header')).toContainText('Long 20+0')
+  await expect(page.getByRole('timer')).toContainText('Bấm Sẵn sàng')
+  await page.getByRole('button', { name: 'Sẵn sàng', exact: true }).click()
   await expect(page.locator('.arena-players')).not.toContainText('BOT')
   await expect(page.getByRole('button', { name: 'e2 P', exact: true })).toBeEnabled({ timeout: 10000 })
   await page.getByRole('button', { name: 'e2 P', exact: true }).click()
@@ -95,11 +106,11 @@ test('Ranked bot fallback displays and preserves the committed Elo result', asyn
   const account = await response.json()
   expect(account.chessRatings).toEqual([expect.objectContaining({ pool: 'LONG', placementPlayed: 1, played: 1 })])
   await page.getByRole('button', { name: 'Tìm trận xếp hạng mới', exact: true }).click()
-  await expect(page).toHaveURL('/games/chess?mode=ranked')
+  await expect(page).toHaveURL('/games/chess?mode=ranked&pool=LONG')
   await expect(page.getByRole('dialog', { name: 'Đang tìm đối thủ' })).toContainText('Long 20+0')
   await page.getByRole('button', { name: 'Hủy tìm trận', exact: true }).click()
-  await page.getByRole('radio', { name: /Long/ }).check()
+  await selectPool(page, 'Long')
   await expect(page.getByText('Phân hạng 1/10 trận', { exact: true })).toBeVisible()
-  await page.getByRole('radio', { name: /Rapid/ }).check()
+  await selectPool(page, 'Rapid')
   await expect(page.getByText('Phân hạng 0/10 trận', { exact: true })).toBeVisible()
 })

@@ -1,0 +1,112 @@
+.ready-countdown { font-weight: 700; color: var(--accent); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); background: var(--panel-soft); }
+/* Lobby room cards: player name + Elo badge + live status pill */
+.room-elo-chip { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: .62rem; font-weight: 800; letter-spacing: .02em; color: var(--accent-text); border-radius: var(--radius-pill); padding: 2px 7px; background: var(--accent-gradient); box-shadow: var(--shadow-small); }
+.room-card-foot { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-top: 2px; min-width: 0; }
+/* Status dot on the host medallion: green = playing, yellow = waiting. */
+.room-medallion-wrap { position: relative; display: inline-grid; flex-shrink: 0; }
+.room-live-dot { position: absolute; right: -3px; bottom: -3px; z-index: 1; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--panel); background: var(--warning); }
+.room-live-dot.is-playing { background: var(--success); box-shadow: 0 0 8px var(--success); animation: room-live-pulse 1.6s ease-in-out infinite; }
+.room-legend-dot { position: static; width: 10px; height: 10px; border: 0; flex: none; }
+.room-spectators { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: .62rem; font-weight: 700; color: var(--muted); }
+@keyframes room-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .room-live-dot.is-playing { animation: none; }
+  .room-preview { transition: none; }
+}
+.room-preview { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.room-preview:hover { transform: translateY(-2px); box-shadow: var(--shadow-small); }
+/* Room card versus cluster: host medallion (crown badge) + VS / empty-slot plus + opponent medallion */
+.room-versus { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; }
+.room-medallion { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 19px; line-height: 1; box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line-soft); }
+.room-medallion.chess { color: var(--text); }
+.room-player-row { display: flex; align-items: center; gap: 4px; }
+.room-player-logo-wrap { position: relative; display: inline-grid; }
+.room-player-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: .85rem; font-weight: 800; overflow: hidden; }
+.room-player-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.room-player-logo.is-opponent { opacity: .8; }
+.room-host-crown { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--warning); color: var(--panel); border: 2px solid var(--panel); box-shadow: var(--shadow-small); }
+.room-vs-badge { font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); border: 1.5px solid var(--accent); border-radius: var(--radius-pill); padding: 1px 6px; background: var(--panel); }
+.room-player-logo.is-empty { border-style: dashed; color: var(--muted); background: var(--panel-soft); }
+.room-lock-icon { color: var(--warning); flex-shrink: 0; }
+.room-password-prompt { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; border: 1px dashed var(--line); border-radius: var(--radius); padding: var(--space-3) var(--space-4); background: var(--panel-soft); color: var(--muted); font-size: .85rem; margin-bottom: var(--space-4); }
+.room-password-prompt svg { color: var(--warning); flex-shrink: 0; }
+@media (max-width: 520px) {
+  .room-medallion { width: 32px; height: 32px; font-size: 16px; }
+  .room-player-logo { width: 26px; height: 26px; font-size: .72rem; }
+  .room-card-top { min-height: 32px; }
+}
+.wallet-page { display: grid; gap: var(--space-5); max-width: 1100px; margin: 0 auto; }
+.wallet-signin { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8); text-align: center; }
+.topup-packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-4); }
+.topup-package { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-5); }
+.topup-package strong { font-size: 1.25rem; }
+.topup-package span { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.topup-status { display: grid; gap: var(--space-4); padding: var(--space-6); }
+.topup-status header { display: flex; justify-content: space-between; gap: var(--space-4); align-items: start; flex-wrap: wrap; }
+.topup-status-badge { border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 4px 12px; font-size: 0.75rem; font-weight: 700; }
+.topup-status-badge.status-paid { color: var(--success); border-color: var(--success); }
+.topup-status-badge.status-review_required { color: var(--danger); border-color: var(--danger); }
+.topup-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.topup-qr { width: 180px; height: 180px; object-fit: contain; background: var(--panel-soft); border-radius: var(--radius); }
+.wallet-history-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-5); }
+.wallet-history-grid section { padding: var(--space-6); min-width: 0; }
+.wallet-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.wallet-list li { border-bottom: 1px solid var(--line-soft); }
+.wallet-list li button { width: 100%; display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; background: none; border: 0; padding: var(--space-3) 0; color: var(--text); text-align: left; }
+.wallet-list li span { display: grid; gap: 2px; min-width: 0; }
+.wallet-list small { color: var(--muted); }
+.wallet-list em { font-style: normal; white-space: nowrap; font-size: 0.82rem; }
+.wallet-list em.positive { color: var(--success); }
+/* Bundle detail panel (shop) — product-style hero, includes grid, price panel */
+.cosmetics-page .shop-showcase { grid-template-columns: minmax(0, 1fr) 340px; }
+.bundle-detail { padding: 0; overflow: hidden; gap: 0; }
+.bundle-detail-hero { position: relative; display: flex; align-items: flex-start; gap: var(--space-2); min-height: 150px; padding: var(--space-4); background-size: cover; background-position: center; background-color: var(--panel-soft); }
+.bundle-detail-hero::after { content: ''; position: absolute; inset: auto 0 0; height: 55%; background: linear-gradient(transparent, var(--panel)); pointer-events: none; }
+.bundle-detail-hero .skin-rarity, .bundle-game-chip, .bundle-owned-chip { position: relative; z-index: 1; background: var(--panel); box-shadow: var(--shadow-small); }
+.bundle-game-chip, .bundle-owned-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .58rem; letter-spacing: .09em; font-weight: 650; text-transform: uppercase; border: 1px solid var(--line); padding: 5px 8px; border-radius: 5px; color: var(--accent); }
+.bundle-owned-chip { color: var(--success); }
+.bundle-detail > .skin-collection, .bundle-detail > h2, .bundle-detail > p, .bundle-detail > .bundle-includes, .bundle-detail > .bundle-price-panel, .bundle-detail > .bundle-perks { margin-inline: var(--space-5); }
+.bundle-detail > .skin-collection { margin-top: var(--space-4); }
+.bundle-detail h2 { font-size: 1.65rem; }
+.bundle-includes { width: calc(100% - 2 * var(--space-5)); margin-top: var(--space-2); }
+.bundle-includes h3 { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 var(--space-2); }
+.bundle-includes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-1); }
+.bundle-includes li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 5px var(--space-3); border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel-soft); }
+.bundle-include-icon { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.bundle-include-name { font-size: .8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bundle-include-check { margin-left: auto; color: var(--success); flex-shrink: 0; }
+.bundle-price-panel { width: calc(100% - 2 * var(--space-5)); margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--accent-soft), var(--panel-soft)); border: 1px solid var(--line-soft); display: grid; gap: var(--space-1); }
+.bundle-price-panel > small { color: var(--muted); font-size: .68rem; }
+.bundle-price-values { display: flex; align-items: center; gap: var(--space-2); color: var(--warning); }
+.bundle-price-values s { color: var(--muted); font-size: .95rem; }
+.bundle-price-values strong { font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.bundle-price-values em { font-style: normal; font-size: .8rem; }
+.bundle-balance-note strong { color: var(--text); }
+.bundle-detail > .bundle-cta { width: calc(100% - 2 * var(--space-5)); margin: var(--space-4) var(--space-5) 0; min-height: 48px; font-size: .95rem; font-weight: 700; }
+.bundle-detail > .bundle-cta-secondary { margin-top: var(--space-2); }
+.bundle-perks { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); margin-bottom: var(--space-4); font-size: .72rem; color: var(--muted); }
+.bundle-perks svg { color: var(--success); flex-shrink: 0; }
+.skin-product.selected { box-shadow: 0 0 0 2px var(--accent); }
+.skin-product-art::after { content: ''; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, var(--panel)); opacity: .55; pointer-events: none; }
+.skin-product-copy strong { font-size: .9rem; }
+@media (max-width: 800px) {
+  .cosmetics-page .shop-showcase { grid-template-columns: minmax(0, 1fr); }
+  .cosmetics-page .bundle-detail { display: flex; flex-direction: column; }
+  .cosmetics-page .bundle-detail-hero { width: 100%; min-height: 120px; }
+  .cosmetics-page .bundle-detail > h2, .cosmetics-page .bundle-detail > p { grid-column: auto; }
+  .bundle-detail > .bundle-cta { grid-column: auto; }
+}
+.inventory-game-tabs { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-4) 0; }
+.inventory-game-tabs button { border: 1px solid var(--line); background: var(--panel-soft); color: var(--text); border-radius: var(--radius-pill); padding: 8px 16px; font-size: 0.82rem; font-weight: 600; }
+.inventory-game-tabs button.active { background: var(--panel-raised); border-color: var(--accent); }
+@media (max-width: 480px) {
+  .topup-actions .btn, .topup-actions button { width: 100%; }
+}
+
+/* Xu wallet section inside the Vang wallet page */
+.xu-wallet-section { display: grid; gap: 12px; margin-top: 18px; padding: 18px; }
+.xu-wallet-section > header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.xu-wallet-section > header h2, .xu-wallet-section > h3 { margin: 0; }
+.xu-wallet-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.xu-wallet-actions form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.xu-wallet-actions input { width: 150px; }

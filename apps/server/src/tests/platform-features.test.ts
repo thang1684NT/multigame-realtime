@@ -81,6 +81,12 @@ describe('P0–P2 persisted game flows', () => {
     expect(matched.ok).toBe(true)
     const code = matched.result.code
     expect(server.store.getRoom(code)!.matchmakingManaged).toBe(true)
+    // Ranked pairings wait up to 15s for both players to accept before the game starts.
+    expect(server.store.getRoom(code)!.matchId).toBeUndefined()
+    expect((await ack(a.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+    expect(server.store.getRoom(code)!.matchId).toBeUndefined()
+    expect((await ack(b.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+    expect(server.store.getRoom(code)!.matchId).toBeTruthy()
     const action = { code, from: 'e2', to: 'e4', clientActionId: randomUUID() }
     await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(a.socket, 'chess:move', action)).ok).toBe(true)
@@ -223,6 +229,7 @@ describe('P0–P2 persisted game flows', () => {
     })
     const code = created.room.code
     expect((await ack(d.socket, 'room:bot', { code, difficulty: 'hard' })).ok).toBe(true)
+    server.store.getRoom(code)!.players.find(player => player.isBot)!.ready = true
     expect((await ack(d.socket, 'game:start', { code })).ok).toBe(true)
     await new Promise(resolve => setTimeout(resolve, 3000))
     expect((await ack(d.socket, 'caro:move', { code, row: 7, col: 7 })).ok).toBe(true)

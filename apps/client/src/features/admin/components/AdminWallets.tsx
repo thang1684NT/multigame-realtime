@@ -45,7 +45,7 @@ export default function AdminWallets() {
     action = useAction()
   const [search, setSearch] = useState(''),
     [debounced, setDebounced] = useState(''),
-    [mode, setMode] = useState<'coins' | 'skin' | 'collection' | null>(null),
+    [mode, setMode] = useState<'coins' | 'xu' | 'skin' | 'collection' | null>(null),
     [requestId, setRequestId] = useState(''),
     [preview, setPreview] = useState<Preview | null>(null),
     [reason, setReason] = useState(''),
@@ -66,6 +66,8 @@ export default function AdminWallets() {
       Boolean(accountId)
     ),
     summary = useApiQuery<Summary>('admin-wallet-summary', '/admin/wallets/summary')
+  const xuWallet = useApiQuery<{ balance: number; held: number }>('admin-wallet-xu', '/admin/users/' + accountId + '/xu', Boolean(accountId))
+  const xuStats = useApiQuery<{ totalWagered: number; totalWon: number; wins: number; losses: number }>('admin-wallet-xu-stats', '/admin/users/' + accountId + '/xu/stats', Boolean(accountId))
   const ledger = useApiQuery<AdminPage<Entry>>(
     'admin-wallet-ledger',
     '/admin/wallets/transactions?' +
@@ -95,7 +97,7 @@ export default function AdminWallets() {
     <>
       <AdminHeading
         title="Ví & quà tặng"
-        description="Quản lý số dư xu, lịch sử giao dịch và cấp vật phẩm cho người dùng."
+        description="Quản lý số dư Vàng, lịch sử giao dịch và cấp vật phẩm cho người dùng."
         action={<ExportButton kind="wallet" params={params} />}
       />
       <div className="admin-kpi-grid compact">
@@ -118,7 +120,7 @@ export default function AdminWallets() {
         <div>
           <h2>Chọn người nhận</h2>
           <p className="hint">
-            Tìm tài khoản để cấp xu hoặc tặng skin. Mọi thao tác đều được ghi nhật ký.
+            Tìm tài khoản để cấp Vàng hoặc tặng skin. Mọi thao tác đều được ghi nhật ký.
           </p>
         </div>
         <label className="admin-search">
@@ -151,7 +153,7 @@ export default function AdminWallets() {
                 >
                   <strong>{u.displayName}</strong>
                   <small>@{u.username}</small>
-                  <span>{formatCoins(u.balance)} xu</span>
+                  <span>{formatCoins(u.balance)} Vàng</span>
                 </button>
               ))
             ) : (
@@ -176,12 +178,16 @@ export default function AdminWallets() {
                   </small>
                 </div>
                 <strong>
-                  {formatCoins(user.data.user.balance)} <small>xu</small>
+                  {formatCoins(user.data.user.balance)} <small>Vàng</small>
                 </strong>
                 <div className="admin-inline-actions">
                   <Button onClick={() => start('coins')}>
                     <Coins size={15} />
-                    Cấp / điều chỉnh xu
+                    Cấp / điều chỉnh Vàng
+                  </Button>
+                  <Button variant="secondary" onClick={() => start('xu')}>
+                    <Coins size={15} />
+                    Cấp / điều chỉnh Xu ({formatCoins(xuWallet.data?.balance ?? 0)})
                   </Button>
                   <Button variant="secondary" onClick={() => start('skin')}>
                     <Gift size={15} />
@@ -225,7 +231,7 @@ export default function AdminWallets() {
           >
             <option value="">Tất cả giao dịch</option>
             <option value="PURCHASE">Mua skin</option>
-            <option value="ADMIN_ADJUSTMENT">Điều chỉnh xu</option>
+            <option value="ADMIN_ADJUSTMENT">Điều chỉnh Vàng</option>
             <option value="SKIN_GIFT">Tặng skin</option>
           </select>
         </div>
@@ -242,7 +248,7 @@ export default function AdminWallets() {
                 <tr>
                   <th>Người dùng</th>
                   <th>Loại giao dịch</th>
-                  <th>Biến động xu</th>
+                  <th>Biến động Vàng</th>
                   <th>Số dư sau</th>
                   <th>Lý do</th>
                   <th>Thời gian</th>
@@ -291,14 +297,16 @@ export default function AdminWallets() {
       </section>
       <Modal
         open={Boolean(mode)}
-        wide={mode !== 'coins'}
+        wide={mode !== 'coins' && mode !== 'xu'}
         onClose={() => !action.busy && setMode(null)}
         title={
           mode === 'coins'
-            ? 'Điều chỉnh ví'
-            : mode === 'collection'
-              ? 'Tặng bộ sưu tập'
-              : 'Tặng skin'
+            ? 'Điều chỉnh ví Vàng'
+            : mode === 'xu'
+              ? 'Điều chỉnh ví Xu'
+              : mode === 'collection'
+                ? 'Tặng bộ sưu tập'
+                : 'Tặng skin'
         }
         description={'Người nhận: ' + (user.data?.user.displayName ?? '')}
       >
@@ -316,16 +324,16 @@ export default function AdminWallets() {
                 })
                 await refresh()
                 setMode(null)
-                toast('Đã điều chỉnh số dư xu.')
+                toast('Đã điều chỉnh số dư Vàng.')
               })
             }}
           >
             <p className="admin-info">
-              Số dư hiện tại: {formatCoins(user.data?.user.balance ?? 0)} xu. Nhập số dương để tặng
-              xu, số âm để thu hồi. Ví không được âm.
+              Số dư hiện tại: {formatCoins(user.data?.user.balance ?? 0)} Vàng. Nhập số dương để tặng
+              Vàng, số âm để thu hồi. Ví không được âm.
             </p>
             <label>
-              Số xu điều chỉnh
+              Số Vàng điều chỉnh
               <input
                 name="amount"
                 type="number"
@@ -335,6 +343,42 @@ export default function AdminWallets() {
                 required
                 defaultValue={1000}
               />
+            </label>
+            <label>
+              Lý do
+              <textarea name="reason" required minLength={3} maxLength={300} rows={3} />
+            </label>
+            {action.error && (
+              <p role="alert" className="field-error">
+                {action.error}
+              </p>
+            )}
+            <Button busy={action.busy}>Xác nhận điều chỉnh</Button>
+          </form>
+        ) : mode === 'xu' ? (
+          <form
+            className="admin-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const d = new FormData(e.currentTarget)
+              void action.run(async () => {
+                await platformApi('/admin/users/' + accountId + '/xu', {
+                  amount: Number(d.get('amount')),
+                  reason: d.get('reason'),
+                  requestId
+                })
+                await refresh()
+                setMode(null)
+                toast('Đã điều chỉnh số dư Xu.')
+              })
+            }}
+          >
+            <p className="admin-info">
+              Số dư Xu hiện tại: {formatCoins(xuWallet.data?.balance ?? 0)} Xu (đang khóa {formatCoins(xuWallet.data?.held ?? 0)} Xu). Đã cược {formatCoins(xuStats.data?.totalWagered ?? 0)} Xu · đã thắng {formatCoins(xuStats.data?.totalWon ?? 0)} Xu ({xuStats.data?.wins ?? 0} thắng / {xuStats.data?.losses ?? 0} thua). Nhập số dương để tặng Xu, số âm để thu hồi.
+            </p>
+            <label>
+              Số Xu điều chỉnh
+              <input name="amount" type="number" min="-100000000" max="100000000" step="1" required defaultValue={1000} />
             </label>
             <label>
               Lý do
@@ -420,7 +464,7 @@ export default function AdminWallets() {
               <>
                 <p className="admin-info">
                   Tặng {preview.added} skin mới cho <strong>{preview.user.displayName}</strong>. Bỏ
-                  qua {preview.skipped} món đã sở hữu. Không trừ xu và không tự trang bị.
+                  qua {preview.skipped} món đã sở hữu. Không trừ Vàng và không tự trang bị.
                 </p>
                 <div className="admin-gift-review">
                   {preview.items.map((i) => (

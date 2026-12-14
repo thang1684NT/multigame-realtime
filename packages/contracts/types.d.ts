@@ -3,6 +3,22 @@ export type RoomInput = { name: string; game: GameKey; visibility: 'PUBLIC' | 'P
 export type Stone = 'X' | 'O'
 export type Coord = { row: number; col: number }
 
+export type LobbySnapshot = {
+  epoch: string
+  sequence: number
+  serverTime: number
+  rooms: PublicRoomSummary[]
+}
+export type LobbyDelta = {
+  epoch: string
+  previousSequence: number
+  sequence: number
+  serverTime: number
+  coalescedMs: number
+  upsert: PublicRoomSummary[]
+  removed: string[]
+}
+
 export type CaroGameState = {
   startsAt?: number
   lastSkippedTurn?: { socketId: string; nickname: string; at: number; automaticMove?: string }
@@ -73,6 +89,8 @@ export type PlayerInfo = {
   placementPlayed?: number
   difficulty?: 'easy' | 'medium' | 'hard'
   ready?: boolean
+  /** Epoch ms when a casual bot will press ready (1–3s after being added). */
+  botReadyAt?: number
   connected?: boolean
   accountId?: string
   registered?: boolean
@@ -81,6 +99,8 @@ export type PlayerInfo = {
   socketId: string
   nickname: string
   joinedAt: string
+  /** Cloudinary media path of the assigned default avatar (bots; humans resolve via account appearance). */
+  avatarPath?: string
 }
 
 export type ChatMessage = {
@@ -97,6 +117,8 @@ export type ChatMessage = {
 export type ActiveRoom = {
   ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
   matchmakingManaged?: boolean
+  /** Ranked accept window: humans must press ready before this epoch-ms deadline. */
+  readyDeadlineAt?: number
   matchScore?: MatchScore
   finishReason?: string
   hasPassword?: boolean
@@ -116,6 +138,12 @@ export type ActiveRoom = {
     mode: 'CASUAL' | 'RANKED'
     chessPool?: import('./chess.js').ChessPool
     xiangqiVariant?: import('./xiangqi.js').XiangqiVariant
+    /** Xu stake per player for CASUAL CARO/CHESS/XIANGQI rooms (absent in RANKED/Pictionary). */
+    xuStake?: number
+    /** Account ids that have accepted (escrowed) the current xuStake. */
+    xuAcceptedBy?: string[]
+    /** Explicit bot-practice rooms (hub "Đấu AI") are free: no stake, no Xu gate. */
+    botPractice?: boolean
     allowUndo?: boolean
     wordSetKey?: string
     roundSeconds?: number
@@ -135,6 +163,7 @@ export type ActiveRoom = {
 }
 
 export type PublicRoomSummary = {
+  xuStake?: number
   status?: 'WAITING' | 'PLAYING'
   allowSpectators?: boolean
   spectatorCount?: number
@@ -153,6 +182,12 @@ export type PublicRoomSummary = {
   playerCount: number
   maxPlayers: number
   hostNickname: string
+  /** Host bot/rating Elo when known (system-seeded rooms), for the lobby card badge. */
+  hostElo?: number
+  hostAvatarPath?: string
+  opponentNickname?: string
+  opponentAvatarPath?: string
+  botVsBot?: boolean
   createdAt: string
 }
 

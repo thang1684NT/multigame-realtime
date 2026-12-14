@@ -1,0 +1,813 @@
+{
+  "createdAt": "2026-12-13T02:53:43.334Z",
+  "cycles": 5,
+  "isolated": "No HTTP, database or Redis is used. Only installed local engine binaries and Caro workers.",
+  "samples": [
+    {
+      "cycle": 0,
+      "durationMs": 1293.9965,
+      "beforeClose": {
+        "budget": {
+          "active": 6,
+          "peak": 6,
+          "limit": 6
+        },
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          }
+        }
+      },
+      "rssBytes": 135942144,
+      "afterCloseBudget": {
+        "active": 0,
+        "peak": 6,
+        "limit": 6
+      },
+      "afterClosePools": {
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          }
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "durationMs": 1264.0581999999997,
+      "beforeClose": {
+        "budget": {
+          "active": 6,
+          "peak": 6,
+          "limit": 6
+        },
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          }
+        }
+      },
+      "rssBytes": 136364032,
+      "afterCloseBudget": {
+        "active": 0,
+        "peak": 6,
+        "limit": 6
+      },
+      "afterClosePools": {
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          }
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "durationMs": 1261.9153999999999,
+      "beforeClose": {
+        "budget": {
+          "active": 6,
+          "peak": 6,
+          "limit": 6
+        },
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          }
+        }
+      },
+      "rssBytes": 137224192,
+      "afterCloseBudget": {
+        "active": 0,
+        "peak": 6,
+        "limit": 6
+      },
+      "afterClosePools": {
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          }
+        }
+      }
+    },
+    {
+      "cycle": 3,
+      "durationMs": 1248.0063,
+      "beforeClose": {
+        "budget": {
+          "active": 6,
+          "peak": 6,
+          "limit": 6
+        },
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          }
+        }
+      },
+      "rssBytes": 137388032,
+      "afterCloseBudget": {
+        "active": 0,
+        "peak": 6,
+        "limit": 6
+      },
+      "afterClosePools": {
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          }
+        }
+      }
+    },
+    {
+      "cycle": 4,
+      "durationMs": 1245.8727,
+      "beforeClose": {
+        "budget": {
+          "active": 6,
+          "peak": 6,
+          "limit": 6
+        },
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 0,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 2,
+          "closed": false
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 0,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 1,
+            "closed": false
+          }
+        }
+      },
+      "rssBytes": 138739712,
+      "afterCloseBudget": {
+        "active": 0,
+        "peak": 6,
+        "limit": 6
+      },
+      "afterClosePools": {
+        "caro": {
+          "submitted": 16,
+          "completed": 16,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 14,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "stockfish": {
+          "submitted": 4,
+          "completed": 4,
+          "cancelled": 0,
+          "failed": 0,
+          "timedOut": 0,
+          "rejected": 0,
+          "resets": 2,
+          "peakActive": 2,
+          "peakQueued": 2,
+          "active": 0,
+          "queued": 0,
+          "workers": 0,
+          "closed": true
+        },
+        "xiangqi": {
+          "OPEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          },
+          "HIDDEN": {
+            "submitted": 2,
+            "completed": 2,
+            "cancelled": 0,
+            "failed": 0,
+            "timedOut": 0,
+            "rejected": 0,
+            "resets": 1,
+            "peakActive": 1,
+            "peakQueued": 1,
+            "active": 0,
+            "queued": 0,
+            "workers": 0,
+            "closed": true
+          }
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "elapsedMs": 6786.196,
+    "process": {
+      "cpuMs": 2984,
+      "cpuPercentOneCore": 43.972,
+      "rssBytes": 120737792,
+      "peakRssBytes": 138674176,
+      "eventLoopDelayMs": {
+        "p50": 14.066,
+        "p95": 20.464,
+        "p99": 22.872,
+        "max": 45.81
+      },
+      "eventLoopSamplingResolutionMs": 10
+    },
+    "percentileWindow": "last 8192 observations per series; counts/sums cover full measurement",
+    "series": [
+      {
+        "name": "bot_queue",
+        "event": "OTHER",
+        "game": "CARO",
+        "count": 80,
+        "sum": 12662.254,
+        "mean": 158.278,
+        "p50": 176.343,
+        "p95": 205.106,
+        "p99": 210.406,
+        "max": 210.406
+      },
+      {
+        "name": "bot_queue",
+        "event": "OTHER",
+        "game": "CHESS",
+        "count": 20,
+        "sum": 8382.134,
+        "mean": 419.107,
+        "p50": 0.034,
+        "p95": 864.524,
+        "p99": 866.224,
+        "max": 866.224
+      },
+      {
+        "name": "bot_queue",
+        "event": "OTHER",
+        "game": "XIANGQI",
+        "count": 20,
+        "sum": 4824.513,
+        "mean": 241.226,
+        "p50": 0.019,
+        "p95": 640.16,
+        "p99": 674.669,
+        "max": 674.669
+      },
+      {
+        "name": "bot_search",
+        "event": "OTHER",
+        "game": "CARO",
+        "count": 80,
+        "sum": 1947.734,
+        "mean": 24.347,
+        "p50": 3.168,
+        "p95": 167.415,
+        "p99": 196.214,
+        "max": 196.214
+      },
+      {
+        "name": "bot_search",
+        "event": "OTHER",
+        "game": "CHESS",
+        "count": 20,
+        "sum": 12583.454,
+        "mean": 629.173,
+        "p50": 420.921,
+        "p95": 865.484,
+        "p99": 866.816,
+        "max": 866.816
+      },
+      {
+        "name": "bot_search",
+        "event": "OTHER",
+        "game": "XIANGQI",
+        "count": 20,
+        "sum": 6787.973,
+        "mean": 339.399,
+        "p50": 302.015,
+        "p95": 640.597,
+        "p99": 676.229,
+        "max": 676.229
+      }
+    ]
+  }
+}

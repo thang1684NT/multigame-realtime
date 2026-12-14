@@ -3,7 +3,9 @@ import { PublicError, hasDatabaseCode } from '../../../shared/errors/public.erro
 import { accountEvents } from '../../auth/services/auth.service.js'
 import { outcome } from '../../games/services/match-result.service.js'
 import { RoomInviteRepository } from '../repositories/room-invite.repository.js'
-import { LobbyStore, type ActiveRoom } from './room.service.js'
+import { LobbyStore, xuStakeApplicable, type ActiveRoom } from './room.service.js'
+import { XuService, autoEscrowRoom } from '../../xu/xu.service.js'
+import { XU_DEFAULT_STAKE } from '../../xu/xu.constants.js'
 
 function fail(status: number, code: string, message: string): never {
   throw new PublicError(status, code, message)
@@ -11,7 +13,7 @@ function fail(status: number, code: string, message: string): never {
 export class RoomInvites {
   private readonly repository: RoomInviteRepository
   constructor(
-    prisma: PrismaClient,
+    private readonly prisma: PrismaClient,
     private readonly store: LobbyStore
   ) {
     this.repository = new RoomInviteRepository(prisma)
@@ -202,6 +204,9 @@ export class RoomInvites {
       fail(410, 'INVITER_LEFT', 'Người mời đã rời phòng.')
     await this.assertFriends(invite.senderId, account.id)
     await this.assertNotBlocked(account.id, room)
+    if (!input.spectator && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
+      await new XuService(this.prisma).requireXuBalance(account.id, room.settings?.xuStake ?? XU_DEFAULT_STAKE)
+    }
     const currentCode = this.store.getSocketRoomCode(socketId),
       current = currentCode ? this.store.getRoom(currentCode) : undefined
     if (
@@ -240,6 +245,14 @@ export class RoomInvites {
       member.accountId = account.id
       member.registered = !account.isGuest
       member.connected = true
+    }
+    if (!input.spectator && xuStakeApplicable(joined.room.game, joined.room.settings?.mode, joined.room.settings?.botPractice)) {
+      const escrowed = await autoEscrowRoom(this.prisma, joined.room)
+      if (escrowed) {
+        joined.room.xuStakeId = escrowed.stakeId
+        joined.room.xuLocked = escrowed.status === 'HELD'
+        if (joined.room.settings) joined.room.settings.xuAcceptedBy = escrowed.acceptedAccountIds
+      }
     }
     return { room: joined.room, leftPrevious: joined.leftPrevious }
   }

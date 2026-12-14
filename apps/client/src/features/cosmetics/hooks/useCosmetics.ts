@@ -10,9 +10,16 @@ import { mediaUrl } from '../../../utils/media'
 import { useCosmeticSound } from '../store'
 import { resolveSkinEffects } from '../runtime/registry'
 
-export function useInventory() {
+export function useInventory(game?: 'CHESS' | 'XIANGQI') {
   const account = useAppStore(state => state.account)
-  return useApiQuery<SkinInventory>('cosmetics-inventory', '/cosmetics/inventory', Boolean(account && !account.isGuest))
+  return useApiQuery<SkinInventory>(
+    game ? `cosmetics-inventory-${game}` : 'cosmetics-inventory',
+    game ? `/cosmetics/inventory?game=${game}` : '/cosmetics/inventory',
+    Boolean(account && !account.isGuest)
+  )
+}
+export function gameOfSkinCategory(category: string): 'CHESS' | 'XIANGQI' {
+  return category.startsWith('XQ_') ? 'XIANGQI' : 'CHESS'
 }
 
 export function appearanceStyle(equipped: SkinLoadout = {}): CSSProperties {
@@ -39,9 +46,10 @@ export function appearanceClasses(equipped: SkinLoadout = {}) {
 export function useViewLoadout() {
   const inventory = useInventory()
   const view = useBoardView(), room = useAppStore(state => state.room)
+  const game = room?.game === 'XIANGQI' ? 'XIANGQI' : room?.game === 'CHESS' ? 'CHESS' : undefined
   const player = room?.players.find(player => player.socketId === view)
-  const appearance = useQuery({ queryKey: ['cosmetics-appearance', player?.accountId], enabled: Boolean(view && player?.accountId),
-    queryFn: ({ signal }) => platformApi<Appearance>('/cosmetics/appearance/' + player!.accountId, undefined, 'GET', signal), staleTime: 60000 })
+  const appearance = useQuery({ queryKey: ['cosmetics-appearance', player?.accountId, game], enabled: Boolean(view && player?.accountId),
+    queryFn: ({ signal }) => platformApi<Appearance>('/cosmetics/appearance/' + player!.accountId + (game ? `?game=${game}` : ''), undefined, 'GET', signal), staleTime: 60000 })
   const equipped = view ? appearance.data?.equipped ?? {} : inventory.data?.equipped ?? {}
   return equipped
 }
@@ -67,8 +75,12 @@ export function usePlayerCosmetics(players: PlayerInfo[]) {
     queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<{ username: string | null }>('/players/' + id, undefined, 'GET', signal),
     staleTime: 60000
   })) })
+  const roomGame = useAppStore(state => state.room?.game)
+  const frameOf = (equipped: SkinLoadout | undefined) => roomGame === 'XIANGQI'
+    ? equipped?.XQ_PLAYER_FRAME ?? equipped?.PLAYER_FRAME
+    : equipped?.PLAYER_FRAME ?? equipped?.XQ_PLAYER_FRAME
   return {
-    frame: view ? queries[ids.indexOf(players.find(player => player.socketId === view)?.accountId ?? '')]?.data?.equipped.PLAYER_FRAME : inventory.data?.equipped.PLAYER_FRAME,
+    frame: view ? frameOf(queries[ids.indexOf(players.find(player => player.socketId === view)?.accountId ?? '')]?.data?.equipped) : frameOf(inventory.data?.equipped),
     players: Object.fromEntries(ids.map((id, index) => [id, { avatarPath: queries[index].data?.avatarPath ?? null, username: profiles[index].data?.username ?? null }])) as Record<string, { avatarPath: string | null; username: string | null } | undefined>
   }
 }

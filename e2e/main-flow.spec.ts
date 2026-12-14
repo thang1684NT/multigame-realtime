@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, joinRoom } from './helpers'
+import { createRoom, joinRoom, placeXu } from './helpers'
 test('room templates CRUD, synchronized Caro, result effects and automatic two-player rematch', async ({
   page,
   browser
@@ -21,6 +21,7 @@ test('room templates CRUD, synchronized Caro, result effects and automatic two-p
   try {
     await joinRoom(second, code, 'Minh Anh')
     await expect(page.getByRole('list', { name: 'Danh sách thành viên' })).toContainText('Minh Anh')
+    await placeXu(page); await placeXu(second)
     await page.getByRole('button', { name: /^Bắt đầu caro/ }).click()
     await expect(second.getByRole('grid', { name: 'Bàn cờ Caro 15 nhân 15' })).toBeVisible()
     await expect(page.locator('.game-start-effect')).toHaveCount(0, { timeout: 6000 })

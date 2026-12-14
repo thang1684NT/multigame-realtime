@@ -1,0 +1,35 @@
+{
+  "verifiedOn": "2026-12-13",
+  "scope": "RT-01 through RT-06 local software and configured Supabase smoke",
+  "workingTree": "uncommitted changes",
+  "regression": {
+    "server": { "files": 55, "passed": 297, "failed": 0 },
+    "client": { "files": 27, "passed": 91, "failed": 0 },
+    "lint": "passed",
+    "build": "passed",
+    "logs": [".cache/final-regression.log", ".cache/final-lint.log", ".cache/final-build.log"]
+  },
+  "browser": {
+    "totalScenarios": 29,
+    "fullRun": { "passed": 28, "failed": 1 },
+    "rerun": { "file": "e2e/admin-flow.spec.ts", "passed": 2, "failed": 0 },
+    "status": "all scenarios verified across full run and targeted rerun",
+    "correction": "Wait for the filtered users response and resulting table before opening the admin row menu",
+    "logs": [".cache/final-e2e.log", ".cache/final-admin-e2e.log"]
+  },
+  "localSmoke": {
+    "errors": 0,
+    "stoppedEarly": false,
+    "log": ".cache/final-load.log",
+    "comparisonEligible": false,
+    "note": "Supplementary final smoke ran alongside browser E2E on the same machine; use the six staged benchmark reports for comparisons"
+  },
+  "supabase": {
+    "migrations": 12,
+    "smoke": "passed",
+    "features": ["authenticated sockets", "Redis quotas", "private chat", "ranked ready", "durable events and checkpoints", "backend restart replay", "reconnect", "duplicate retry", "Elo exactly once"],
+    "warning": "Results scheduler exceeded its two-second observation deadline during cloud I/O",
+    "log": ".cache/final-supabase-smoke.log"
+  },
+  "limitations": ["No real isolated local Redis integration", "Short local benchmarks and five-cycle bot soak; no production capacity or SLA claim"]
+}

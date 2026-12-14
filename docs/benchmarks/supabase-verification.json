@@ -1,0 +1,62 @@
+{
+  "target": "configured Supabase",
+  "schema": "multigame",
+  "connection": "session/direct 5432",
+  "migrations": [
+    {
+      "name": "20261211000000_postgresql_foundation",
+      "status": "applied"
+    },
+    {
+      "name": "20261211010000_accounts_chess_platform",
+      "status": "applied"
+    },
+    {
+      "name": "20261211020000_party_ranked_games",
+      "status": "applied"
+    },
+    {
+      "name": "20261211030000_chat_reactions_moderation",
+      "status": "applied"
+    },
+    {
+      "name": "20261211050623_indexed_memberships",
+      "status": "applied"
+    },
+    {
+      "name": "20261211095136_room_invites",
+      "status": "applied"
+    },
+    {
+      "name": "20261212010000_chess_elo_pools",
+      "status": "applied-eol-difference"
+    },
+    {
+      "name": "20261212020000_admin_cosmetics",
+      "status": "applied-eol-difference"
+    },
+    {
+      "name": "20261212030000_xiangqi_variants",
+      "status": "applied"
+    },
+    {
+      "name": "20261212101953_ban_appeals",
+      "status": "applied"
+    },
+    {
+      "name": "20261212120000_payos_wallet_bundles",
+      "status": "applied"
+    },
+    {
+      "name": "20261213090000_room_runtime",
+      "status": "applied"
+    }
+  ],
+  "failed": [],
+  "runtimeTables": [
+    "RoomCheckpoint",
+    "RoomEvent",
+    "SkinBundle",
+    "TopupOrder"
+  ]
+}

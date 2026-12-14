@@ -4,7 +4,7 @@ export function installSocketAuthentication(io: Server, accounts: Accounts) {
   io.use(async (socket, next) => {
     try {
       const token = readToken(socket.request.headers) ?? socket.handshake.auth?.token
-      const session = await accounts.session(typeof token === 'string' ? token : undefined)
+      const session = await accounts.session(typeof token === 'string' ? token : undefined, { cached: false })
       if (!session) {
         next(new Error('Phiên không hợp lệ.'))
         return

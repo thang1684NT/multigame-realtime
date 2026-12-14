@@ -7,6 +7,7 @@ import GameHubPage from '../src/features/game-hub'
 import { useLobbyStore } from '../src/features/lobby/stores/lobby.store'
 import type { Account } from '../src/features/auth/types'
 import { useAppStore } from '../src/stores/app.store'
+import { CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
 
 const socketApi = vi.hoisted(() => ({ command: vi.fn() }))
 vi.mock('../src/lib/socket', async (importOriginal) => {
@@ -74,7 +75,8 @@ describe('Game hub', () => {
       expect(socketApi.command).toHaveBeenCalledWith(expect.anything(), 'matchmaking:join', {
         game: 'CHESS',
         mode: 'CASUAL',
-        clock: { timeSeconds: 1200, increment: 0, turnSeconds: 60 }
+        xuStake: 200,
+        clock: CHESS_CASUAL_DEFAULT
       })
     )
     await waitFor(() =>

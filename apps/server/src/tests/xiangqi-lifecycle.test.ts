@@ -42,6 +42,12 @@ async function create(mode: 'CASUAL' | 'RANKED' = 'CASUAL') {
   const code = response.room.code
   expect((await ack(b.socket, 'room:join', { code, nickname: 'ignored' })).ok).toBe(true)
   if (mode === 'RANKED') expect((await ack(b.socket, 'room:ready', { code, ready: true })).ok).toBe(true)
+  if (mode === 'CASUAL') {
+    for (const user of users.slice(0, 2)) {
+      await prisma.xuWallet.upsert({ where: { accountId: user.id }, create: { accountId: user.id, balance: 5000 }, update: { balance: 5000 } })
+      expect((await ack(user.socket, 'room:xu-accept', { code, requestId: randomUUID() })).ok).toBe(true)
+    }
+  }
   expect((await ack(a.socket, 'game:start', { code })).ok).toBe(true)
   const room = server.store.getRoom(code)!
   Object.assign(room.xiangqiState!, { startsAt: Date.now() - 1, lastTick: Date.now(), turnDeadlineAt: Date.now() + 60000 })
@@ -84,6 +90,7 @@ describe('Xiangqi room lifecycle', () => {
     await ack(a.socket, 'xiangqi:draw', { code: room.code })
     await ack(b.socket, 'xiangqi:draw', { code: room.code })
     expect((await ack(a.socket, 'room:ready', { code: room.code, ready: true })).ok).toBe(true)
+    for (const user of [a, b]) expect((await ack(user.socket, 'room:xu-accept', { code: room.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(b.socket, 'room:ready', { code: room.code, ready: true })).ok).toBe(true)
     const rematch = (await ack(a.socket, 'state:sync')).result
     expect(rematch.matchId).not.toBe(previous)
@@ -118,6 +125,10 @@ describe('Xiangqi room lifecycle', () => {
   it('records a disconnect loss and Elo once when the reconnect grace expires', async () => {
     const [a, b] = users, room = await create('RANKED'), matchId = room.matchId!
     const before = await ensureXiangqiRating(prisma, a.id, 'HIDDEN')
+    // Isolate the disconnect grace: a 60s per-turn deadline would expire before
+    // the mocked +61s time and correctly produce TURN_TIMEOUT instead.
+    room.xiangqiState!.turnDeadlineAt = undefined
+    room.xiangqiState!.turnSeconds = 0
     const cutoff = Date.now() + 61000
     a.socket.disconnect()
     await expect.poll(() => room.players[0].connected).toBe(false)
@@ -135,6 +146,10 @@ describe('Xiangqi room lifecycle', () => {
 
   it('limits move and draw floods without Redis and rejects untrusted hidden identities', async () => {
     const [a, b] = users, room = await create()
+    // Isolate this quota window from earlier lifecycle draws. Reconnect must no
+    // longer reset account/event quota (covered in realtime-session-quota).
+    const { accountPacketLimiter } = await import('../realtime/packet-quotas.js')
+    accountPacketLimiter.clearSocket(a.id)
     const code = room.code
     expect((await ack(a.socket, 'xiangqi:move', { code, from: 'a3', to: 'a4', identity: 'R' })).ok).toBe(false)
     const responses = await Promise.all(Array.from({ length: 30 }, () => ack(a.socket, 'xiangqi:move', { code, from: 'a0', to: 'a0' })))

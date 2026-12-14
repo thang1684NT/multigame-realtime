@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   ClipboardList,
+  Coins,
   DoorOpen,
   Flag,
   Gamepad2,
@@ -47,6 +48,8 @@ const PAGES: { path: string; name: string; icon: ReactNode; hint: string; keywor
   { path: 'dashboard', name: 'Tổng quan', icon: <LayoutDashboard size={16} />, hint: 'G D', keywords: 'dashboard tong quan van hanh' },
   { path: 'users', name: 'Người dùng', icon: <Users size={16} />, hint: 'G U', keywords: 'nguoi dung nguoi choi tai khoan users' },
   { path: 'wallets', name: 'Ví & quà tặng', icon: <Wallet size={16} />, hint: '', keywords: 'vi qua tang xu wallet', admin: true },
+  { path: 'xu-finance', name: 'Tài chính Xu', icon: <Coins size={16} />, hint: '', keywords: 'tai chinh xu he thong xu finance escrow', admin: true },
+  { path: 'topups', name: 'Đơn nạp PayOS', icon: <Wallet size={16} />, hint: '', keywords: 'don nap payos topup nap tien', admin: true },
   { path: 'skins', name: 'Skin & cửa hàng', icon: <Palette size={16} />, hint: '', keywords: 'skin cua hang shop cosmetics', admin: true },
   { path: 'reports', name: 'Báo cáo vi phạm', icon: <Flag size={16} />, hint: 'G R', keywords: 'bao cao vi pham report' },
   { path: 'appeals', name: 'Kháng cáo khóa', icon: <Scale size={16} />, hint: '', keywords: 'khang cao khoa appeal' },

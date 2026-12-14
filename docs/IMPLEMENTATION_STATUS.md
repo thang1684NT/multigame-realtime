@@ -2,6 +2,25 @@
 
 > Cập nhật 12/12/2026. Phạm vi người dùng xác nhận: hoàn chỉnh P0–P2, giữ P3 trong roadmap; bổ sung Chess Elo/Stockfish và Xiangqi OPEN/HIDDEN. Cờ tướng triển khai tại worktree `feat/xiangqi` từ `development` (`5154fa5`), cache/tải xuống/temp của dự án trên ổ D; chưa push/merge hoặc deploy phần cờ tướng.
 
+## Ví xu PayOS và bộ skin theo game (13/12/2026)
+
+Triển khai theo [PAYOS_WALLET_SKIN_BUNDLES_PLAN.md](PAYOS_WALLET_SKIN_BUNDLES_PLAN.md):
+
+| Hạng mục | Trạng thái | Chi tiết |
+|---|---|---|
+| Gói nạp | Hoàn thành (mock chạy được, thật chờ khóa) | 6 gói cố định 10.000đ=80 xu … 500.000đ=4.000 xu; `TopupPackage` seed + migration; client chỉ gửi `packageId`+`requestId` |
+| Đơn nạp + PayOS | Hoàn thành | `modules/payments`: SDK `@payos/node` (tạo/tra cứu/hủy link, `webhooks.verify`), mock gateway khi thiếu khóa ở môi trường không phải production; order lưu snapshot giá/xu, `orderCode` BigInt unique, idempotency `(accountId, requestId)` |
+| Cộng xu một lần | Hoàn thành | `settleTopup` dùng chung webhook/đối soát: unique `WalletTransaction.topupOrderId` + `payos:topup:<id>`; worker đối soát mỗi phút trong `main.ts`; sai tiền/chữ ký → không cộng (REVIEW_REQUIRED/401) |
+| Bộ skin | Hoàn thành | `SkinBundle/SkinBundleItem/OwnedBundle/BundlePurchase`; Sakura (CHESS, 400 xu) và Thủy Mặc (XIANGQI, 400 xu) seed từ skin sẵn có, thành phần set `sellIndividually=false`; báo giá hoàn thiện `ceil(giá × thiếu/tổng)`; mua nguyên tử một lần trừ xu |
+| Trang bị theo game | Hoàn thành | `EquippedSkin.game`, unique `(accountId, game, category)`; equip bundle cả bộ; legacy rows suy ra game từ category; cờ tướng nhận loadout XIANGQI riêng |
+| Chuyển dữ liệu cũ | Hoàn thành | Backfill idempotent `OwnedBundle(source=LEGACY)` cho người đủ 7 phần khi xem shop/kho; người có một phần giữ đồ cũ và mua hoàn thiện với giá giảm |
+| Giao diện | Hoàn thành | `/wallet` (gói nạp, QR/link, polling trạng thái, lịch sử đơn + biến động xu), `/shop?game=CHESS\|XIANGQI` bán theo bộ, kho đồ lọc theo game + “Trang bị cả bộ”, admin `/admin/topups` (đối soát, bật/tắt gói). Panel chi tiết bộ theo mẫu sản phẩm: ảnh bìa + chip độ hiếm/game, “Bộ này gồm” dạng lưới icon, panel giá (giá gốc gạch ngang khi hoàn thiện bộ, số dư sau mua), nút mua lớn và hàng lợi ích; preview cờ tướng dùng cùng khuôn stage với cờ vua (caption, thẻ người chơi hai bên bàn, nút thử hiệu ứng ở dưới) và đã chụp kiểm tra desktop 1440px + mobile 390px tại `artifacts/shop-{xiangqi,chess}-new*.png` |
+| Admin API | Hoàn thành | CRUD gói nạp/bộ (đổi giá → tăng version + audit), tặng bộ `POST /admin/bundles/:id/grant`, đối soát đơn; moderator không cấp xu/tặng bộ được (403 ở service) |
+
+Kiểm chứng: server test mới `payos-bundles.test.ts` + `cosmetics-loadout` + `admin-management` đạt 23/23 (gồm: gói đúng bảng, webhook sai chữ ký/sai tiền không cộng, webhook lặp chỉ cộng 80 xu một lần, mua bộ thiếu xu không cấp đồ, hoàn thiện 4/7 phần trả 172 xu, mua lại không trừ thêm, trang bị CHESS không đụng XIANGQI, backfill legacy miễn phí). Full server: 235/237 đạt, 2 lỗi `xiangqi-room-config` có từ trước (đã ghi trong mục kiểm chứng đồng hồ 12/12). Full client: 84/86 đạt, 2 lỗi có từ trước (`game-hub`, `xiangqi-effects` — đã kiểm chứng còn lỗi trên baseline khi stash thay đổi). Lint + production build đạt; `npm audit` 0 lỗ hổng.
+
+Giới hạn: **chưa có khóa PayOS thật trong môi trường này** nên luồng tiền thật chưa kiểm chứng end-to-end (theo tài liệu PayOS không có sandbox riêng). Migration `20261212120000_payos_wallet_bundles` **đã deploy lên Supabase thật** ngày 13/12/2026 bằng `npm run db:setup` (11 migrations, schema up to date; PostgreSQL connected, Redis TLS PONG) và server đã chạy trên DB thật: seed tạo gói nạp + 2 bundle, `/api/payments/packages` và `/api/cosmetics/bundles` trả dữ liệu thật. Còn cần cấu hình `PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY` và URL webhook HTTPS công khai để nạp tiền thật. Mock chỉ chạy ngoài production và endpoint `/simulate` tự tắt khi dùng gateway thật. Chưa chạy Playwright cho trang ví/shop mới. Phòng ảo hệ thống (Casual, tắt mặc định qua `VIRTUAL_ROOMS_PER_GAME`, bot-vs-bot qua `VIRTUAL_BOT_ROOMS_PER_GAME`) đã có vòng đời 60–120 phút, persona tên/Elo ổn định theo phòng, bot chần chừ sẵn sàng và đi nước chậm ngẫu nhiên; thẻ phòng ở lobby hiển thị tên kỳ thủ + chip Elo + trạng thái trực tiếp. Lưu ý seed bundle cũ có thể race khi nhiều tiến trình cùng khởi động — đã chuyển sang upsert và chỉ chạy một tiến trình server.
+
 ## Quyết định đã áp dụng
 
 React/Vite + TypeScript; Node.js/Express + Socket.IO. Supabase PostgreSQL schema multigame, Prisma Code First; Upstash Redis TLS. Đăng ký/đăng nhập nội bộ bằng username/email + mật khẩu bcrypt/cookie HttpOnly; không Supabase Auth, Next.js hoặc MongoDB. Secrets lưu apps/server/.env và được Git ignore.
@@ -21,7 +40,7 @@ Hai ứng dụng đã chuyển vào `apps/client` và `apps/server`; routes/feat
 | P0 chat/reconnect | Hoàn thành | Chat commit trước ack, idempotency, history cursor/quyền phòng; grace 60s, account identity và room/state snapshot |
 | P1 account | Hoàn thành | Register/login/logout, mật khẩu băm, revoke socket/session, profile/avatar URL/settings, cooldown đổi tên, role server |
 | P1 Chess | Hoàn thành | Legal move/castling/en passant/promotion, checkmate/draw, clock/increment, resign/offer draw, rematch/PGN |
-| Xiangqi OPEN/HIDDEN | Hoàn thành local | Luật cờ ngửa/cờ úp, bàn Hoàng Mộc chính diện/mở rộng, bốc màu mỗi ván, popup kết quả/chơi lại, hiệu ứng ăn quân/chiếu hết, font local, privacy/reconnect/replay, Pikafish/AB-JChess, Casual/AI/Ranked, hai bộ Elo và chín bậc; migration chưa deploy, sức mạnh bot chưa calibration |
+| Xiangqi OPEN/HIDDEN | Hoàn thành local | Luật cờ ngửa/cờ úp, bàn Hoàng Mộc chính diện/mở rộng, bốc màu mỗi ván, popup kết quả/chơi lại, hiệu ứng ăn quân/chiếu hết, font local, privacy/reconnect/replay, Pikafish/AB-JChess, Casual/AI/Ranked, hai bộ Elo và chín bậc; sức mạnh bot dùng native UCI_Elo khi engine quảng cáo hỗ trợ, nếu không chọn nước theo mức mất win-rate từ MultiPV (bỏ phá cờ ngẫu nhiên mù), chưa calibration bằng tập đấu lớn |
 | P1 kết quả/rank/replay | Hoàn thành | Match/action/result persistence, stats/Elo transaction một lần; Caro/Chess replay theo move, Pictionary canvas/kết quả vòng cuối |
 | P1 social/moderation | Hoàn thành | Bạn bè/accept/block/invite, spectator, reaction, host mute, client hide, report, moderator hide/ban, admin catalog/words/audit |
 | P2 bot | Hoàn thành | Caro easy/medium/hard; Chess Stockfish 19 với Elo luyện tập 500–3000 và bot do hệ thống ghép Ranked sau 30 giây |
@@ -171,4 +190,12 @@ Semgrep có workflow CI; chưa chạy lại Semgrep cục bộ trong lần kiể
 - Chess dùng Stockfish 19; Xiangqi dùng Pikafish/AB-JChess trong các tiến trình UCI có giới hạn. Elo sức mạnh 500–3000 chưa hiệu chỉnh bằng tập đấu lớn. Caro giữ bot cơ bản. Avatar dùng HTTPS URL; không có upload Storage, OAuth hoặc email recovery.
 - Chat chưa có retention job xóa định kỳ; chỉ thành viên hiện tại của room còn tồn tại đọc history. Soft-delete moderator giữ bằng chứng audit.
 - P3 giữ nguyên roadmap, không đánh dấu hoàn thành.
+
+## Bổ sung: Xu cho phòng chơi thường (nhánh feat/xu-casual-stakes)
+
+- Tiền nạp đổi tên hiển thị toàn site thành **Vàng** (giá trị không đổi: 10.000đ = 80 Vàng). Thêm ví **Xu** (1 Vàng = 1.000 Xu): tặng tân thủ 1.000 Xu lần đầu chạm ví, điểm danh +1.000 Xu/ngày (tài khoản đã đăng ký), đổi Vàng → Xu idempotent.
+- Mọi phòng CASUAL PvP của Caro/Cờ vua/Cờ tướng (phòng riêng và ghép trận thường) bắt buộc cả hai người đặt Xu trước khi bắt đầu: mặc định 200 Xu, gợi ý 200/500/1.000/1.500/2.000, tùy chỉnh 200–20.000. Thắng nhận pot trừ phí nhà cái 5%, hòa/trận hủy hoàn lại. RANKED miễn phí (chỉ Elo), đấu bot miễn phí luyện tập, Pictionary chưa áp dụng.
+- Skin có cờ `acceptsXu` + `xuPrice` (admin đặt trong Admin → Skins) mua được bằng Xu; các skin còn lại chỉ bán bằng Vàng. Bundle vẫn chỉ bán bằng Vàng ở giai đoạn này.
+- Server: `XuWallet`/`XuTransaction`/`MatchStake` (migration `20261213120000_xu_casual_stakes`), khóa Xu tại `room:xu-accept`, thanh toán trong cùng transaction với `persistMatch`, hoàn Xu khi trận bị hủy hệ thống.
+- Bằng chứng: `src/tests/xu-stakes.test.ts` (11 test) pass; full server 324 test và client 97 test pass; E2E main-flow/chess-ui phần Xu pass. Lưu ý: 3 E2E sẵn có fail (`chess-ui` resume-banner, `game-experience` Back) đã xác minh fail cả trên code gốc trước nhánh này.
 

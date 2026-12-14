@@ -14,7 +14,7 @@ export function registerGamesGateway(context: GatewayContext) {
   socket.once('disconnect', () => rateLimiter.clearSocket(socket.id))
   handle('xiangqi:move', z.strictObject({ ...codeSchema.shape,
     from: z.string().regex(/^[a-i][0-9]$/), to: z.string().regex(/^[a-i][0-9]$/),
-    clientActionId: z.string().uuid().optional()
+    clientActionId: z.string().uuid().optional(), expectedVersion: z.number().int().nonnegative().optional()
   }), input => {
     limitXiangqi('xiangqi:move', 20, 1000)
     roomFor(input.code)
@@ -35,6 +35,7 @@ export function registerGamesGateway(context: GatewayContext) {
     z.strictObject({
       ...codeSchema.shape,
       clientActionId: z.string().uuid().optional(),
+      expectedVersion: z.number().int().nonnegative().optional(),
       from: z.string().regex(/^[a-h][1-8]$/),
       to: z.string().regex(/^[a-h][1-8]$/),
       promotion: z.enum(['q', 'r', 'b', 'n']).optional()

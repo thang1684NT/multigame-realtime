@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Crown, Play, Sparkles, Volume2 } from 'lucide-react'
+import { Clock3, Crown, Play, Sparkles, Timer, Volume2 } from 'lucide-react'
 import type { XiangqiPiece } from '@multigame/contracts/xiangqi'
 import type { XiangqiImpact } from '../../../games/xiangqi/xiangqi-effects'
 import { XiangqiBoard } from '../../../games/xiangqi/XiangqiBoard'
+import { mediaUrl } from '../../../utils/media'
 import { playXiangqiSound } from '../audio'
 import { XiangqiSkinProvider } from '../context'
-import { xiangqiSkinClasses, xiangqiSkinStyle, type XiangqiSkin } from '../resolve'
+import { xiangqiPieceImage, xiangqiSkinClasses, xiangqiSkinStyle, type XiangqiSkin } from '../resolve'
 
 type PreviewEvent = { kind: 'move' | 'capture' | 'check' | 'finish'; key: number }
 const piece = (color: 'r' | 'b', role: XiangqiPiece['role']): XiangqiPiece => ({ color, role, identity: role, revealed: true })
@@ -30,6 +31,11 @@ const buildPreview = () => {
   return board
 }
 
+const SEATS = [
+  { color: 'r' as const, sideLabel: 'Đỏ', glyph: '帥', active: true },
+  { color: 'b' as const, sideLabel: 'Đen', glyph: '將', active: false }
+]
+
 export function XiangqiSkinPreview({ skin, compact = false }: { skin: XiangqiSkin; compact?: boolean }) {
   const board = useMemo(buildPreview, [])
   const [event, setEvent] = useState<PreviewEvent | null>(null)
@@ -48,25 +54,37 @@ export function XiangqiSkinPreview({ skin, compact = false }: { skin: XiangqiSki
     kind: event.kind === 'finish' ? 'checkmate' : event.kind,
     finishing: event.kind === 'finish', check: event.kind !== 'move'
   } : null
+  // Same stage layout as the chess preview: player cards either side of the board.
   return <XiangqiSkinProvider skin={skin}>
-    <section className={`xq-skin-preview ${xiangqiSkinClasses(skin)}`} style={xiangqiSkinStyle(skin)} aria-label="Xem trước skin cờ tướng">
-      <span className="preview-caption"><span /> Xem trước Thủy Mặc</span>
-      <div className="xq-skin-preview-stage">
-        <div className="xq-skin-preview-seats" aria-hidden="true">
-          {[{ color: 'b', label: 'Đen', active: false }, { color: 'r', label: 'Đỏ', active: true }].map(seat => <div key={seat.color} className={`xq-skin-preview-card xq-${seat.color} ${seat.active ? 'is-active' : ''}`}>
-            <span className="xq-skin-preview-avatar">{seat.color === 'r' ? '帥' : '將'}{seat.color === 'r' && <Crown size={12} />}</span>
-            <div><strong>{seat.color === 'r' ? 'Kỳ thủ của bạn' : 'Đối thủ'}</strong><small>{seat.label} · {seat.active ? 'Lượt của bạn' : 'Đang chờ'}</small></div>
-            <b>{seat.active ? '04:57' : '05:00'}</b>
-          </div>)}
-        </div>
-        <div className="xq-skin-preview-board">
+    <section className={`skin-preview xq-skin-preview ${compact ? 'compact' : ''} ${xiangqiSkinClasses(skin)}`} style={xiangqiSkinStyle(skin)} aria-label="Xem trước skin trên bàn cờ">
+      <span className="preview-caption"><span /> Xem trước bộ sưu tập</span>
+      <div className="skin-preview-stage">
+        {SEATS.map((seat, index) => {
+          const generalImage = xiangqiPieceImage(skin, seat.color, 'K')
+          const capturedImage = xiangqiPieceImage(skin, seat.color === 'r' ? 'b' : 'r', 'P')
+          return <div className={`preview-player preview-player-${index}`} key={seat.color}>
+            {skin.playerFrameImage && <span className="preview-player-ornament" style={{ backgroundImage: `url("${mediaUrl(skin.playerFrameImage)}")` }} aria-hidden="true" />}
+            <div className="preview-identity"><div className="preview-avatar">
+              {generalImage ? <img className="xq-preview-piece" src={generalImage} alt="" /> : seat.glyph}
+              {seat.active && <Crown size={16} />}
+            </div>
+              <div><strong>{index ? 'Xiangqi Black' : 'Xiangqi Red'}</strong><small><i /> {seat.active ? 'Bạn' : 'Đối thủ'} · {seat.sideLabel}</small></div></div>
+            <span className={`preview-turn-label ${seat.active ? 'is-active' : ''}`}>{seat.active ? 'Lượt của bạn' : 'Đang chờ lượt'}</span>
+            <div className="preview-clock"><Clock3 size={16} />{seat.active ? '4:57' : '5:00'}</div>
+            <small className="preview-turn-time"><Timer size={13} />30s / lượt</small>
+            {seat.active && <div className="preview-progress"><i /></div>}
+            <div className="preview-captured-heading"><small>Quân đã ăn</small><b>1</b></div>
+            <div className="preview-captured">{capturedImage ? <img className="xq-preview-captured-piece" src={capturedImage} alt="" /> : <span className="xq-preview-captured-glyph">{seat.color === 'r' ? '卒' : '兵'}</span>}</div>
+          </div>
+        })}
+        <div className="skin-preview-board-surround xq-skin-preview-board">
           <XiangqiBoard board={board} side="r" last={event?.kind === 'move' ? { from: 'b2', to: 'c2' } : undefined} impact={impact} />
         </div>
       </div>
       {!compact && <div className="preview-controls">
         <button type="button" onClick={() => trigger('move')}><Play size={13} />Thử nước đi</button>
         <button type="button" onClick={() => trigger('capture')}><Sparkles size={13} />Thử ăn quân</button>
-        <button type="button" onClick={() => trigger('check')}>Thử chiếu tướng</button>
+        <button type="button" onClick={() => trigger('check')} aria-pressed={event?.kind === 'check'}>Thử chiếu tướng</button>
         <button type="button" onClick={() => trigger('finish')}><Crown size={13} />Thử kết liễu</button>
         <button type="button" onClick={() => playXiangqiSound('capture', skin)}><Volume2 size={14} />Nghe âm thanh</button>
       </div>}

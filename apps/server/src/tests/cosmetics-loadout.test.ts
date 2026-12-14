@@ -38,7 +38,7 @@ it('saves a set atomically, keeps untouched slots, and does not charge coins', a
 it('rejects unowned items and category mismatches without partially applying changes', async () => {
   const invalid = await put([{ category: 'PIECES', skinId: null }, { category: 'PLAYER_FRAME', skinId: skins[2].id }])
   expect(invalid.status).toBe(403)
-  expect((await prisma.equippedSkin.findUniqueOrThrow({ where: { accountId_category: { accountId, category: 'PIECES' } } })).skinId).toBe(skins[1].id)
+  expect((await prisma.equippedSkin.findUniqueOrThrow({ where: { accountId_game_category: { accountId, game: 'CHESS', category: 'PIECES' } } })).skinId).toBe(skins[1].id)
   const mismatch = await put([{ category: 'PIECES', skinId: null }, { category: 'BOARD', skinId: skins[1].id }])
   expect(mismatch.status).toBe(400)
   expect(await prisma.equippedSkin.count({ where: { accountId } })).toBe(1)

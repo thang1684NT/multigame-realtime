@@ -19,6 +19,7 @@ import {
   Trophy,
   Users,
   Wallet,
+  Coins,
   DoorOpen,
   Swords,
   Settings,
@@ -38,7 +39,6 @@ import { AdminStepUpDialog } from './AdminStepUp'
 import AdminCommandPalette from './AdminCommandPalette'
 import { ADMIN_SESSION_EXPIRED } from '../step-up'
 import '../../../styles/admin.css'
-
 type NavItem = { path: string; name: string; icon: typeof LayoutDashboard; admin?: boolean }
 const navGroups: { label: string; items: NavItem[] }[] = [
   {
@@ -50,6 +50,8 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { path: 'users', name: 'Người dùng', icon: Users },
       { path: 'wallets', name: 'Ví & quà tặng', icon: Wallet, admin: true },
+      { path: 'xu-finance', name: 'Tài chính Xu', icon: Coins, admin: true },
+      { path: 'topups', name: 'Đơn nạp PayOS', icon: Wallet, admin: true },
       { path: 'skins', name: 'Skin & cửa hàng', icon: Palette, admin: true }
     ]
   },

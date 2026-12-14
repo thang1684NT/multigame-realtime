@@ -15,7 +15,7 @@ import { platformApi, type Player } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
 import { authService } from '../../auth/services/auth.service'
-import { readImageFile } from '../../../utils/media'
+import { mediaUrl, readImageFile } from '../../../utils/media'
 import { CHESS_POOLS } from '@multigame/contracts/chess'
 import { ChessRankGuide, ChessRankProgress } from '../../chess-ranks/ChessRankPanel'
 import { XIANGQI_VARIANTS } from '@multigame/contracts/xiangqi'
@@ -35,6 +35,7 @@ const achievementLabels: Record<string, string> = {
 export default function ProfilePage() {
   const me = useApiQuery<Me>('me', '/me'),
     [tab, setTab] = useState('profile'),
+    defaultAvatars = useApiQuery<Array<{ id: string; label: string; path: string }>>('default-avatars', '/avatars/defaults', tab === 'profile'),
     { busy, run, error, setError } = useAction(),
     dialog = useDialog(),
     navigate = useNavigate()
@@ -200,6 +201,35 @@ export default function ProfilePage() {
                     event.target.value = ''
                   }}
                 />
+              </Field>
+              <Field
+                id="default-avatar"
+                label="Hoặc chọn avatar mặc định"
+                hint="Áp dụng ngay, đổi lại bất cứ lúc nào."
+              >
+                {defaultAvatars.isLoading ? <p className="muted">Đang tải avatar mặc định…</p> : defaultAvatars.data ? (
+                  <div className="default-avatar-picker" role="radiogroup" aria-label="Avatar mặc định">
+                    {defaultAvatars.data.map((avatar, index) => (
+                      <button
+                        key={avatar.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={account.avatarUrl === avatar.path}
+                        aria-label={'Dùng avatar ' + avatar.label}
+                        title={avatar.label}
+                        className={account.avatarUrl === avatar.path ? 'active' : ''}
+                        disabled={busy}
+                        onClick={() => void run(async () => {
+                          await platformApi('/me/avatar/default', { index })
+                          await me.refetch()
+                          toast('Đã cập nhật ảnh đại diện.')
+                        })}
+                      >
+                        <img src={mediaUrl(avatar.path)} alt="" referrerPolicy="no-referrer" />
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="muted">Chưa tải được danh sách avatar mặc định.</p>}
               </Field>
               <Button busy={busy}>
                 <Save size={17} />

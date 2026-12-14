@@ -2,6 +2,7 @@ import type { ChatMessage, GameKey, MatchScore, PlayerInfo, RoomSettings } from 
 import { CHESS_POOLS, CHESS_CASUAL_DEFAULT } from '@multigame/contracts/chess'
 import { XIANGQI_RANKED, XIANGQI_CASUAL_DEFAULT, type XiangqiState } from '@multigame/contracts/xiangqi'
 import { startXiangqi, moveXiangqi, tickXiangqi, xiangqiView, xiangqiBotPosition, type XiangqiVault } from '../../../game-engines/xiangqi/xiangqi.engine.js'
+import { XU_DEFAULT_STAKE, XU_MAX_STAKE, XU_MIN_STAKE, XU_STAKE_GAMES } from '../../xu/xu.constants.js'
 import { updateMatchScore } from '../../games/services/match-score.service.js'
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { caroEngine, type CaroGameState } from '../../../game-engines/caro/caro.engine.js'
@@ -21,7 +22,9 @@ import {
   type ScoreEntry
 } from '../../../game-engines/pictionary/pictionary.engine.js'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { getWordPack } from '../../games/repositories/word.repository.js'
+import { defaultAvatarForSeed, defaultAvatarPath, randomDefaultAvatarPath } from '../../media/default-avatars.js'
 export type { ChatMessage, PlayerInfo, RoomSettings } from '@multigame/contracts'
 
 export type GameType = GameKey
@@ -30,6 +33,16 @@ export type RoomStatus = 'WAITING' | 'PLAYING'
 
 export type ActiveRoom = {
   matchmakingManaged?: boolean
+  /** Generic matchmaking-paired casual room (players preset ready by pairing; host starts manually). */
+  pairedRoom?: boolean
+  /** System-seeded casual room hosted by a bot persona (test/lobby seeding only, never serialized to clients). */
+  virtualRoom?: boolean
+  virtualBotVsBot?: boolean
+  virtualExpiresAt?: number
+  virtualBotReadyAt?: number
+  virtualFinishedAt?: number
+  /** Ranked accept window deadline (epoch ms); cleared once the match starts or expires. */
+  readyDeadlineAt?: number
   /** Accounts an admin removed from this room; they cannot rejoin it (server-only, never serialized). */
   kickedAccountIds?: string[]
   ratingResults?: Array<{ socketId: string; before: number; after: number; placementPlayed: number }>
@@ -39,6 +52,10 @@ export type ActiveRoom = {
   lastActiveAt?: number
   finishReason?: string
   matchId?: string
+  /** Active MatchStake escrow id for the pending/current casual match (server-side bookkeeping). */
+  xuStakeId?: string
+  /** Both players have escrowed the current settings.xuStake; consumed when a match starts. */
+  xuLocked?: boolean
   settings?: RoomSettings
   passwordHash?: string
   spectators?: PlayerInfo[]
@@ -76,6 +93,7 @@ export type PublicRoomSummary = {
   turnSeconds?: number
   chessPool?: RoomSettings['chessPool']
   xiangqiVariant?: RoomSettings['xiangqiVariant']
+  xuStake?: number
   roundSeconds?: number
   code: string
   name: string
@@ -83,6 +101,11 @@ export type PublicRoomSummary = {
   playerCount: number
   maxPlayers: number
   hostNickname: string
+  hostElo?: number
+  hostAvatarPath?: string
+  opponentNickname?: string
+  opponentAvatarPath?: string
+  botVsBot?: boolean
   createdAt: string
 }
 
@@ -95,9 +118,9 @@ export const ROOM_CODE_LENGTH = 6
 export const MAX_CHAT_HISTORY = 100
 export const MAX_ACTIVE_ROOMS = 200
 export const MAX_EXPIRED_CODES = 1000
-function randomPlayerName(players: PlayerInfo[]) {
-  const first = ['Minh', 'Hoàng', 'Khánh', 'Hải', 'Anh', 'Ngọc', 'Thanh', 'Quang', 'Gia', 'Bảo', 'Tuấn', 'Mai']
-  const last = ['Anh', 'Nam', 'Linh', 'An', 'Huy', 'Khang', 'Vy', 'Phúc', 'Long', 'Hà', 'Trâm', 'Sơn']
+export function randomPlayerName(players: PlayerInfo[]) {
+  const first = ['Minh', 'Hoàng', 'Khánh', 'Hải', 'Anh', 'Ngọc', 'Thanh', 'Quang', 'Gia', 'Bảo', 'Tuấn', 'Mai', 'Đức', 'Thảo', 'Phương', 'Dũng', 'Hằng', 'Quân', 'Tú', 'Sang']
+  const last = ['Anh', 'Nam', 'Linh', 'An', 'Huy', 'Khang', 'Vy', 'Phúc', 'Long', 'Hà', 'Trâm', 'Sơn', 'Tuấn', 'Minh', 'Quân', 'Thảo', 'Dương', 'Khánh', 'Bảo', 'Ngọc']
   let name: string
   do { name = `${first[randomInt(first.length)]} ${last[randomInt(last.length)]}${randomInt(10, 100)}` }
   while (players.some(player => player.nickname === name))
@@ -110,6 +133,40 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
   XIANGQI: 2
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
+
+/** Casual rooms in CARO/CHESS/XIANGQI carry a Xu stake; RANKED, Pictionary and explicit bot-practice rooms never do. */
+export function xuStakeApplicable(game: string, mode?: string, botPractice?: boolean): boolean {
+  return (XU_STAKE_GAMES as readonly string[]).includes(game) && mode !== 'RANKED' && botPractice !== true
+}
+
+/**
+ * A stake must be escrowed before start when a casual 2-player game has at least one
+ * real-account human. Bot opponents (except explicit practice rooms) stake from the
+ * system wallet, so they escrow too. Rooms driven without account sessions (legacy
+ * unit harness) stay exempt so offline engines remain testable.
+ */
+export function xuStakeRequired(room: Pick<ActiveRoom, 'game' | 'settings' | 'players'>): boolean {
+  const humans = room.players.filter(player => !player.isBot)
+  return xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)
+    && (room.settings?.xuStake ?? 0) > 0
+    && room.players.length === 2
+    && humans.length >= 1
+    && humans.every(player => Boolean(player.accountId))
+}
+
+/** Applies the default stake (or removes it) and validates the configured amount. */
+export function normalizeXuStake(room: ActiveRoom): void {
+  if (!room.settings) return
+  if (!xuStakeApplicable(room.game, room.settings.mode, room.settings.botPractice)) {
+    delete room.settings.xuStake
+    delete room.settings.xuAcceptedBy
+    return
+  }
+  room.settings.xuStake ??= XU_DEFAULT_STAKE
+  const stake = room.settings.xuStake
+  if (!Number.isInteger(stake) || stake < XU_MIN_STAKE || stake > XU_MAX_STAKE)
+    throw new Error(`Mức đặt Xu phải từ ${XU_MIN_STAKE} đến ${XU_MAX_STAKE} Xu.`)
+}
 
 function setBoardClockDefault(room: ActiveRoom, settings: Partial<RoomSettings> = {}) {
   if (!['CHESS', 'XIANGQI'].includes(room.game) || !room.settings || settings.turnSeconds !== undefined) return
@@ -128,6 +185,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     matchId: room.matchId,
     matchScore: room.matchScore,
     matchmakingManaged: room.matchmakingManaged,
+    readyDeadlineAt: room.readyDeadlineAt,
     ratingResults: room.ratingResults,
     settings: room.settings,
     spectators: room.spectators?.map((player) => ({ ...player })),
@@ -151,15 +209,31 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
 }
 
 export class LobbyStore {
-  private readonly rooms = new Map<string, ActiveRoom>()
-  private readonly socketToRoom = new Map<string, string>()
-  private readonly expiredCodes = new Set<string>()
+  private readonly baseRooms = new Map<string, ActiveRoom>()
+  private readonly baseSocketToRoom = new Map<string, string>()
+  private readonly drafts = new AsyncLocalStorage<{ rooms: Map<string, ActiveRoom>; sockets: Map<string, string>; expired: Set<string> }>()
+  private get rooms() { return this.drafts.getStore()?.rooms ?? this.baseRooms }
+  private get socketToRoom() { return this.drafts.getStore()?.sockets ?? this.baseSocketToRoom }
+  private readonly baseExpiredCodes = new Set<string>()
+  private get expiredCodes() { return this.drafts.getStore()?.expired ?? this.baseExpiredCodes }
+
+  /** Bots restored from checkpoints saved before default avatars existed get one assigned on sight. */
+  private ensureBotAvatars(room: { players: PlayerInfo[] }) {
+    const taken = new Set(room.players.map(player => player.avatarPath).filter(Boolean) as string[])
+    for (const player of room.players) {
+      if (!player.isBot || player.avatarPath) continue
+      const seeded = player.botProfileId ? defaultAvatarPath(defaultAvatarForSeed(player.botProfileId)) : undefined
+      player.avatarPath = seeded && !taken.has(seeded) ? seeded : randomDefaultAvatarPath(taken)
+      taken.add(player.avatarPath)
+    }
+  }
 
   listPublicRooms(): PublicRoomSummary[] {
     const summaries: PublicRoomSummary[] = []
     for (const room of this.rooms.values()) {
       if (room.visibility !== 'PUBLIC') continue
       if (room.status === 'PLAYING' && !room.settings?.allowSpectators) continue
+      this.ensureBotAvatars(room)
       const host = room.players.find((player) => player.socketId === room.hostSocketId)
       summaries.push({
         status: room.status,
@@ -173,6 +247,7 @@ export class LobbyStore {
         turnSeconds: room.settings?.turnSeconds,
         chessPool: room.settings?.chessPool,
         xiangqiVariant: room.settings?.xiangqiVariant,
+        xuStake: room.settings?.xuStake,
         roundSeconds: room.settings?.roundSeconds,
         code: room.code,
         name: room.name,
@@ -180,6 +255,11 @@ export class LobbyStore {
         playerCount: room.players.length,
         maxPlayers: room.maxPlayers,
         hostNickname: host?.nickname ?? 'Chủ phòng',
+        hostElo: host?.botElo ?? host?.rating,
+        hostAvatarPath: host?.avatarPath,
+        opponentNickname: room.players.find(player => player.socketId !== host?.socketId)?.nickname,
+        opponentAvatarPath: room.players.find(player => player.socketId !== host?.socketId)?.avatarPath,
+        botVsBot: room.players.length >= 2 && room.players.every(player => player.isBot),
         createdAt: room.createdAt
       })
     }
@@ -249,6 +329,7 @@ export class LobbyStore {
       createdAt: now
     }
     setBoardClockDefault(room, input.settings)
+    normalizeXuStake(room)
     if (room.game !== 'CHESS' || room.settings?.mode !== 'RANKED') delete room.settings?.chessPool
     if (room.game !== 'XIANGQI') delete room.settings?.xiangqiVariant
     if (room.game === 'XIANGQI' && room.settings?.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: XIANGQI_RANKED.seconds, increment: 0, turnSeconds: 60 })
@@ -438,6 +519,14 @@ export class LobbyStore {
       (room.settings.timeSeconds ?? 300) < 0
     )
       return { ok: false, error: 'Chế độ xếp hạng cần đồng hồ tổng thời gian.' }
+    if (room.settings?.mode !== 'RANKED' && room.players.some(player => player.isBot && !player.ready && player.botReadyAt !== undefined && Date.now() < player.botReadyAt))
+      return { ok: false, error: 'Bot đang chuẩn bị, chờ bot sẵn sàng…' }
+    if (xuStakeRequired(room)) {
+      if (!room.xuLocked)
+        return { ok: false, error: 'Cần cả hai người chơi đặt Xu trước khi bắt đầu ván chơi thường.' }
+      room.xuLocked = false // consumed by this match; a rematch must escrow again
+      if (room.settings) room.settings.xuAcceptedBy = []
+    }
     updateMatchScore(room)
     const startsAt = Date.now() + 3000
     for (const player of room.players) player.ready = Boolean(player.isBot)
@@ -725,6 +814,12 @@ export class LobbyStore {
     }
     return outcomes
   }
+  expirePictionaryRoom(code: string, now = Date.now()) {
+    const room = this.getRoom(code)
+    if (!room || room.status !== 'PLAYING' || room.pictionaryState?.status !== 'DRAWING' || Date.parse(room.pictionaryState.roundEndsAt) > now) return null
+    const result = this.endPictionaryRound({ socketId: room.hostSocketId, code })
+    return result.ok ? result : null
+  }
 
   prepareChatMessage(input: {
     socketId: string
@@ -787,6 +882,9 @@ export class LobbyStore {
     return result
   }
 
+  private botReadyDelay() {
+    return Date.now() + 1000 + Math.floor(Math.random() * 1500)
+  }
   addBot(room: ActiveRoom, difficulty: 'easy' | 'medium' | 'hard') {
     if (room.status !== 'WAITING' || room.players.length >= room.maxPlayers)
       throw new Error('Phòng đã đầy hoặc đang chơi.')
@@ -796,8 +894,10 @@ export class LobbyStore {
       joinedAt: new Date().toISOString(),
       isBot: true,
       difficulty,
-      ready: true,
-      connected: true
+      ready: false,
+      botReadyAt: this.botReadyDelay(),
+      connected: true,
+      avatarPath: randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)
@@ -814,7 +914,8 @@ export class LobbyStore {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo,
       botProfileId: profile?.id, rating: profile?.rating ?? elo,
-      placementPlayed: 10, ready: true, connected: true
+      placementPlayed: 10, ready: room.settings?.mode === 'RANKED', botReadyAt: room.settings?.mode === 'RANKED' ? undefined : this.botReadyDelay(), connected: true,
+      avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)
@@ -828,7 +929,8 @@ export class LobbyStore {
     const bot: PlayerInfo = {
       socketId: 'bot-' + randomUUID(), nickname: randomPlayerName(room.players),
       joinedAt: new Date().toISOString(), isBot: true, botElo: elo, botProfileId: profile?.id,
-      rating: profile?.rating ?? elo, placementPlayed: 10, ready: true, connected: true
+      rating: profile?.rating ?? elo, placementPlayed: 10, ready: room.settings?.mode === 'RANKED', botReadyAt: room.settings?.mode === 'RANKED' ? undefined : this.botReadyDelay(), connected: true,
+      avatarPath: profile?.id ? defaultAvatarPath(defaultAvatarForSeed(profile.id)) : randomDefaultAvatarPath(room.players.map(player => player.avatarPath))
     }
     room.players.push(bot)
     this.socketToRoom.set(bot.socketId, room.code)
@@ -881,6 +983,43 @@ export class LobbyStore {
   }
   exportState() {
     return this.allRooms().map(room => ({ ...room, xiangqiVault: xiangqiVaults.get(room) }))
+  }
+  exportRoom(code: string) {
+    const room = this.getRoom(code)
+    return room ? structuredClone({ ...room, xiangqiVault: xiangqiVaults.get(room) }) : null
+  }
+  async withDraft<T>(codes: string[], work: () => T | Promise<T>): Promise<T> {
+    const rooms = new Map(this.baseRooms), sockets = new Map(this.baseSocketToRoom)
+    for (const code of codes) {
+      const saved = this.exportRoom(code)
+      if (!saved) continue
+      const { xiangqiVault, ...room } = saved
+      rooms.set(code, room)
+      if (xiangqiVault) xiangqiVaults.set(room, xiangqiVault)
+    }
+    return this.drafts.run({ rooms, sockets, expired: new Set(this.baseExpiredCodes) }, work)
+  }
+  commitRoom(code: string, saved: ReturnType<LobbyStore['exportRoom']>) {
+    const current = this.baseRooms.get(code)
+    for (const [socket, roomCode] of this.baseSocketToRoom) if (roomCode === code) this.baseSocketToRoom.delete(socket)
+    if (!saved) {
+      this.baseRooms.delete(code)
+      this.baseExpiredCodes.add(code)
+      if (this.baseExpiredCodes.size > MAX_EXPIRED_CODES) this.baseExpiredCodes.delete(this.baseExpiredCodes.values().next().value!)
+      return
+    }
+    this.baseExpiredCodes.delete(code)
+    const { xiangqiVault, ...fields } = structuredClone(saved)
+    this.ensureBotAvatars(fields)
+    const room = current ?? fields
+    if (current) {
+      for (const key of Object.keys(current)) delete (current as unknown as Record<string, unknown>)[key]
+      Object.assign(current, fields)
+    }
+    this.baseRooms.set(code, room)
+    if (xiangqiVault) xiangqiVaults.set(room, xiangqiVault)
+    else xiangqiVaults.delete(room)
+    for (const member of [...room.players, ...(room.spectators ?? [])]) this.baseSocketToRoom.set(member.socketId, code)
   }
   importState(rooms: Array<ActiveRoom & { xiangqiVault?: XiangqiVault }>) {
     this.rooms.clear()
@@ -981,6 +1120,10 @@ export class LobbyStore {
       ...settings
     }
     setBoardClockDefault(room, settings)
+    normalizeXuStake(room)
+    room.settings.xuAcceptedBy = []
+    room.xuLocked = false
+    delete room.xuStakeId
     if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool
     if (game !== 'XIANGQI') delete room.settings.xiangqiVariant
     if (game === 'XIANGQI' && room.settings.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })
@@ -1064,6 +1207,32 @@ export class LobbyStore {
         if (room.chessState.winner || room.chessState.turn !== turn) changed.push(room)
       }
     return changed
+  }
+  tickBoardRoom(code: string) {
+    const room = this.getRoom(code)
+    if (!room) return null
+    if (room.caroState && !room.caroState.winner) {
+      const turn = room.caroState.currentTurn
+      this.tickCaroRoom(room)
+      return room.caroState.winner || room.caroState.currentTurn !== turn ? room : null
+    }
+    if (room.chessState && !room.chessState.winner) {
+      const turn = room.chessState.turn, skippedAt = room.chessState.lastSkippedTurn?.at
+      tickChess(room.chessState)
+      this.recordChessSkip(room, skippedAt)
+      if (room.chessState.turn !== turn) {
+        const skipped = room.chessState.lastSkippedTurn!
+        this.systemMessage(room, skipped.automaticMove
+          ? `${skipped.nickname} hết giờ. Tự động đi ${skipped.automaticMove} để giải chiếu, chuyển lượt cho đối thủ.`
+          : `${skipped.nickname} hết giờ lượt đi. Chuyển lượt cho ${room.chessState.players[room.chessState.turn].nickname}.`)
+      }
+      return room.chessState.winner || room.chessState.turn !== turn ? room : null
+    }
+    if (room.xiangqiState && !room.xiangqiState.winner) {
+      tickXiangqi(room.xiangqiState)
+      return room.xiangqiState.winner ? room : null
+    }
+    return null
   }
 
   private generateUniqueCode(): string {

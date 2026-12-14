@@ -3,8 +3,10 @@ import bcrypt from 'bcryptjs'
 import { createHash, randomBytes } from 'node:crypto'
 import type { CookieWriter, SessionRequest } from '../interfaces/auth.interface.js'
 import { AuthRepository } from '../repositories/auth.repository.js'
+import { sessionCacheFor } from './session-cache.js'
 
 import { accountEvents } from '../../../infrastructure/messaging/account.events.js'
+import { randomDefaultAvatarPath } from '../../media/default-avatars.js'
 export { accountEvents } from '../../../infrastructure/messaging/account.events.js'
 
 const cookieName = 'multigame_session'
@@ -31,23 +33,24 @@ export function readToken(headers: { cookie?: string; authorization?: string }) 
 
 export class Accounts {
   private readonly repository: AuthRepository
-  constructor(prisma: PrismaClient) {
+  constructor(private readonly prisma: PrismaClient) {
     this.repository = new AuthRepository(prisma)
   }
 
-  async session(token?: string) {
+  async session(token?: string, options: { cached?: boolean } = {}) {
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return null
-    const session = await this.repository.sessionFindUnique({
-      where: { tokenHash: hashToken(token) },
-      include: { account: true }
-    })
-    if (
-      !session ||
-      session.expiresAt.getTime() <= Date.now() ||
-      (session.account.bannedUntil && session.account.bannedUntil.getTime() > Date.now())
-    )
-      return null
-    return session
+    return sessionCacheFor(this.prisma).get(hashToken(token), async () => {
+      const session = await this.repository.sessionFindUnique({
+        where: { tokenHash: hashToken(token) },
+        include: { account: true }
+      })
+      if (
+        !session ||
+        session.expiresAt.getTime() <= Date.now() ||
+        (session.account.bannedUntil && session.account.bannedUntil.getTime() > Date.now())
+      ) return null
+      return session
+    }, !options.cached)
   }
 
   async issue(account: Account, response: CookieWriter, lastSocketId?: string | null) {
@@ -74,7 +77,7 @@ export class Accounts {
     const current = await this.session(readToken(request.headers))
     if (current) return publicAccount(current.account)
     const account = await this.repository.accountCreate({
-      data: { displayName: 'Khách ' + randomBytes(3).toString('hex') }
+      data: { displayName: 'Khách ' + randomBytes(3).toString('hex'), avatarUrl: randomDefaultAvatarPath() }
     })
     return this.issue(account, response)
   }
@@ -91,12 +94,18 @@ export class Accounts {
       email: input.email.toLowerCase(),
       passwordHash,
       displayName: input.displayName,
-      isGuest: false
+      isGuest: false,
+      // Fixed for the account's lifetime until the user customizes it; a guest
+      // upgrading keeps the avatar assigned when the guest was created.
+      avatarUrl: current?.account.avatarUrl ?? randomDefaultAvatarPath()
     }
     const account = current?.account.isGuest
       ? await this.repository.accountUpdate({ where: { id: current.accountId }, data })
       : await this.repository.accountCreate({ data })
-    if (current) await this.repository.sessionDeleteMany({ where: { id: current.id } })
+    if (current) {
+      await this.repository.sessionDeleteMany({ where: { id: current.id } })
+      accountEvents.emit('revoked', { tokenHash: current.tokenHash })
+    }
     return this.issue(account, response, current?.lastSocketId)
   }
 

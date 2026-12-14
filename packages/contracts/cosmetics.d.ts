@@ -32,16 +32,22 @@ export type SkinTheme = {
   blackFill?: string
   blackShade?: string
 }
+export type SkinGame = 'CHESS' | 'XIANGQI'
 export type SkinItem = {
   id: string
   slug: string
   name: string
   description: string
+  game: string
   category: SkinCategory
   rarity: SkinRarity
   price: number
+  /** Price in Vang when acceptsXu is false; price is always the Vang price. */
+  acceptsXu: boolean
+  xuPrice: number
   active: boolean
   featured: boolean
+  sellIndividually: boolean
   previewImage: string | null
   collection: string
   theme: SkinTheme
@@ -49,11 +55,72 @@ export type SkinItem = {
   createdAt: string
   updatedAt: string
 }
+export type SkinBundle = {
+  id: string
+  slug: string
+  game: SkinGame
+  name: string
+  description: string
+  rarity: SkinRarity
+  price: number
+  version: number
+  active: boolean
+  previewImage: string | null
+  sortOrder: number
+  items: SkinItem[]
+  owned: boolean
+  ownedCount: number
+  missingCount: number
+  completionPrice: number
+  equipped: boolean
+  createdAt: string
+  updatedAt: string
+}
+export type BundleQuote = {
+  bundleId: string
+  listPrice: number
+  discount: number
+  payable: number
+  alreadyOwnedCount: number
+  missingCount: number
+  balance: number
+  missingCoins: number
+  owned: boolean
+  expiresInSeconds: number
+}
+export type TopupPackage = {
+  id: string
+  slug: string
+  name: string
+  amountVnd: number
+  coins: number
+  version: number
+  active: boolean
+  sortOrder: number
+}
+export type TopupOrderView = {
+  id: string
+  orderCode: string
+  amountVnd: number
+  coins: number
+  status: string
+  checkoutUrl: string | null
+  qrCode: string | null
+  expiresAt: string | null
+  paidAt: string | null
+  creditedAt: string | null
+  createdAt: string
+}
 export type SkinLoadout = Partial<Record<SkinCategory, SkinItem>>
 export type SkinInventory = {
+  /** Vang balance (top-up coin). */
   balance: number
+  /** Xu balance (casual-play coin). */
+  xuBalance: number
   items: Array<{ skin: SkinItem; acquiredAt: string; paid: number }>
   equipped: SkinLoadout
+  equippedByGame?: Partial<Record<SkinGame, SkinLoadout>>
+  bundles?: SkinBundle[]
 }
 export type WalletEntry = {
   id: string
@@ -64,3 +131,22 @@ export type WalletEntry = {
   createdAt: string
 }
 export type SkinCatalog = { items: SkinItem[]; total: number; page: number; pageSize: number }
+
+/** Xu wallet view: available balance plus xu currently locked in active stakes. */
+export type XuWalletView = {
+  balance: number
+  held: number
+  /** Vang -> Xu exchange rate (1 Vang = xuPerVang Xu). */
+  xuPerVang: number
+  newbieGrant: number
+  dailyGrant: number
+}
+export type XuLedgerEntry = {
+  id: string
+  amount: number
+  balanceAfter: number
+  kind: string
+  reason: string
+  createdAt: string
+}
+export type XuLedger = { items: XuLedgerEntry[]; total: number; page: number; pageSize: number; pageCount: number }

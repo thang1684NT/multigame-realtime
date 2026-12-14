@@ -15,6 +15,8 @@ import { RankBadge } from '../../chess-ranks/RankBadge'
 import { useBoardView } from '../context/BoardViewContext'
 import { XiangqiRankBadge } from '../../xiangqi/XiangqiRank'
 import { XIANGQI_GLYPHS } from '@multigame/contracts/xiangqi'
+import { useQueries } from '@tanstack/react-query'
+import { platformApi, type Player } from '../../../services/api'
 
 const time = (milliseconds: number) =>
   `${Math.floor(Math.max(0, milliseconds) / 60000)}:${String(Math.floor(Math.max(0, milliseconds) / 1000) % 60).padStart(2, '0')}`
@@ -57,6 +59,22 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
   }, [playing, countdown, activeId, socketId, warningSeconds, state?.turnDeadlineAt])
   const host = room.hostSocketId === socketId
   const { players: appearances, frame: localFrame } = usePlayerCosmetics(room.players)
+  const chessTargets = room.game === 'CHESS' ? room.players.filter(player => !player.isBot && player.registered && player.accountId) : []
+  const chessProfileQueries = useQueries({
+    queries: chessTargets.map(player => ({
+      queryKey: ['player-chess-rating', player.accountId],
+      queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Player>('/players/' + player.accountId, undefined, 'GET', signal),
+      staleTime: 60000
+    }))
+  })
+  const chessRatingFor = (player: PlayerInfo) => {
+    if (room.game !== 'CHESS') return undefined
+    if (player.rating !== undefined) return { rating: player.rating, placementPlayed: player.placementPlayed ?? 10 }
+    if (player.isBot) return player.botElo !== undefined ? { rating: player.botElo, placementPlayed: 10 } : undefined
+    const index = chessTargets.findIndex(target => target.accountId === player.accountId)
+    const row = index >= 0 ? chessProfileQueries[index]?.data?.chessRatings?.find(item => item.pool === (room.settings?.chessPool ?? 'BLITZ')) : undefined
+    return row ? { rating: row.rating, placementPlayed: row.placementPlayed } : undefined
+  }
   const players = arena
     ? [...room.players].sort(
         (a, b) => Number(b.socketId === (viewedPlayer ?? socketId)) - Number(a.socketId === (viewedPlayer ?? socketId))
@@ -120,13 +138,13 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
               <div className="player-identity">
                 {arena ? (
                   <div className="player-emblem" aria-hidden="true">
-                    {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : room.chessState
+                    {appearance?.avatarPath ? <img className="player-avatar-image" src={mediaUrl(appearance.avatarPath)} alt="" /> : player.avatarPath ? <img className="player-avatar-image" src={mediaUrl(player.avatarPath)} alt="" referrerPolicy="no-referrer" /> : room.chessState
                       ? <ChessPiece piece={mark === 'w' ? 'N' : 'n'} />
                       : <span className={`player-emblem-mark mark-${mark.toLowerCase()}`}>{room.xiangqiState ? XIANGQI_GLYPHS[mark as 'r' | 'b'].K : mark || player.nickname.slice(0, 1)}</span>}
                     {player.socketId === room.hostSocketId && <Crown className="player-emblem-crown" size={20} />}
                     <i className={player.connected === false ? 'is-offline' : ''} />
                   </div>
-                ) : <Avatar name={gameName} online={player.connected !== false} />}
+                ) : <Avatar name={gameName} src={appearance?.avatarPath ?? player.avatarPath} online={player.connected !== false} />}
                 <div className="person-name">
                   <strong title={gameName}>
                     {gameName}
@@ -143,7 +161,12 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                             : 'Người chơi'}
                     {mark && ` · ${mark === 'w' ? 'Trắng' : mark === 'b' ? 'Đen' : mark === 'r' ? 'Đỏ' : mark}`}
                   </small>
-                  {room.game === 'CHESS' && player.rating !== undefined && <RankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 10} compact />}
+                  {room.game === 'CHESS' && (() => {
+                    const chessRating = chessRatingFor(player)
+                    return chessRating
+                      ? <RankBadge rating={chessRating.rating} placementPlayed={chessRating.placementPlayed} compact />
+                      : <small>{player.registered ? 'Chưa xếp hạng' : player.isBot ? '' : 'Giải trí'}</small>
+                  })()}
                   {room.game === 'XIANGQI' && player.rating !== undefined && <XiangqiRankBadge rating={player.rating} placementPlayed={player.placementPlayed ?? 0} />}
                 </div>
               </div>
@@ -232,7 +255,7 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
                       SẴN SÀNG!
                     </span>
                   ) : (
-                    <span className="muted">{finished ? 'Chờ ván mới' : 'Đang chuẩn bị'}</span>
+                    <span className="ready-waiting-label"><Clock3 size={12} />CHƯA SẴN SÀNG</span>
                   )}
                   {mine && !room.matchmakingManaged && (
                     <button

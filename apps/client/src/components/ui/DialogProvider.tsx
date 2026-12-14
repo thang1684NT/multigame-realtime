@@ -94,3 +94,4 @@ export const useDialog = () => {
   if (!context) throw new Error('DialogProvider is required')
   return context
 }
+export const useDialogOptional = () => useContext(Context)

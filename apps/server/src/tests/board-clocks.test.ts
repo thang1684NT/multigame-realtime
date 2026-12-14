@@ -11,6 +11,10 @@ const server = createRealtimeServer(prisma), snapshotKey = 'board-clocks-' + ran
 const clients: Socket[] = []
 let platform: Awaited<ReturnType<typeof installPlatform>>
 const ack = (socket: Socket, event: string, payload: unknown = {}) => socket.timeout(10000).emitWithAck(event, payload)
+// Casual PvP rooms must escrow Xu before the host can start.
+const acceptXu = async (sockets: Socket[], code: string) => {
+  for (const socket of sockets) expect(await ack(socket, 'room:xu-accept', { code, requestId: randomUUID() })).toMatchObject({ ok: true })
+}
 
 beforeAll(async () => {
   platform = await installPlatform(server.io, server.store, prisma, null, snapshotKey)
@@ -46,6 +50,7 @@ describe.each(['CHESS', 'XIANGQI'] as const)('%s clock payloads over real socket
     expect(await ack(b, 'matchmaking:join', { game, mode: 'CASUAL', clock: unlimited })).toMatchObject({ ok: true, result: { waiting: false } })
     const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
     expect(room.settings).toMatchObject({ mode: 'CASUAL', ...unlimited })
+    await acceptXu([a, b], room.code)
     expect(await ack(a, 'game:start', { code: room.code })).toMatchObject({ ok: true })
     expect((room.chessState ?? room.xiangqiState)!.turnDeadlineAt).toBeUndefined()
     const matchId = room.matchId!

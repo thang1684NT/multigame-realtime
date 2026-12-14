@@ -26,7 +26,13 @@ test('admin logs in, finds a player, bans and unbans them, and sees both actions
   const player = (await created.json()) as { id: string }
 
   await page.goto('/admin/users')
+  const filteredUsers = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname === '/api/admin/users' && url.searchParams.get('q') === username && response.status() === 200
+  })
   await page.getByRole('textbox', { name: 'Tìm người dùng' }).fill(username)
+  await filteredUsers
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(2)
   const row = page.getByRole('row', { name: new RegExp(displayName) })
   await expect(row).toBeVisible()
   await expect(row).toContainText('Ngoại tuyến')

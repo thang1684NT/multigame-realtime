@@ -11,7 +11,7 @@ import type { XiangqiVariant } from '@multigame/contracts/xiangqi'
 import type { Accounts } from '../../modules/auth/services/auth.service.js'
 import type { RoomInvites } from '../../modules/rooms/services/room-invite.service.js'
 import type { ActiveRoom, LobbyStore } from '../../modules/rooms/services/room.service.js'
-export type QueueEntry = { members: string[]; game: GameKey; mode: 'CASUAL' | 'RANKED'; pool?: ChessPool; clock?: ChessCasualClock; variant?: XiangqiVariant; since?: number; rating?: number; placements?: number }
+export type QueueEntry = { members: string[]; game: GameKey; mode: 'CASUAL' | 'RANKED'; pool?: ChessPool; clock?: ChessCasualClock; variant?: XiangqiVariant; xuStake?: number; since?: number; rating?: number; placements?: number }
 export type GatewayContext = {
   stockfish: StockfishService
   chessMatchmaking: ChessMatchmaking

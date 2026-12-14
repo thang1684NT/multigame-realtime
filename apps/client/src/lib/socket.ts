@@ -65,11 +65,13 @@ function emitWithAck<T>(socket: Socket, event: string, payload?: unknown): Promi
       reject(new Error('Mất kết nối tới máy chủ.'))
       return
     }
-    const timeout = window.setTimeout(
-      () => reject(new Error('Máy chủ chưa phản hồi. Vui lòng thử lại.')),
-      12000
-    )
+    const retryable = ['caro:move', 'chess:move', 'xiangqi:move'].includes(event) &&
+      Boolean(payload && typeof payload === 'object' && 'clientActionId' in payload)
+    let attempt = 0, settled = false
+    let timeout: number
     const callback = (response: AckResult<T>) => {
+      if (settled) return
+      settled = true
       window.clearTimeout(timeout)
       if (!response?.ok) {
         reject(new Error(response?.error ?? 'Không thể xử lý yêu cầu thời gian thực.'))
@@ -78,11 +80,17 @@ function emitWithAck<T>(socket: Socket, event: string, payload?: unknown): Promi
       resolve(response)
     }
 
-    if (payload === undefined) {
-      socket.emit(event, callback)
-    } else {
-      socket.emit(event, payload, callback)
+    const send = () => {
+      timeout = window.setTimeout(() => {
+        if (settled) return
+        if (retryable && attempt++ === 0 && socket.connected) { send(); return }
+        settled = true
+        reject(new Error('Máy chủ chưa phản hồi. Vui lòng thử lại.'))
+      }, 12000)
+      if (payload === undefined) socket.emit(event, callback)
+      else socket.emit(event, payload, callback)
     }
+    send()
   })
 }
 

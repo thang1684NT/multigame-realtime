@@ -2,6 +2,19 @@
 html {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
+
+/* Route-scoped opt-out (e.g. the Xiangqi hub, which fits the viewport by design). */
+html.route-hide-scrollbar,
+html.route-hide-scrollbar body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html.route-hide-scrollbar::-webkit-scrollbar,
+html.route-hide-scrollbar body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 * {
   scrollbar-width: thin;
 }

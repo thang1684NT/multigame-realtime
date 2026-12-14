@@ -10,6 +10,7 @@ export class UciProcess {
   private closed = false
   private waiter?: { accept: (line: string) => boolean; resolve: () => void; reject: (error: Error) => void }
   private listener?: (line: string) => void
+  private readonly exits = new Set<Promise<void>>()
   readonly options = new Set<string>()
 
   constructor(readonly executable: string, private readonly args: string[] = []) {}
@@ -21,7 +22,7 @@ export class UciProcess {
     const task = this.tail.then(async () => {
       if (this.closed) throw new Error('Máy chủ đang dừng.')
       try { await this.boot(); return await work(this) }
-      catch { this.reset(); throw new Error('Bot tạm thời không phản hồi.') }
+      catch { await this.reset(); throw new Error('Bot tạm thời không phản hồi.') }
     })
     this.tail = task.then(() => {}, () => {}).finally(() => { this.count-- })
     return task
@@ -56,10 +57,14 @@ export class UciProcess {
         ? { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP }
         : { TMPDIR: process.env.TMPDIR } })
     this.child = child
+    const exited = new Promise<void>(resolve => { child.once('close', () => resolve()) })
+    this.exits.add(exited)
+    void exited.then(() => this.exits.delete(exited))
     child.stdout.setEncoding('utf8')
     child.stdout.on('data', (chunk: string) => {
+      if (this.child !== child) return
       this.buffer += chunk
-      if (this.buffer.length > 131072) { this.reset(); return }
+      if (this.buffer.length > 131072) { void this.reset(); return }
       let end: number
       while ((end = this.buffer.indexOf('\n')) >= 0) {
         const line = this.buffer.slice(0, end).trim()
@@ -69,7 +74,7 @@ export class UciProcess {
       }
     })
     child.stderr.resume()
-    const failed = () => { if (this.child === child) this.reset() }
+    const failed = () => { if (this.child === child) void this.reset() }
     child.on('error', failed); child.on('exit', failed)
     child.stdin.on('error', failed); child.stdout.on('error', failed)
     await this.until('uci', line => line === 'uciok', 5000, line => {
@@ -82,12 +87,13 @@ export class UciProcess {
 
   option(name: string, value: string) { if (this.options.has(name)) this.send(`setoption name ${name} value ${value}`) }
 
-  private reset() {
+  private async reset() {
     const child = this.child
     this.child = undefined
     this.waiter?.reject(new Error('Engine đã dừng.'))
     child?.kill()
+    await Promise.all([...this.exits])
   }
 
-  close() { this.closed = true; this.reset() }
+  async close() { this.closed = true; await this.reset() }
 }

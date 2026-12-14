@@ -48,6 +48,7 @@ describe('Xiangqi queue reservations', () => {
     const room = server.store.getRoom(server.store.getSocketRoomCode(a.id!)!)!
     expect(room.settings).toMatchObject({ mode: 'CASUAL', xiangqiVariant: 'HIDDEN', ...custom })
     const host = users.find(user => user.id === room.hostSocketId)!
+    for (const socket of [a, b]) expect((await ack(socket, 'room:xu-accept', { code: room.code, requestId: randomUUID() })).ok).toBe(true)
     expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
     expect(room.xiangqiState).toMatchObject({ variant: 'HIDDEN', remaining: { r: 420000, b: 420000 }, turnSeconds: 45, incrementMs: 3000 })
     room.xiangqiState!.winner = 'DRAW'
@@ -59,6 +60,7 @@ describe('Xiangqi queue reservations', () => {
     expect((await ack(host, 'room:create', { game: 'XIANGQI', name: 'Casual bot clock', nickname: 'Kỳ thủ', visibility: 'PRIVATE', settings: { mode: 'CASUAL', xiangqiVariant: variant, ...clock } })).ok).toBe(true)
     const room = server.store.getRoom(server.store.getSocketRoomCode(host.id!)!)!
     expect((await ack(host, 'room:bot', { code: room.code, elo: 800 })).ok).toBe(true)
+    room.players.find(player => player.isBot)!.ready = true
     expect((await ack(host, 'game:start', { code: room.code })).ok).toBe(true)
     expect(room.players.find(player => player.isBot)).toMatchObject({ botElo: 800 })
     expect(room.xiangqiState).toMatchObject({ variant, remaining: { r: 180000, b: 180000 }, turnSeconds: 30, incrementMs: 2000 })
@@ -87,7 +89,11 @@ describe('Xiangqi queue reservations', () => {
       expect(room.players).toHaveLength(2)
       expect(new Set(room.players.map(player => player.nickname)).size).toBe(2)
       expect(new Set(room.players.map(player => player.accountId)).size).toBe(2)
-      if (mode === 'RANKED') expect(room.xiangqiState?.variant).toBe('HIDDEN')
+      if (mode === 'RANKED') {
+        expect(room.matchId).toBeUndefined()
+        for (const socket of [a, b]) expect(await ack(socket, 'room:ready', { code: room.code, ready: true })).toMatchObject({ ok: true })
+        expect(room.xiangqiState?.variant).toBe('HIDDEN')
+      }
       await ack(a, 'room:leave')
       await ack(b, 'room:leave')
     }
