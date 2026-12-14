@@ -47,7 +47,7 @@ export default function AdminTopups() {
     {action.error && <p role="alert" className="field-error">{action.error}</p>}
     <section className="surface admin-table-panel">
       <div className="admin-section-heading padded"><h2>Gói nạp</h2></div>
-      {packages.isLoading ? <Loading /> : packages.error ? <ErrorState message={packages.error.message} retry={() => void packages.refetch()} /> : <ul className="wallet-list" style={{ padding: '0 20px' }}>
+      {packages.isLoading ? <Loading /> : packages.error ? <ErrorState message={packages.error.message} retry={() => void packages.refetch()} /> : <ul className="admin-package-list">
         {(packages.data?.packages ?? []).map(pkg => <li key={pkg.id}><span><strong>{pkg.name}</strong><small>{pkg.amountVnd.toLocaleString('vi-VN')}đ · {formatCoins(pkg.coins)} Vàng · v{pkg.version}</small></span><Button variant="secondary" onClick={() => togglePackage(pkg)} disabled={action.busy}>{pkg.active ? 'Đang mở · Tắt' : 'Đang tắt · Mở'}</Button></li>)}
       </ul>}
     </section>
