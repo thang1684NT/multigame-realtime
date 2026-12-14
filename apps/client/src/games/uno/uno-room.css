@@ -14,11 +14,13 @@
   color: var(--text);
   font-family: var(--font-family-uno-body, var(--font-family-base));
 }
-/* One viewport, one frame: no page scroll while a round is running. Measured
-   chrome: app header 44px + top padding 10px + bottom padding 8px, so the
-   room may use 100dvh-72px (small slack). The 16:9 panel budget below is
-   derived from the layout cell that remains (room head 52px + 14px gap). */
-.uno-room.is-playing { height: calc(100dvh - 72px); min-height: 0; gap: 14px; }
+/* One viewport, one frame: no page scroll while a round is running. The
+   -130px budget is measured chrome (app header 44px + top padding 10px +
+   room head 52px + the 14px gap below it + bottom padding 8px, small slack).
+   The 16:9 panel budget below derives from the layout cell that remains.
+   Keep the side rail visible from 1500px up — the table must not swallow
+   the rail cards at common laptop widths. */
+.uno-room.is-playing { height: calc(100dvh - 130px); min-height: 0; gap: 14px; }
 .uno-room:fullscreen,
 .uno-room.is-expanded {
   position: fixed;
@@ -178,12 +180,12 @@
 @media (min-width: 901px) {
   .uno-room.is-playing .uno-play-area {
     aspect-ratio: 16 / 9;
-    width: min(100%, calc((100dvh - 140px) * 16 / 9));
+    width: min(100%, calc((100dvh - 186px) * 16 / 9));
     justify-self: center;
     align-self: center;
   }
   .uno-room.is-playing.is-expanded .uno-play-area {
-    width: min(100%, calc((100dvh - 84px) * 16 / 9));
+    width: min(100%, calc((100dvh - 72px) * 16 / 9));
   }
 }
 .uno-room-loading { margin: 0; padding: var(--space-3); text-align: center; color: var(--uno-on-dark-muted); font-size: var(--font-size-sm); }
@@ -473,7 +475,7 @@
 
 /* ---------- Tablet/laptop: rail becomes an in-frame drawer so the table
    keeps the full frame width instead of squeezing into the leftover column ---------- */
-@media (max-width: 1400px) {
+@media (max-width: 1280px) {
   .uno-room-layout { grid-template-columns: minmax(0, 1fr); }
   .uno-side {
     position: fixed;

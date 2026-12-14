@@ -41,7 +41,7 @@ export function UnoRoom({ room, panel, setPanel }: {
   const inventory = useInventory('UNO')
   const skin = resolveUnoSkin(inventory.data?.equippedByGame?.UNO ?? inventory.data?.equipped)
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium')
-  const [railOpen, setRailOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1700px)').matches)
+  const [railOpen, setRailOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1500px)').matches)
   const state = room.unoState
   const log = useUnoLog(state, room.players)
   const host = room.hostSocketId === socket?.id
