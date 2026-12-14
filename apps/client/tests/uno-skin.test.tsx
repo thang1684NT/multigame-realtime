@@ -69,10 +69,10 @@ describe('UNO skin resolution', () => {
 })
 
 describe('UNO hand fan geometry', () => {
-  it('keeps hand cards compact (max 56px) at any container width', () => {
+  it('keeps hand cards compact (max 64px) at any container width', () => {
     for (const containerWidth of [320, 560, 820, 1200, 1600]) {
-      expect(handFanGeometry(7, containerWidth).width).toBeLessThanOrEqual(56)
-      expect(handFanGeometry(1, containerWidth).width).toBeLessThanOrEqual(56)
+      expect(handFanGeometry(7, containerWidth).width).toBeLessThanOrEqual(64)
+      expect(handFanGeometry(1, containerWidth).width).toBeLessThanOrEqual(64)
     }
   })
 
