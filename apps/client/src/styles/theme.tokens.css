@@ -1,4 +1,26 @@
 :root {
+  --mn-ink: #100f14;
+  --mn-bg: #151014;
+  --mn-panel: #22171c;
+  --mn-glass: #21161bd1;
+  --mn-surface: #39272dd9;
+  --mn-raised: #493239;
+  --mn-paper: #fff4db;
+  --mn-text: #fffbf3;
+  --mn-muted: #ddc8c3;
+  --mn-pop: #ff9882;
+  --mn-cta: #b71c26;
+  --mn-button-text: #fffaf4;
+  --mn-button-fill: linear-gradient(150deg, #d52a2b, var(--mn-cta));
+  --mn-gold: #ffc648;
+  --mn-accent: var(--mn-gold);
+  --mn-edge: #ffb19769;
+  --mn-shadow: 0 8px 24px #10070940, inset 0 1px 0 #ffebc91a;
+  --mn-backdrop: #13070db3;
+  --mn-home: url('/skins/meono/backgrounds/home-dark-landscape.jpg');
+  --mn-home-portrait: url('/skins/meono/backgrounds/home-dark-portrait.jpg');
+  --mn-room: url('/skins/meono/backgrounds/home-dark-landscape-plain.jpg');
+  --mn-room-portrait: url('/skins/meono/backgrounds/home-dark-portrait-plain.jpg');
   --font-family-serif: 'Noto Serif', 'KaiTi', 'STKaiti', 'SimSun', Georgia, serif;
   --font-family-xiangqi: 'Xiangqi Sans', 'Segoe UI', system-ui, sans-serif;
   --xq-font-piece: 'Xiangqi Pieces', 'Microsoft YaHei', 'SimHei', sans-serif;
@@ -265,6 +287,43 @@
   --color-info-soft: var(--panel-raised);
   --color-info-text: var(--focus);
 }
+/* Confirmations are mounted outside the game shell by DialogProvider. */
+.mn-shell, :root:has(.mn-shell) .modal {
+  --text: var(--mn-text);
+  --muted: var(--mn-muted);
+  --panel: var(--mn-panel);
+  --panel-soft: var(--mn-surface);
+  --panel-raised: var(--mn-raised);
+  --page-bg: var(--mn-bg);
+  --app-bg: var(--mn-bg);
+  --header-bg: var(--mn-glass);
+  --header-line: var(--mn-edge);
+  --nav-bg: var(--mn-glass);
+  --shell-gradient: var(--mn-bg);
+  --nav-gradient: var(--mn-surface);
+  --line: var(--mn-edge);
+  --line-soft: color-mix(in srgb, var(--mn-edge) 65%, transparent);
+  --accent: var(--mn-pop);
+  --accent-hover: var(--mn-accent);
+  --accent-soft: color-mix(in srgb, var(--mn-pop) 14%, transparent);
+  --accent-gradient: var(--mn-button-fill);
+  --accent-text: var(--mn-button-text);
+  --focus: var(--mn-accent);
+  --violet: var(--mn-cta);
+  --warning: var(--mn-accent);
+  --danger: var(--mn-pop);
+  --danger-soft: var(--accent-soft);
+  --shadow: var(--mn-shadow);
+  --shadow-small: var(--mn-shadow);
+  --backdrop: var(--mn-backdrop);
+  --color-surface: var(--mn-panel);
+  --color-info-soft: var(--mn-glass);
+  --color-info-text: var(--mn-text);
+  --color-danger-soft: var(--mn-panel);
+  --color-danger-border: var(--mn-pop);
+  --scrollbar-thumb: var(--mn-edge);
+  --scrollbar-thumb-hover: var(--mn-muted);
+}
 .xq-system, .xq-shell, :root:has(.xq-shell) .modal {
   --text: var(--xq-ink);
   --muted: var(--xq-muted);
@@ -332,6 +391,22 @@
   --color-surface: var(--uno-surface);
 }
 :root[data-theme='light'] {
+  --mn-bg: #ffebce;
+  --mn-panel: #fff9ed;
+  --mn-glass: #fff9edd6;
+  --mn-surface: #fffaf0db;
+  --mn-raised: #ffe4cd;
+  --mn-text: #401d1a;
+  --mn-muted: #71453e;
+  --mn-pop: #a51c24;
+  --mn-accent: #992016;
+  --mn-edge: #ad493653;
+  --mn-shadow: 0 8px 24px #82321d20, inset 0 1px 0 #ffffffb3;
+  --mn-backdrop: #47201373;
+  --mn-home: url('/skins/meono/backgrounds/home-light-landscape.jpg');
+  --mn-home-portrait: url('/skins/meono/backgrounds/home-light-portrait.jpg');
+  --mn-room: url('/skins/meono/backgrounds/home-light-landscape-plain.jpg');
+  --mn-room-portrait: url('/skins/meono/backgrounds/home-light-portrait-plain.jpg');
   --xq-ink: #392d22;
   --xq-muted: #77674f;
   --xq-bg: #eee5d3;

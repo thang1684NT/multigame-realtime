@@ -8,7 +8,7 @@ export const roleLabel = pick({
   PLAYER: 'Người chơi'
 })
 
-export const gameLabel = pick({ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', XIANGQI: 'Cờ tướng', UNO: 'MỘT!' })
+export const gameLabel = pick({ CHESS: 'Cờ vua', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', XIANGQI: 'Cờ tướng', UNO: 'MỘT!', MEONO: 'Mèo Nổ' })
 
 export const modeLabel = pick({ CASUAL: 'Giải trí', RANKED: 'Xếp hạng' })
 

@@ -23,6 +23,7 @@ import {
 } from '../../../game-engines/pictionary/pictionary.engine.js'
 import { finishUnoGame, startUno, tickUno, unoOnAction, unoPublicState, unoCurrentSocketId, type UnoGameState } from '../../../game-engines/uno/uno.engine.js'
 import type { UnoAction, UnoPublicState } from '@multigame/contracts/uno'
+import { leaveMeo, meoView, startMeo, tickMeo, type MeoGame } from '../../../game-engines/meono/meono.engine.js'
 import { UNO_TURN_SECONDS } from '@multigame/contracts/uno'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -67,6 +68,7 @@ export type ActiveRoom = {
   spectators?: PlayerInfo[]
   chessState?: ChessState | null
   unoState?: UnoGameState | null
+  meoState?: MeoGame
   /** Original participants needed for settlement after they leave a multiplayer round. */
   unoDepartedPlayers?: PlayerInfo[]
   xiangqiState?: XiangqiState | null
@@ -85,7 +87,8 @@ export type ActiveRoom = {
   createdAt: string
 }
 
-export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState' | 'unoState' | 'unoDepartedPlayers'> & {
+export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState' | 'unoState' | 'unoDepartedPlayers' | 'meoState'> & {
+  meoState?: ReturnType<typeof meoView>
   hasPassword: boolean
   pictionaryState: PictionaryPublicState | null
   unoState: UnoPublicState | null
@@ -146,7 +149,8 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
   PICTIONARY: 8,
   CHESS: 2,
   XIANGQI: 2,
-  UNO: 6
+  UNO: 6,
+  MEONO: 5
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
 
@@ -254,6 +258,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     maxPlayers: room.maxPlayers,
     hostSocketId: room.hostSocketId,
     players: room.players.map((player) => ({ ...player })),
+    ...(room.meoState && { meoState: meoView(room.meoState, room.players.some(p => p.socketId === viewerSocketId) ? viewerSocketId : '') }),
     messages: room.messages.map((message) => ({ ...message })),
     caroState: room.caroState ? caroEngine.getPublicState(room.caroState) : null,
     pictionaryState: room.pictionaryState
@@ -349,6 +354,8 @@ export class LobbyStore {
     settings?: Partial<RoomSettings>
   }): { room: ActiveRoom; leftPrevious: RoomLeaveOutcome | null } {
     if (input.game === 'CARO' && input.settings?.turnSeconds === 0) throw new Error('Caro cần thời gian mỗi lượt.')
+    if (input.game === 'MEONO' && (input.settings?.mode === 'RANKED' || input.settings?.xuStake || input.settings?.turnSeconds === 0))
+      throw new Error('Mèo Nổ chỉ chơi vui, có giới hạn lượt và không đặt Xu.')
     if (this.rooms.size >= MAX_ACTIVE_ROOMS) {
       throw new Error('Hệ thống đang đạt giới hạn số phòng hoạt động. Vui lòng thử lại sau.')
     }
@@ -498,6 +505,11 @@ export class LobbyStore {
     // The runtime owns settlement from the pre-departure snapshot. A replacement
     // player must never inherit the old pair's escrow or match identity.
     const playingUno = wasPlayer && room.unoState?.status === 'PLAYING'
+    const playingMeo = wasPlayer && room.meoState && room.meoState.core.phase.t !== 'over'
+    if (playingMeo && room.meoState) {
+      leaveMeo(room.meoState, socketId)
+      if (room.meoState.core.phase.t === 'over') room.finishReason = reason
+    }
     if (wasPlayer && room.xuStakeId && !playingUno) clearRoomStake(room)
     room.players = room.players.filter((player) => player.socketId !== socketId)
     room.spectators = room.spectators?.filter((player) => player.socketId !== socketId)
@@ -529,7 +541,8 @@ export class LobbyStore {
     if (room.hostSocketId === socketId) {
       room.hostSocketId = (room.players.find((player) => !player.isBot) ?? room.players[0]).socketId
     }
-    if (room.status === 'PLAYING' && wasPlayer && !playingUno) {
+    if (room.status === 'PLAYING' && wasPlayer && !playingUno && !playingMeo) {
+      delete room.meoState
       room.status = 'WAITING'
       delete room.matchId
       delete room.ratingResults
@@ -560,6 +573,7 @@ export class LobbyStore {
     | { ok: true; game: 'CARO'; room: ActiveRoom; caroState: CaroGameState }
     | { ok: true; game: 'PICTIONARY'; room: ActiveRoom; pictionaryState: PictionaryGameState }
     | { ok: true; game: 'UNO'; room: ActiveRoom; unoState: UnoGameState }
+    | { ok: true; game: 'MEONO'; room: ActiveRoom }
     | { ok: false; error: string } {
     const normalizedCode = input.code.trim().toUpperCase()
     const room = this.rooms.get(normalizedCode)
@@ -579,6 +593,7 @@ export class LobbyStore {
     if (
       room.status === 'PLAYING' &&
       ((room.caroState && !room.caroState.winner) ||
+        (room.meoState && room.meoState.core.phase.t !== 'over') ||
         room.pictionaryState?.status === 'DRAWING' ||
         (room.chessState && !room.chessState.winner) ||
         (room.xiangqiState && !room.xiangqiState.winner) ||
@@ -605,6 +620,8 @@ export class LobbyStore {
     )
       return { ok: false, error: 'Chế độ xếp hạng cần tài khoản và không cho bot tham gia.' }
     const required = room.game === 'PICTIONARY' ? 3 : 2
+    if (room.game === 'MEONO' && (room.players.length > 5 || room.settings?.mode === 'RANKED' || room.settings?.xuStake))
+      return { ok: false, error: 'Mèo Nổ chỉ chơi vui từ 2 đến 5 người.' }
     if (room.players.length < required) return { ok: false, error: 'Chưa đủ người để bắt đầu ván.' }
     if (room.game === 'UNO' && room.settings?.mode === 'RANKED' && room.players.length !== 4)
       return { ok: false, error: 'MỘT! xếp hạng cần đúng 4 người chơi.' }
@@ -638,6 +655,11 @@ export class LobbyStore {
     room.xiangqiState = null
     room.unoState = null
     xiangqiVaults.delete(room)
+    if (room.game === 'MEONO') {
+      room.status = 'PLAYING'
+      room.meoState = startMeo(room.players, startsAt, room.settings?.turnSeconds)
+      return { ok: true, game: 'MEONO', room }
+    }
     if (room.game === 'XIANGQI') {
       if (room.settings?.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })
       const red = randomInt(2), black = 1 - red
@@ -1251,10 +1273,13 @@ export class LobbyStore {
       throw new Error('Chỉ chủ phòng được thay đổi cấu hình.')
     if (room.matchmakingManaged) throw new Error('Không thay đổi cấu hình phòng ghép trận.')
     if (game === 'CARO' && settings.turnSeconds === 0) throw new Error('Caro cần thời gian mỗi lượt.')
+    if (game === 'MEONO' && ((settings.mode ?? room.settings?.mode) === 'RANKED' || settings.xuStake || settings.turnSeconds === 0))
+      throw new Error('Mèo Nổ chỉ chơi vui, có giới hạn lượt và không đặt Xu.')
     if (['CHESS', 'CARO'].includes(game) && (settings.mode ?? room.settings?.mode) === 'RANKED')
       throw new Error('Phòng Cờ vua và Caro chỉ hỗ trợ chơi vui. Hãy dùng tìm trận để đấu xếp hạng.')
     if (
       (room.caroState && !room.caroState.winner) ||
+      (room.meoState && room.meoState.core.phase.t !== 'over') ||
       room.pictionaryState?.status === 'DRAWING' || room.pictionaryState?.status === 'ROUND_END' ||
       (room.chessState && !room.chessState.winner) ||
       (room.xiangqiState && !room.xiangqiState.winner) ||
@@ -1277,6 +1302,7 @@ export class LobbyStore {
     room.chessState = null
     room.xiangqiState = null
     room.unoState = null
+    delete room.meoState
     delete room.unoDepartedPlayers
     xiangqiVaults.delete(room)
     room.settings = {
@@ -1296,6 +1322,7 @@ export class LobbyStore {
       ...settings
     }
     setBoardClockDefault(room, settings)
+    if (game === 'MEONO') room.settings.turnSeconds = settings.turnSeconds || 30
     configureUnoTable(room)
     normalizeXuStake(room)
     clearRoomStake(room)
@@ -1386,6 +1413,7 @@ export class LobbyStore {
   tickBoardRoom(code: string) {
     const room = this.getRoom(code)
     if (!room) return null
+    if (room.meoState) return tickMeo(room.meoState) ? room : null
     if (room.caroState && !room.caroState.winner) {
       const turn = room.caroState.currentTurn
       this.tickCaroRoom(room)

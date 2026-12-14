@@ -29,7 +29,7 @@ type Rank = {
   player: Player
 }
 
-const GAME_ORDER: GameKey[] = ['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO']
+const GAME_ORDER: Exclude<GameKey, 'MEONO'>[] = ['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO']
 const GAME_ICON = { CARO: Grid2X2, CHESS: Crown, XIANGQI: Swords, PICTIONARY: Palette, UNO: Layers }
 const POOL_KEYS = Object.keys(CHESS_POOLS) as ChessPool[]
 const VARIANT_KEYS = Object.keys(XIANGQI_VARIANTS) as XiangqiVariant[]
@@ -96,7 +96,7 @@ export default function LeaderboardPage() {
   const account = useAppStore(state => state.account)
   const [params, setParams] = useSearchParams()
   const requestedGame = params.get('game') as GameKey | null
-  const game: GameKey = requestedGame && GAME_ORDER.includes(requestedGame) ? requestedGame : 'CHESS'
+  const game = GAME_ORDER.find(key => key === requestedGame) ?? 'CHESS'
   const pool: ChessPool = POOL_KEYS.includes(params.get('pool') as ChessPool) ? params.get('pool') as ChessPool : 'BLITZ'
   const variant: XiangqiVariant = VARIANT_KEYS.includes(params.get('variant') as XiangqiVariant)
     ? params.get('variant') as XiangqiVariant : 'OPEN'

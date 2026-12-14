@@ -1,5 +1,6 @@
 import { applyNoticeConfig, maintenanceActive, publicNotices } from '../modules/admin/services/platform-notices.js'
 import { randomUUID } from 'node:crypto'
+import { meoDeadline } from '../game-engines/meono/meono.engine.js'
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import { caroBot } from '../game-engines/shared/bot.providers.js'
@@ -22,6 +23,7 @@ import { getLobbyPublisher } from '../realtime/lobby-publisher.js'
 import { boundedJob, startScheduler } from './scheduler.js'
 
 export function boardDeadline(room: ActiveRoom) {
+  if (room.meoState) return meoDeadline(room.meoState)
   const caro = room.caroState
   if (caro && !caro.winner) return Math.min(caro.turnDeadlineAt ?? Infinity, caro.clock ? caro.clock.lastTick + caro.clock.remaining[caro.currentTurn] : Infinity)
   const uno = room.unoState
@@ -106,7 +108,7 @@ export function startPlatformTick(context: {
           target.ready = true
           // Practice rooms (UNO botPractice) never auto-start when a bot readies:
           // the host presses start in the waiting room. Other games keep the shortcut.
-          if (!(current.game === 'UNO' && current.settings?.botPractice) && current.players.every(player => player.isBot || player.ready)) {
+          if (current.game !== 'MEONO' && !(current.game === 'UNO' && current.settings?.botPractice) && current.players.every(player => player.isBot || player.ready)) {
             await fundRoom(prisma, current)
             const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
             if (started.ok) { publish(started.room); return started.room }
@@ -114,7 +116,7 @@ export function startPlatformTick(context: {
           publish(current)
           return current
         })
-      if (room.status === 'WAITING' && !(room.game === 'UNO' && room.settings?.botPractice) && !room.matchmakingManaged && !room.pairedRoom && room.players.length === 2
+      if (room.status === 'WAITING' && room.game !== 'MEONO' && !(room.game === 'UNO' && room.settings?.botPractice) && !room.matchmakingManaged && !room.pairedRoom && room.players.length === 2
         && (room.virtualRoom || room.players.some(player => player.isBot))
         && room.players.every(player => player.ready) && (bothReadyRetryAt.get(room.code) ?? 0) <= now)
         void command(room, 'both-ready:start', async () => {
@@ -258,7 +260,7 @@ export function startPlatformTick(context: {
         const current = store.getRoom(room.code)
         if (!current) return
         let projection: unknown
-        const unoDeparture = current.unoState?.status === 'PLAYING' && current.players.some(player => player.socketId === id)
+        const unoDeparture = (current.unoState?.status === 'PLAYING' || (current.meoState && !outcome(current))) && current.players.some(player => player.socketId === id)
         if (!unoDeparture && current.matchId && !outcome(current) && current.players.some(player => player.socketId === id)) {
           const opponent = current.players.find(player => player.socketId !== id && player.connected !== false)
           if (opponent && current.caroState) { current.caroState.winner = current.caroState.players.X.socketId === id ? 'O' : 'X'; current.finishReason = 'DISCONNECT' }

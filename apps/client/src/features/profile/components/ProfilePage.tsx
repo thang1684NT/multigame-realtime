@@ -239,7 +239,7 @@ export default function ProfilePage() {
                   </header>
                   <div className="profile-casual-grid">
                     {Object.entries(GAME_META).map(([game, meta]) => {
-                      if (game === 'CHESS' || game === 'XIANGQI') return null
+                      if (game === 'CHESS' || game === 'XIANGQI' || game === 'MEONO') return null
                       const stats = account.ratings?.find(row => row.game === game)
                       return <article className="profile-casual-card" key={game}>
                         <h3>{meta.name}</h3>

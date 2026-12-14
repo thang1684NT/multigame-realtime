@@ -5,6 +5,7 @@ import { GAME_META } from '../../../constants/games'
 export function GameCard({ game }: { game: GameKey }) {
   const meta = GAME_META[game]
   const artExtension = game === 'UNO' ? 'jpg' : game === 'XIANGQI' ? 'webp' : 'png'
+  const artwork = (theme: string) => `/artwork/${meta.art}-${theme}.${artExtension}`
   return (
     <Link
       className={`game-card ${meta.art}`}
@@ -12,11 +13,13 @@ export function GameCard({ game }: { game: GameKey }) {
       aria-label={`Chơi ${meta.name}`}
     >
       <div className="game-art" aria-hidden="true">
-        <img className="art-dark" src={`/artwork/${meta.art}-dark.${artExtension}`} alt="" />
-        <img className="art-light" src={`/artwork/${meta.art}-light.${artExtension}`} alt="" />
+        {game !== 'MEONO' && <>
+          <img className="art-dark" src={artwork('dark')} alt="" />
+          <img className="art-light" src={artwork('light')} alt="" />
+        </>}
       </div>
       <div className="game-card-content">
-        <h2>{meta.name}</h2>
+        <h2 className={game === 'MEONO' ? 'sr-only' : undefined}>{meta.name}</h2>
         <p className="game-people"><UsersRound size={17} />{meta.people}</p>
         <span className="play-button" aria-hidden="true"><span>Chơi ngay</span><ArrowRight size={23} /></span>
       </div>

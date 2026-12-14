@@ -19,7 +19,7 @@ import './history.css'
 export default function HistoryPage() {
   const account = useAppStore(state => state.account),
     sessionReady = useAppStore(state => state.sessionReady),
-    [game, setGame] = useState(''),
+    [game, setGame] = useState(() => new URLSearchParams(window.location.search).get('game') === 'MEONO' ? 'MEONO' : ''),
     [mode, setMode] = useState(''),
     [selected, setSelected] = useState<Match | null>(null)
   const filtered = Boolean(game || mode)
@@ -91,7 +91,7 @@ export default function HistoryPage() {
         {items.map((match) => (
           <article className="history-row" key={match.id}>
             <span className={`room-game-icon ${match.game.toLowerCase()}`} aria-hidden="true">
-              {match.game === 'CHESS' ? '♞' : match.game === 'XIANGQI' ? '帥' : match.game === 'CARO' ? '×' : match.game === 'UNO' ? 'M' : '✎'}
+              {match.game === 'CHESS' ? '♞' : match.game === 'XIANGQI' ? '帥' : match.game === 'CARO' ? '×' : match.game === 'UNO' ? 'M' : match.game === 'MEONO' ? '🐾' : '✎'}
             </span>
             <div>
               <h2>

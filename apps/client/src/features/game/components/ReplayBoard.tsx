@@ -97,6 +97,13 @@ export default function ReplayBoard({
       context.stroke()
     }
   }, [game, state.strokes])
+  if (game === 'MEONO') {
+    const payload = actions[step - 1]?.payload
+    return <div role="status" aria-label="Diễn biến Mèo Nổ">
+      <h3>{participants.find(p => p.socketId === state.winnerSocketId)?.nickname} thắng ván Mèo Nổ</h3>
+      <p>{payload && 'text' in payload && typeof payload.text === 'string' ? payload.text : 'Bắt đầu ván Mèo Nổ'}</p>
+    </div>
+  }
   if (game === 'UNO') {
     const nameOf = (socketId: string) => participants.find((participant) => participant.socketId === socketId)?.nickname ?? 'Người chơi'
     const move = actions[step - 1]

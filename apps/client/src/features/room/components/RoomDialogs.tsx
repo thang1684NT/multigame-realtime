@@ -222,7 +222,7 @@ export function RoomDialogs() {
                     return
                   }
                   const createMode = (['CHESS', 'CARO'].includes(createGame) ? 'CASUAL' : data.get('mode') as 'CASUAL' | 'RANKED') as 'CASUAL' | 'RANKED'
-                  if (createGame !== 'PICTIONARY' && createMode === 'CASUAL' && !xuStakeValid) {
+                  if (!['PICTIONARY', 'MEONO'].includes(createGame) && createMode === 'CASUAL' && !xuStakeValid) {
                     setError('Mức cược Xu cần từ 200 đến 20.000.')
                     return
                   }
@@ -236,7 +236,7 @@ export function RoomDialogs() {
                       settings: { mode: createMode,
                         ...(['CHESS', 'XIANGQI'].includes(createGame) ? { timeSeconds: Number(data.get('seconds')), increment: Number(data.get('increment')), turnSeconds: Number(data.get('turnSeconds')) } : {}),
                         ...(createGame === 'XIANGQI' ? { xiangqiVariant: variant } : {}),
-                        ...(createGame !== 'PICTIONARY' && createMode === 'CASUAL' ? { xuStake: resolveXuStake() } : {}) }
+                        ...(!['PICTIONARY', 'MEONO'].includes(createGame) && createMode === 'CASUAL' ? { xuStake: resolveXuStake() } : {}) }
                     })
                     setDialog(null)
                   })
@@ -278,7 +278,8 @@ export function RoomDialogs() {
                   </Field>
                   {createGame === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="create-xiangqi-variant" />}
                   {['CHESS', 'XIANGQI'].includes(createGame) && <RoomClockSettings key={createGame} clock={createGame === dialog.game ? dialog.clock : undefined} />}
-                  {createGame !== 'PICTIONARY' && !rankedCreation && xuStakeField('create')}
+                  {!['PICTIONARY', 'MEONO'].includes(createGame) && !rankedCreation && xuStakeField('create')}
+                  {createGame === 'MEONO' && <small>2–5 người · Miễn phí · Không tính Elo</small>}
                   {createGame === 'UNO' && <small>{rankedCreation ? 'Xếp hạng cần đúng 4 người có tài khoản. Không đặt Xu.' : 'Hai người chơi sẽ đặt Xu. Khi có người thứ ba, hệ thống hoàn Xu đã giữ và bàn chơi chuyển sang miễn phí.'}</small>}
                   <Field id="room-name" label="Tên phòng">
                     <Input

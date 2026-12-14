@@ -73,7 +73,7 @@ export default function PublicRoomList({
         const stakeLabel = room.botVsBot ? '' : room.virtualRoom && room.botPractice ? 'Miễn phí'
           : room.xuStake ? `Cược ${room.virtualRoom ? room.xuStake.toLocaleString('vi-VN') : formatCompactCoins(room.xuStake)} Xu` : ''
         const format = roomFormat(room)
-        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : room.game === 'UNO' ? 'M' : '✎'
+        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : room.game === 'UNO' ? 'M' : room.game === 'MEONO' ? '🐾' : '✎'
         const versus = room.playerCount >= 2
         return (
         <button
@@ -96,7 +96,7 @@ export default function PublicRoomList({
             </span>
           </span>
           <span className="room-versus" aria-hidden="true">
-            {room.game === 'UNO' ? (
+            {room.game === 'UNO' || room.game === 'MEONO' ? (
               /* UNO tables seat up to 6: show every seat (filled avatars,
                  then dashed empties) instead of the two-player VS layout. */
               <span className="room-player-stack">

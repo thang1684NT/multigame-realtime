@@ -19,7 +19,7 @@ export class AdminOperationsService {
     const i = pageQuery
       .extend({
         q: z.string().trim().max(80).default(''),
-        game: z.enum(['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI', 'UNO']).optional()
+        game: z.enum(['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO']).optional()
       })
       .parse(query)
     const local: RoomSummary[] = (this.store?.allRooms() ?? []).map(roomSummary)
@@ -90,7 +90,7 @@ export class AdminOperationsService {
     const i = pageQuery
       .extend({
         q: z.string().trim().max(80).optional(),
-        game: z.enum(['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI', 'UNO']).optional(),
+        game: z.enum(['CHESS', 'CARO', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO']).optional(),
         mode: z.enum(['CASUAL', 'RANKED']).optional(),
         status: z.enum(['IN_GAME', 'FINISHED', 'ABORTED']).optional(),
         accountId: z.string().uuid().optional()

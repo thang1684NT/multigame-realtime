@@ -4,6 +4,7 @@ import { caroEngine, type CaroGameState } from '../caro/caro.engine.js'
 import { moveChess, startChess, type ChessState } from '../chess/chess.engine.js'
 import { pictionaryEngine, type PictionaryGameState } from '../pictionary/pictionary.engine.js'
 import { unoBotAction } from '../uno/uno.bot.js'
+import { meoAction, meoView, playMeo, startMeo, type MeoGame } from '../meono/meono.engine.js'
 import { startUno, unoOnAction, unoPublicState, type UnoGameState } from '../uno/uno.engine.js'
 import { caroBot, chessBot } from '../shared/bot.providers.js'
 
@@ -118,7 +119,25 @@ export const unoDefinition = {
   start: startUno
 } satisfies GameDefinition<UnoGameState, z.infer<typeof unoActionSchema>, { turnSeconds: number }> & { start: typeof startUno }
 
+export const meoDefinition = {
+  key: 'MEONO', version: 1, actionSchema: meoAction,
+  configSchema: z.strictObject({ turnSeconds: z.number().int().min(10).max(300) }),
+  validateAction(state, actor, input) {
+    const action = meoAction.parse(input)
+    playMeo(structuredClone(state), actor, action)
+    return action
+  },
+  applyAction(state, actor, action) {
+    const next = structuredClone(state)
+    playMeo(next, actor, action)
+    return next
+  },
+  getOutcome: state => state.core.phase.t === 'over' ? state.seats[state.core.phase.winner].socketId : null,
+  serializeState: structuredClone, visibleStateForPlayer: meoView, start: startMeo
+} satisfies GameDefinition<MeoGame, z.infer<typeof meoAction>, { turnSeconds: number }> & { start: typeof startMeo }
+
 export const gameDefinitions = {
+  MEONO: meoDefinition,
   CARO: caroDefinition,
   CHESS: chessDefinition,
   PICTIONARY: pictionaryDefinition,

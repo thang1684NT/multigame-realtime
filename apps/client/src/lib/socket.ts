@@ -64,7 +64,7 @@ function emitWithAck<T>(socket: Socket, event: string, payload?: unknown): Promi
       reject(new Error('Mất kết nối tới máy chủ.'))
       return
     }
-    const retryable = ['caro:move', 'chess:move', 'xiangqi:move', 'uno:action'].includes(event) &&
+    const retryable = ['caro:move', 'chess:move', 'xiangqi:move', 'uno:action', 'meono:action'].includes(event) &&
       Boolean(payload && typeof payload === 'object' && 'clientActionId' in payload)
     let attempt = 0, settled = false
     let timeout: number

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 export const protocolVersion = 1
-export const gameKeySchema = z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO'])
+export const gameKeySchema = z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO'])
 export const roomInputSchema = z.strictObject({
   name: z.string().trim().min(1, 'Nhập tên phòng.').max(80, 'Tên phòng tối đa 80 ký tự.'),
   game: gameKeySchema,

@@ -42,7 +42,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
   handle(
     'matchmaking:join',
     z.strictObject({
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO']),
       mode: z.enum(['CASUAL', 'RANKED']),
       pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
       variant: z.enum(['OPEN', 'HIDDEN']).optional(),
@@ -60,6 +60,8 @@ export function registerMatchmakingGateway(context: GatewayContext) {
       const sequence = ++joinSequence
       const epoch = matchmakingCancelEpoch(queued, session.accountId)
       const uno = input.game === 'UNO'
+      const meo = input.game === 'MEONO'
+      if (meo && input.mode !== 'CASUAL') throw new Error('Mèo Nổ chỉ có chế độ chơi vui.')
       const rankedUno = uno && input.mode === 'RANKED'
       let members = [socket.id]
       if (input.partyCode) {
@@ -77,7 +79,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         if (uno && !members.includes(socket.id)) throw new Error('Tổ đội vừa thay đổi. Hãy tải lại.')
         if (members.some((id) => !id)) throw new Error('Mọi thành viên party phải đang kết nối.')
       }
-      const max = input.game === 'PICTIONARY' ? 8 : uno ? (rankedUno ? UNO_RANKED_PLAYERS : UNO_MAX_PLAYERS) : 2,
+      const max = input.game === 'PICTIONARY' ? 8 : meo ? 5 : uno ? (rankedUno ? UNO_RANKED_PLAYERS : UNO_MAX_PLAYERS) : 2,
         min = input.game === 'PICTIONARY' ? 3 : rankedUno ? UNO_RANKED_PLAYERS : uno ? UNO_MIN_PLAYERS : 2
       if (members.length > max) throw new Error('Party có quá nhiều người cho game này.')
       if (members.some((id) => store.getSocketRoomCode(id)))
@@ -169,7 +171,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         const { room } = store.createRoom({
           socketId: leader.id,
           nickname: leader.data.session.account.displayName,
-          name: 'Ghép trận ' + (uno ? 'MỘT!' : input.game),
+          name: 'Ghép trận ' + (uno ? 'MỘT!' : meo ? 'Mèo Nổ' : input.game),
           game: input.game,
           visibility: 'PRIVATE',
           settings: { mode: input.mode, ...(xuStake !== undefined ? { xuStake } : {}), ...(input.game === 'CHESS' ? input.clock ?? CHESS_CASUAL_DEFAULT : {}), ...(input.game === 'XIANGQI' ? { xiangqiVariant: input.variant ?? 'OPEN', ...(input.clock ?? XIANGQI_CASUAL_DEFAULT) } : {}) }
@@ -191,6 +193,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
           const candidate = io.sockets.sockets.get(id)!,
             member = store.member(id)!
           member.accountId = candidate.data.session.accountId
+          if (meo) member.avatarPath = candidate.data.session.account.avatarUrl ?? undefined
           member.registered = !candidate.data.session.account.isGuest
           member.connected = true
           member.ready = true

@@ -1,6 +1,6 @@
 import type { GameKey } from '@multigame/contracts'
 import { ArrowRight, LogIn, Plus, ScanLine, Search, Trophy, UsersRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Field, Select } from '../../components/ui/Field'
 import { formatCompactCoins, XU_STAKE_PRESETS } from '../xu/hooks'
 import { CHESS_POOLS, type ChessPool, type ChessCasualClock } from '@multigame/contracts/chess'
@@ -26,9 +26,13 @@ import XiangqiHub from '../xiangqi/XiangqiHub'
 import UnoHub from '../uno-hub/UnoHub'
 import { UNO_RANKS, unoRank } from '@multigame/contracts/uno'
 
+const MeoHub = lazy(() => import('../meono-hub/MeoHub'))
+
 export default function GameHubPage() {
   const { game } = useParams()
   const { search, hash } = useLocation()
+  if (game === GAME_META.MEONO.slug) return <Suspense fallback={<Loading />}><MeoHub /></Suspense>
+  if (game?.toLowerCase() === 'meono') return <Navigate replace to="/games/meo-no" />
   if (game?.toLowerCase() === 'xiangqi') return <XiangqiHub />
   if (game?.toLowerCase() === 'uno') return <Navigate replace to={{ pathname: `/games/${GAME_META.UNO.slug}`, search, hash }} />
   if (game?.toLowerCase() === GAME_META.UNO.slug) return <UnoHub />

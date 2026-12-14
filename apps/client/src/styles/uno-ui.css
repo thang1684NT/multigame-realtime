@@ -216,9 +216,9 @@
   color: var(--uno-on-dark);
 }
 
-/* ---------- UNO room cards: six-seat player stack ---------- */
-.room-preview-uno .room-player-stack { display: inline-flex; align-items: center; }
-.room-preview-uno .room-slot {
+/* Shared seat stack for multiplayer card games. */
+.room-preview .room-player-stack { display: inline-flex; align-items: center; }
+.room-preview .room-slot {
   position: relative;
   display: grid;
   place-items: center;
@@ -233,10 +233,11 @@
   font-weight: 800;
   overflow: hidden;
 }
-.room-preview-uno .room-slot + .room-slot { margin-left: -7px; }
-.room-preview-uno .room-slot.is-empty { border-style: dashed; background: transparent; opacity: 0.75; }
+.room-preview .room-slot + .room-slot { margin-left: -7px; }
+.room-preview .room-slot.is-empty { border-style: dashed; background: transparent; opacity: 0.75; }
+.room-preview .room-slot.is-host { border-color: var(--accent); z-index: 1; }
 .room-preview-uno .room-slot.is-host { border-color: var(--uno-yellow); box-shadow: 0 0 0 1px var(--uno-yellow); z-index: 1; }
-.room-preview-uno .room-slot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.room-preview .room-slot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 /* ---------- Display type: Baloo 2 for UNO headings ---------- */
 .uno-hub-shell .mot-wordmark,

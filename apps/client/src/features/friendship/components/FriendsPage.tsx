@@ -34,7 +34,7 @@ const PRESENCE = {
   OFFLINE: { label: 'Ngoại tuyến', tone: 'offline' }
 }
 const GAME_LABEL: Record<string, string> = {
-  CHESS: 'Cờ vua', XIANGQI: 'Cờ tướng', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', UNO: 'MỘT!'
+  CHESS: 'Cờ vua', XIANGQI: 'Cờ tướng', CARO: 'Caro', PICTIONARY: 'Vẽ đoán chữ', UNO: 'MỘT!', MEONO: 'Mèo Nổ'
 }
 const actionKey = (item: Friend, action: string) => item.id + ':' + action
 const isFriendWithPlayer = (item: Friend): item is FriendWithPlayer => Boolean(item.player)

@@ -36,7 +36,7 @@ export function GameBackButton({ roomCode, label = 'Quay lại' }: { roomCode?: 
     const isPlayer = Boolean(room && socketId && room.players.some(player => player.socketId === socketId))
     // During play, Back keeps the seat and socket alive. Leaving the match has its own explicit control.
     const board = room?.caroState ?? room?.chessState ?? room?.xiangqiState
-    const activeMatch = (board && !board.winner) || (room?.pictionaryState && room.pictionaryState.status !== 'FINISHED')
+    const activeMatch = (board && !board.winner) || (room?.pictionaryState && room.pictionaryState.status !== 'FINISHED') || (room?.meoState && room.meoState.phase !== 'over')
     if (inThisRoom && isPlayer && !activeMatch) {
       const confirmed = dialog ? await dialog.confirm('Bạn muốn rời phòng chơi?') : window.confirm('Bạn muốn rời phòng chơi?')
       if (!confirmed) return

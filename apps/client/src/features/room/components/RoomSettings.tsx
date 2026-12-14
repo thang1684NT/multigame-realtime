@@ -24,6 +24,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
     (room.chessState && !room.chessState.winner) ||
     (room.xiangqiState && !room.xiangqiState.winner) ||
     room.unoState?.status === 'PLAYING' ||
+    (room.meoState && room.meoState.phase !== 'over') ||
     room.pictionaryState?.status === 'DRAWING'
   )
   if (room.matchmakingManaged) return <p className="hint">Phòng xếp hạng dùng cấu hình cố định của hệ thống. Kết thúc ván để tìm đối thủ mới.</p>
@@ -151,7 +152,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   {['PICTIONARY', 'XIANGQI', 'UNO'].includes(selectedGame) && <option value="RANKED">Xếp hạng</option>}
                 </Select>
               </Field>
-              {!['CHESS', 'XIANGQI', 'UNO'].includes(selectedGame) && <Field id="settings-time" label="Đồng hồ">
+              {!['CHESS', 'XIANGQI', 'UNO', 'MEONO'].includes(selectedGame) && <Field id="settings-time" label="Đồng hồ">
                 <Select
                   id="settings-time"
                   name="seconds"
@@ -178,7 +179,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                 </Select>
               </Field>}
               {selectedGame === 'UNO' && rankedUno && <p className="hint">4 người có tài khoản · 30 giây/lượt · Không đặt Xu</p>}
-              {!['CHESS', 'XIANGQI', 'UNO'].includes(selectedGame) && <Field id="settings-increment" label="Cộng giây sau nước đi">
+              {!['CHESS', 'XIANGQI', 'UNO', 'MEONO'].includes(selectedGame) && <Field id="settings-increment" label="Cộng giây sau nước đi">
                 <Select
                   id="settings-increment"
                   name="increment"
@@ -204,7 +205,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               />
               Cho phép khán giả
             </label>
-            {selectedGame !== 'UNO' && <><label className="check-label">
+            {selectedGame !== 'UNO' && selectedGame !== 'MEONO' && <><label className="check-label">
               <input type="checkbox" name="undo" defaultChecked={room.settings?.allowUndo} />
               Cho phép đề nghị đi lại Caro chơi vui
             </label>

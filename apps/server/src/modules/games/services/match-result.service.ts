@@ -10,6 +10,8 @@ import { settleStakeTx, SYSTEM_BOT_WINNER } from '../../xu/xu.service.js'
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue
 export function outcome(room: ActiveRoom) {
+  const meo = room.meoState
+  if (meo?.core.phase.t === 'over') return { winners: [meo.seats[meo.core.phase.winner].socketId], draw: false, reason: room.finishReason ?? 'LAST_SURVIVOR' }
   const state = room.caroState ?? room.chessState ?? room.xiangqiState
   if (state?.winner) {
     const winner =
@@ -54,6 +56,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
   if (!liveRoom.matchId) return
   const matchId = liveRoom.matchId
   const room = structuredClone(liveRoom)
+  if (room.meoState) room.players = room.meoState.seats
   if (room.game === 'UNO') {
     room.players = unoMatchPlayers(room)
     if (room.players.length > 2) {
@@ -100,13 +103,14 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
   // IN_GAME -> FINISHED transition). Attaching here would wrongly link a
   // freshly escrowed rematch stake to the just-finished match on re-persist.
   const result = outcome(room)
-  if (room.game !== 'UNO') await recordParticipants(prisma)
+  const cardGame = room.game === 'UNO' || room.game === 'MEONO'
+  if (!cardGame) await recordParticipants(prisma)
   if (!result) {
-    if (room.game === 'UNO') await serialTransaction(prisma, recordParticipants)
+    if (cardGame) await serialTransaction(prisma, recordParticipants)
     return
   }
   const settle = async (tx: Prisma.TransactionClient) => {
-    if (room.game === 'UNO') await recordParticipants(tx)
+    if (cardGame) await recordParticipants(tx)
     const endedAt = new Date()
     const changed = await tx.matchRecord.updateMany({
       where: { id: matchId, status: 'IN_GAME' },
@@ -115,12 +119,13 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         endedAt,
         result: json(result),
         participants: json(participants),
-        finalState: json(room.game === 'UNO' && room.unoState
+        finalState: json(room.meoState ? { winnerSocketId: result.winners[0], status: 'FINISHED' } : room.game === 'UNO' && room.unoState
           ? { status: room.unoState.status, ...unoGetResult(room.unoState), departedSocketIds: room.unoState.departedSocketIds }
           : room.caroState ?? room.chessState ?? room.xiangqiState ?? room.pictionaryState),
-        actions: json(room.actions ?? [])
+        actions: json(room.meoState ? room.meoState.log.map(text => ({ type: 'meono:public', actor: 'table', payload: { text } })) : room.actions ?? [])
       }
     })
+    if (room.game === 'MEONO') return []
     if (!changed.count) {
       if (room.game === 'XIANGQI') return restoreXiangqiRatings(tx, room)
       if (room.game !== 'CHESS' || !room.settings?.chessPool) {
@@ -308,7 +313,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
     return chessResults?.length ? chessResults : genericResults
   }
   // A departed seat may finish another round before this one settles. Retry conflicting Elo updates.
-  const ratingResults = room.game === 'UNO' ? await serialTransaction(prisma, settle) : await prisma.$transaction(settle)
+  const ratingResults = cardGame ? await serialTransaction(prisma, settle) : await prisma.$transaction(settle)
   if (ratingResults?.length && liveRoom.matchId === matchId) {
     liveRoom.ratingResults = ratingResults.map(result => {
       const original = room.players.find(player => player.socketId === result.socketId)

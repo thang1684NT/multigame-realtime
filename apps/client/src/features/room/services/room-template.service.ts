@@ -2,6 +2,7 @@ import type { RoomInput } from '@multigame/contracts'
 import { roomInputSchema } from '@multigame/contracts/schemas'
 export type { RoomInput } from '@multigame/contracts'
 export const gameLabels = {
+  MEONO: 'Mèo Nổ',
   XIANGQI: 'Cờ tướng',
   CHESS: 'Cờ vua',
   CARO: 'Caro',

@@ -1,0 +1,1 @@
+Adapted from [iffypixy/ekittens (now sansblues)](https://github.com/sansblues/ekittens/tree/6f8721118f989a8fb6febc19c1197b1a4fb16d38/src), `engine.ts` and `bot.ts`, MIT (see LICENSE). Local changes include NodeNext imports, ES2022 array operations and a two-card reserve limit. Artwork comes from the platform's separate Đen Đỏ v2 pack.

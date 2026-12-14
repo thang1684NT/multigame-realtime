@@ -41,7 +41,7 @@ export function createMatchHistoryService(
     getMatches: (async (req, _res, ctx) => {
       const query = z
         .strictObject({
-          game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO']).optional(),
+          game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO', 'MEONO']).optional(),
           mode: z.enum(['CASUAL', 'RANKED']).optional(),
           before: uuid.optional(),
           limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -72,6 +72,11 @@ export function createMatchHistoryService(
         return { error: 'Không tìm thấy trận.' }
       }
       if (match.game === 'UNO') return { ...match, ...unoReplay(match.finalState, match.actions) }
+      if (match.game === 'MEONO') {
+        const final = z.object({ status: z.literal('FINISHED'), winnerSocketId: z.string() }).safeParse(match.finalState)
+        const actions = z.array(z.object({ type: z.literal('meono:public'), actor: z.literal('table'), payload: z.object({ text: z.string() }) })).safeParse(match.actions)
+        return { ...match, finalState: final.success ? final.data : null, actions: actions.success ? actions.data : [] }
+      }
       return match
     }) satisfies ServiceOperation
   }

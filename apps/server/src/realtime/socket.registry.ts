@@ -1,4 +1,5 @@
 import { type PrismaClient } from '@prisma/client'
+import { registerMeoGateway } from './gateways/meono.gateway.js'
 import { randomUUID } from 'node:crypto'
 import type { Server } from 'socket.io'
 import { z } from 'zod'
@@ -55,7 +56,7 @@ export async function installPlatform(
   const invites = new RoomInvites(prisma, store)
   const disconnected = new Map<string, number>()
   let stopped = false
-  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']
+  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO']
   const queued = new Map<string, QueueEntry>()
   const stockfish = new StockfishService(undefined, { budget: botResourceBudget })
   const xiangqiBots = new XiangqiBots(undefined, { budget: botResourceBudget })
@@ -155,7 +156,7 @@ export async function installPlatform(
         publish(remaining)
       }
       getLobbyPublisher(rawIo, store).markChanged()
-      if (abort && command.type === 'room:kick' && room.unoState) {
+      if (abort && command.type === 'room:kick' && (room.unoState || room.meoState)) {
         const terminal = unoDepartureProjection(room, remaining)
         return terminal ? { __runtimeResult: 'room-command-v1', response, projection: terminal } : response
       }
@@ -301,6 +302,7 @@ export async function installPlatform(
       enabledGames: () => enabledGames
     }
     registerRoomsGateway(gatewayContext)
+    registerMeoGateway(gatewayContext)
     registerChatGateway(gatewayContext)
     registerGamesGateway(gatewayContext)
     registerMatchmakingGateway(gatewayContext)

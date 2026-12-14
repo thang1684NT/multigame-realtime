@@ -12,6 +12,16 @@ export type GameMeta = {
 }
 
 export const GAME_META: Record<GameKey, GameMeta> = {
+  MEONO: {
+    name: 'Mèo Nổ', people: '2–5 người', art: 'meono', eyebrow: 'MÈO NỔ · ĐEN ĐỎ', minimum: 2,
+    slug: 'meo-no', tagline: 'Rút bài, gỡ bom, sống sót!',
+    rules: ['Mỗi người nhận 7 lá và 1 Gỡ Bom. Người cuối cùng còn lại sẽ thắng.',
+      'Đánh tùy ý từng lá hành động rồi rút 1 lá để kết thúc lượt. Hết bài trên tay vẫn chơi tiếp.',
+      'Có 5 giây để đánh Không! Mỗi lần phản đòn lại mở 5 giây mới. Số lần chặn lẻ sẽ hủy hành động.',
+      'Ghép 2 mèo cùng loại để bốc mù. Ghép 3 để gọi tên một lá. Nếu đối thủ không có lá đó, bạn mất bộ ba.',
+      'Tấn Công cộng dồn số lượt còn nợ. Bỏ Lượt chỉ xóa một lượt.',
+      'Hết giờ hệ thống tự rút hoặc chọn giúp. Ba lần liên tiếp bỏ mặc lựa chọn sẽ bị loại.']
+  },
   XIANGQI: {
     name: 'Cờ tướng', people: '2 người', art: 'xiangqi', eyebrow: 'SỞ HÀ · HÁN GIỚI', minimum: 2,
     slug: 'xiangqi', tagline: 'Một bàn cờ, vạn thế trận.',

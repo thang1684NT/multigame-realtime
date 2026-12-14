@@ -110,6 +110,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       (room.chessState && !room.chessState.winner) ||
       (room.xiangqiState && !room.xiangqiState.winner) ||
       room.unoState?.status === 'PLAYING' ||
+      (room.meoState && room.meoState.core.phase.t !== 'over') ||
       room.pictionaryState?.status === 'DRAWING' ||
       room.pictionaryState?.status === 'ROUND_END'
     )
@@ -128,13 +129,13 @@ export function registerRoomsGateway(context: GatewayContext) {
     // Practice rooms (UNO botPractice) are exempt: the host must press start explicitly, so
     // pre-readying then adding a bot cannot pull them into the round. Casual/ranked rooms
     // with virtual players keep the ready-means-start behaviour.
-    if (!(room.game === 'UNO' && (room.settings?.botPractice || room.settings?.mode === 'RANKED')) && !room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
+    if (room.game !== 'MEONO' && !(room.game === 'UNO' && (room.settings?.botPractice || room.settings?.mode === 'RANKED')) && !room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
       await fundRoom(prisma, room)
       const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
       if (!started.ok) throw new Error(started.error)
       return room
     }
-    if (outcome(room) && room.players.every(player => player.ready)) {
+    if (outcome(room) && room.players.length >= 2 && room.players.every(player => player.ready)) {
       const previousMatch = room.matchId
       // Commit the finished match before replacing its state with the rematch.
       await persistMatch(prisma, structuredClone(room))
@@ -150,7 +151,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     'room:configure',
     z.strictObject({
       ...codeSchema.shape,
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO', 'MEONO']),
       settings: settingsSchema
     }),
     async (input) => {
@@ -189,6 +190,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       )
         throw new Error('Không thay đổi người chơi giữa ván Ranked.')
       if (input.action === 'KICK') {
+        if (room.meoState && !outcome(room) && room.players.includes(target)) throw new Error('Không thể mời người chơi ra giữa ván Mèo Nổ.')
         if (room.unoState?.status === 'PLAYING' && room.players.includes(target)) throw new Error('Không thể mời người chơi ra giữa ván MỘT!.')
         store.leaveRoom(input.target)
         io.to(input.target).emit('room:kicked')

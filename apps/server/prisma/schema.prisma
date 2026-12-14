@@ -13,6 +13,7 @@ enum Game {
   CHESS
   XIANGQI
   UNO
+  MEONO
 }
 
 enum Visibility {

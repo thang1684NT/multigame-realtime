@@ -88,6 +88,7 @@ export default function RoomPage() {
   // A configuration update can switch the entire room layout while its dialog is open.
   if (room.game === 'XIANGQI') return <XiangqiRoom room={room} panel={panel === 'chat' ? null : panel} setPanel={setPanel} />
   if (room.game === 'UNO') return <UnoRoom room={room} panel={panel === 'chat' ? null : panel} setPanel={setPanel} />
+  if (room.game === 'MEONO') return <Suspense fallback={<Loading label="Đang mở bàn Mèo Nổ…" />}><gameRegistry.MEONO.Component /></Suspense>
   const meta = GAME_META[room.game],
     Game = gameRegistry[room.game].Component,
     host = room.hostSocketId === socket?.id,

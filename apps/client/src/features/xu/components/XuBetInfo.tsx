@@ -4,7 +4,7 @@ import { formatCompactCoins, XU_MIN_STAKE } from '../hooks'
 
 /** The table's stake, shown once in the room header info (ranked/bot-practice rooms are free). */
 export function RoomStakeChip({ room }: { room: ActiveRoom }) {
-  if (room.game === 'PICTIONARY') return null
+  if (room.game === 'PICTIONARY' || room.game === 'MEONO') return null
   if (room.settings?.mode === 'RANKED') return <span className="xu-bet-badge ranked">Đấu hạng · Miễn phí</span>
   if (room.settings?.botPractice) return <span className="xu-bet-badge">Phòng tập luyện · Miễn phí</span>
   if (room.game === 'UNO' && ((room.unoState?.seats.length ?? room.players.length) > 2 || !room.settings?.xuStake))

@@ -1,5 +1,5 @@
 export type { UnoAction, UnoCard, UnoColor, UnoCardType, UnoPublicState, UnoSeat, UnoPlacement } from './uno.js'
-export type GameKey = 'CARO' | 'CHESS' | 'PICTIONARY' | 'XIANGQI' | 'UNO'
+export type GameKey = 'CARO' | 'CHESS' | 'PICTIONARY' | 'XIANGQI' | 'UNO' | 'MEONO'
 export type RoomInput = { name: string; game: GameKey; visibility: 'PUBLIC' | 'PRIVATE' }
 export type Stone = 'X' | 'O'
 export type Coord = { row: number; col: number }
@@ -128,6 +128,7 @@ export type ActiveRoom = {
   matchId?: string
   chessState?: ChessState | null
   unoState?: import('./uno.js').UnoPublicState | null
+  meoState?: import('./meono.js').MeoView | null
   xiangqiState?: import('./xiangqi.js').XiangqiState | null
   spectators?: PlayerInfo[]
   settings?: {

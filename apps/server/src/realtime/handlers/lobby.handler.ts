@@ -134,6 +134,8 @@ function identifyMember(socket: Socket, store: LobbyStore) {
     session = socket.data.session
   if (member && socket.data.platform && session?.accountId) {
     member.accountId = session.accountId
+    const code = store.getSocketRoomCode(socket.id)
+    if (code && store.getRoom(code)?.game === 'MEONO' && session.account.avatarUrl) member.avatarPath = session.account.avatarUrl
     member.registered = !session.account.isGuest
     member.connected = true
   }
@@ -363,6 +365,10 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         }
         if (result.game === 'CARO') {
           sendAck(ack, { ok: true, caroState: result.caroState })
+          return
+        }
+        if (result.game === 'MEONO') {
+          sendAck(ack, { ok: true })
           return
         }
         if (result.game === 'UNO') {

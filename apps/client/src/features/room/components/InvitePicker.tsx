@@ -19,6 +19,8 @@ export function InvitePicker({ room }: { room: ActiveRoom }) {
       ) ?? []
   return friends.isLoading ? (
     <Loading />
+  ) : friends.isError ? (
+    <div role="alert">Không tải được danh sách bạn. <Button onClick={() => void friends.refetch()}>Thử lại</Button></div>
   ) : available.length ? (
     <div>
       {available.map(

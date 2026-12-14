@@ -243,6 +243,7 @@ export class RoomInvites {
       const member = this.store.member(socketId)
       if (!member) fail(409, 'ROOM_ADMISSION_DENIED', 'Không thể tham gia phòng.')
       member.accountId = account.id
+      if (destination.game === 'MEONO' && account.avatarUrl) member.avatarPath = account.avatarUrl
       member.registered = !account.isGuest
       member.connected = true
       // Claim this issuance together with both room events and the wallet holds.

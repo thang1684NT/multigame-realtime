@@ -419,7 +419,7 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
       const moderated = event === 'room:moderate' && payload.action === 'KICK' && code ? runtime.store.getRoom(code) : undefined
       const kickedMatch = moderated?.matchId && !outcome(moderated) && moderated.players.some(player => player.socketId === payload.target)
         ? structuredClone(moderated) : undefined
-      const leavingUno = event === 'room:leave' && current?.unoState?.status === 'PLAYING' &&
+      const leavingUno = event === 'room:leave' && (current?.unoState?.status === 'PLAYING' || (current?.meoState && !outcome(current))) &&
         current.players.some(player => player.socketId === socket.id) ? current : undefined
       if (event === 'room:leave' && code && !leavingUno) {
         const room = runtime.store.getRoom(code)
