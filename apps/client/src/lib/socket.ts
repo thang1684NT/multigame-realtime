@@ -134,6 +134,10 @@ export const lobbyClient = {
       clientActionId: crypto.randomUUID()
     }).then((res) => res.caroState),
 
+  playUnoAction: (socket: Socket, input: { code: string; action: import('@multigame/contracts/uno').UnoAction }) =>
+    emitWithAck<{ unoState: import('@multigame/contracts/uno').UnoPublicState }>(socket, 'uno:action', input)
+      .then((res) => res.unoState),
+
   sendDrawStroke: (socket: Socket, input: { code: string } & DrawStroke) =>
     emitWithAck<{ stroke: DrawStroke }>(socket, 'draw:stroke', input),
 

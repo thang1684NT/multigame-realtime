@@ -7,4 +7,4 @@ export const XU_MAX_STAKE = 20000
 export const XU_STAKE_PRESETS = [200, 500, 1000, 1500, 2000]
 export const XU_DEFAULT_STAKE = 200
 export const XU_RAKE_BPS = 500
-export const XU_STAKE_GAMES = ['CARO', 'CHESS', 'XIANGQI'] as const
+export const XU_STAKE_GAMES = ['CARO', 'CHESS', 'XIANGQI', 'UNO'] as const

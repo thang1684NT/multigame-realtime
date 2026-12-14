@@ -91,7 +91,7 @@ export default function HistoryPage() {
         {items.map((match) => (
           <article className="history-row" key={match.id}>
             <span className={`room-game-icon ${match.game.toLowerCase()}`} aria-hidden="true">
-              {match.game === 'CHESS' ? '♞' : match.game === 'XIANGQI' ? '帥' : match.game === 'CARO' ? '×' : '✎'}
+              {match.game === 'CHESS' ? '♞' : match.game === 'XIANGQI' ? '帥' : match.game === 'CARO' ? '×' : match.game === 'UNO' ? 'M' : '✎'}
             </span>
             <div>
               <h2>

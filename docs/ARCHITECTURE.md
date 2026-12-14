@@ -19,7 +19,7 @@ React/Vite TypeScript và Node/Express/Socket.IO chạy bằng npm workspaces. H
 
 Provider giữ socket qua các lần chuyển trang và đổi theme. React Query giữ dữ liệu API; room/game state đến từ server. Feature có public entry `index.ts`; auth/room slice được ghép vào store gốc để có một nguồn dữ liệu session và room. Chess có store UI cho trạng thái gửi lệnh/lỗi, hook tính legal moves/capture từ FEN/PGN và component SVG riêng.
 
-UNO/Quiz là vị trí mở rộng được yêu cầu trong cây thư mục, chưa đăng ký thành game chơi được. Pictionary hiện có vẫn được giữ.
+UNO (hiển thị là MỘT!, 2–6 người) đã đăng ký thành game chơi được ở cả client và server registry; Quiz vẫn là vị trí mở rộng chưa triển khai. Chi tiết MỘT! xem `docs/UNO.md`. Pictionary hiện có vẫn được giữ.
 
 ## Server
 

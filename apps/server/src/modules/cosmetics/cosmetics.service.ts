@@ -9,12 +9,13 @@ import { ensureXuWallet } from '../xu/xu.service.js'
 
 export type SkinCategoryValue = z.infer<typeof skinCategory>
 export function gameOfCategory(category: string): SkinGame {
+  if (category.startsWith('UNO_')) return 'UNO'
   return category.startsWith('XQ_') ? 'XIANGQI' : 'CHESS'
 }
 export function skinGameOf(skin: Pick<SkinRecord, 'game' | 'category'>): SkinGame {
-  return (skin.game === 'XIANGQI' || skin.game === 'CHESS' ? skin.game : gameOfCategory(skin.category)) as SkinGame
+  return (skin.game === 'XIANGQI' || skin.game === 'CHESS' || skin.game === 'UNO' ? skin.game : gameOfCategory(skin.category)) as SkinGame
 }
-const bundleGameSchema = z.enum(['CHESS', 'XIANGQI'])
+const bundleGameSchema = z.enum(['CHESS', 'XIANGQI', 'UNO'])
 function completionPriceFor(price: number, items: Array<{ weight: number }>, ownedSkinIds: Set<string>, itemSkinIds: Array<{ skinId: string; weight: number }>): number {
   const totalWeight = items.reduce((sum, item) => sum + Math.max(1, item.weight), 0) || 1
   const missingWeight = itemSkinIds.filter(item => !ownedSkinIds.has(item.skinId)).reduce((sum, item) => sum + Math.max(1, item.weight), 0)
@@ -120,7 +121,7 @@ export class CosmeticsService {
     const ownedSkinIds = new Set(ownedSkins.map(e => e.skinId)), ownedBundleIds = new Set(ownedBundles.map(e => e.bundleId))
     const equippedByGame: Record<string, Set<string>> = {}
     for (const entry of equipped) {
-      const g = entry.game === 'CHESS' || entry.game === 'XIANGQI' ? entry.game : gameOfCategory(entry.category)
+      const g = entry.game === 'CHESS' || entry.game === 'XIANGQI' || entry.game === 'UNO' ? entry.game : gameOfCategory(entry.category)
       ;(equippedByGame[g] ??= new Set()).add(entry.category)
     }
     return bundles.map(bundle => this.bundleView(bundle, ownedSkinIds, ownedBundleIds, equippedByGame[bundle.game] ?? new Set()))
@@ -137,13 +138,14 @@ export class CosmeticsService {
     ])
     const equippedChess = await this.appearance(accountId, 'CHESS')
     const equippedXiangqi = await this.appearance(accountId, 'XIANGQI')
+    const equippedUno = await this.appearance(accountId, 'UNO')
     const items = owned.filter(entry => !game || skinGameOf(entry.skin) === game)
     return {
       balance: wallet?.balance ?? 0,
       xuBalance: xuWallet?.balance ?? 0,
       items: items.map(entry => ({ skin: skinView(entry.skin), acquiredAt: entry.acquiredAt.toISOString(), paid: entry.paid })),
-      equipped: game === 'CHESS' ? equippedChess : game === 'XIANGQI' ? equippedXiangqi : equippedKnown,
-      equippedByGame: { CHESS: equippedChess, XIANGQI: equippedXiangqi },
+      equipped: game === 'CHESS' ? equippedChess : game === 'XIANGQI' ? equippedXiangqi : game === 'UNO' ? equippedUno : equippedKnown,
+      equippedByGame: { CHESS: equippedChess, XIANGQI: equippedXiangqi, UNO: equippedUno },
       bundles
     }
   }

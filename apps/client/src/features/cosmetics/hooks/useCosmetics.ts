@@ -10,7 +10,7 @@ import { mediaUrl } from '../../../utils/media'
 import { useCosmeticSound } from '../store'
 import { resolveSkinEffects } from '../runtime/registry'
 
-export function useInventory(game?: 'CHESS' | 'XIANGQI') {
+export function useInventory(game?: 'CHESS' | 'XIANGQI' | 'UNO') {
   const account = useAppStore(state => state.account)
   return useApiQuery<SkinInventory>(
     game ? `cosmetics-inventory-${game}` : 'cosmetics-inventory',
@@ -18,7 +18,8 @@ export function useInventory(game?: 'CHESS' | 'XIANGQI') {
     Boolean(account && !account.isGuest)
   )
 }
-export function gameOfSkinCategory(category: string): 'CHESS' | 'XIANGQI' {
+export function gameOfSkinCategory(category: string): 'CHESS' | 'XIANGQI' | 'UNO' {
+  if (category.startsWith('UNO_')) return 'UNO'
   return category.startsWith('XQ_') ? 'XIANGQI' : 'CHESS'
 }
 
@@ -46,7 +47,7 @@ export function appearanceClasses(equipped: SkinLoadout = {}) {
 export function useViewLoadout() {
   const inventory = useInventory()
   const view = useBoardView(), room = useAppStore(state => state.room)
-  const game = room?.game === 'XIANGQI' ? 'XIANGQI' : room?.game === 'CHESS' ? 'CHESS' : undefined
+  const game = room?.game === 'XIANGQI' ? 'XIANGQI' : room?.game === 'CHESS' ? 'CHESS' : room?.game === 'UNO' ? 'UNO' : undefined
   const player = room?.players.find(player => player.socketId === view)
   const appearance = useQuery({ queryKey: ['cosmetics-appearance', player?.accountId, game], enabled: Boolean(view && player?.accountId),
     queryFn: ({ signal }) => platformApi<Appearance>('/cosmetics/appearance/' + player!.accountId + (game ? `?game=${game}` : ''), undefined, 'GET', signal), staleTime: 60000 })

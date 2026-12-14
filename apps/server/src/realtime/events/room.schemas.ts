@@ -29,7 +29,7 @@ export const createRoomSchema = z.strictObject({
   nickname: nicknameSchema,
   name: z.string({ error: 'Nhập tên phòng.' }).trim().min(1, 'Nhập tên phòng.')
     .max(MAX_ROOM_NAME_LENGTH, `Tên phòng tối đa ${MAX_ROOM_NAME_LENGTH} ký tự.`),
-  game: z.enum(['CARO', 'PICTIONARY', 'CHESS', 'XIANGQI'], { error: 'Chọn trò chơi hợp lệ.' }),
+  game: z.enum(['CARO', 'PICTIONARY', 'CHESS', 'XIANGQI', 'UNO'], { error: 'Chọn trò chơi hợp lệ.' }),
   password: z.string().min(1).max(64).optional(),
   settings: settingsSchema.optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE'], { error: 'Chọn công khai hoặc riêng tư.' })

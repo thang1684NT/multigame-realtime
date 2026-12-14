@@ -12,7 +12,7 @@ Dự án đã hoàn thiện phạm vi **P0–P2**; các hạng mục P3 như gi�
 
 ## Tính năng chính
 
-- **Bốn trò chơi**: Cờ vua, Cờ tướng (cờ ngửa/cờ úp), Caro 15×15 và Vẽ đoán chữ 3–8 người.
+- **Năm trò chơi**: Cờ vua, Cờ tướng (cờ ngửa/cờ úp), Caro 15×15, Vẽ đoán chữ 3–8 người và MỘT! (UNO) 2–6 người.
 - **Phòng thời gian thực**: phòng công khai/riêng tư, vào bằng mã 6 ký tự hoặc mật khẩu, sẵn sàng, khóa phòng, chế độ khán giả.
 - **Tài khoản**: khách chơi nhanh hoặc đăng ký/đăng nhập bằng username/email; hồ sơ, avatar, đổi tên có cooldown và quản lý phiên.
 - **Chat và reconnect**: chat lưu bền vững, phân quyền theo phòng, giữ chỗ kết nối lại 60 giây và khôi phục trạng thái ván.
@@ -20,7 +20,7 @@ Dự án đã hoàn thiện phạm vi **P0–P2**; các hạng mục P3 như gi�
 - **Lịch sử và phát lại**: lọc kết quả, xem nước đi, tua và phát lại ván đấu.
 - **Hành trình người chơi**: XP, cấp độ, chuỗi ngày hoạt động và nhiệm vụ hằng ngày nhận Xu.
 - **Xã hội**: bạn bè, lời mời, chặn người chơi, party giữ nhóm cùng trận và thông báo.
-- **Bot**: Caro ba mức độ, Stockfish cho Cờ vua, Pikafish/AB-JChess cho Cờ tướng.
+- **Bot**: Caro ba mức độ, Stockfish cho Cờ vua, Pikafish/AB-JChess cho Cờ tướng, BasicStrategy cho MỘT!.
 - **Quản trị**: dashboard, quản lý người dùng/vai trò/khóa tài khoản, phòng/trận, báo cáo, nhật ký, kháng cáo, ví, skin, mùa giải, bộ từ, thông báo và cấu hình hệ thống.
 - **Giao diện**: React + Vite, hỗ trợ Dark/Light, responsive và các trạng thái tải/rỗng/lỗi.
 
@@ -171,6 +171,7 @@ Bản hiện hành chạy một Node backend; queue matchmaking và trạng thá
 - [Trạng thái triển khai và kết quả kiểm thử](docs/IMPLEMENTATION_STATUS.md)
 - [Task hệ thống quản trị](docs/ADMIN_DASHBOARD_TASKS.md)
 - [Cờ tướng: luật, privacy, Elo, engine và migration](docs/XIANGQI.md)
+- [MỘT! (UNO): luật, rank, skin Neon Party và bot](docs/UNO.md)
 - [Quy trình hiệu chỉnh sức mạnh bot cờ tướng](docs/XIANGQI_CALIBRATION.md)
 - [Task nâng cấp hệ thống và UI](docs/NEXT_UPDATE_TASKS.md)
 - [Kế hoạch ví xu PayOS và shop skin](docs/PAYOS_WALLET_SKIN_BUNDLES_PLAN.md)

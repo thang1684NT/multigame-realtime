@@ -19,7 +19,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
   handle(
     'matchmaking:join',
     z.strictObject({
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']),
       mode: z.enum(['CASUAL', 'RANKED']),
       pool: z.enum(['BLITZ', 'RAPID', 'LONG']).optional(),
       variant: z.enum(['OPEN', 'HIDDEN']).optional(),
@@ -52,8 +52,8 @@ export function registerMatchmakingGateway(context: GatewayContext) {
           )
         if (members.some((id) => !id)) throw new Error('Mọi thành viên party phải đang kết nối.')
       }
-      const max = input.game === 'PICTIONARY' ? 8 : 2,
-        min = input.game === 'PICTIONARY' ? 3 : 2
+      const max = input.game === 'PICTIONARY' ? 8 : input.game === 'UNO' ? (input.mode === 'RANKED' ? 4 : 6) : 2,
+        min = input.game === 'PICTIONARY' ? 3 : input.game === 'UNO' && input.mode === 'RANKED' ? 4 : 2
       if (members.length > max) throw new Error('Party có quá nhiều người cho game này.')
       if (members.some((id) => store.getSocketRoomCode(id)))
         throw new Error('Hãy rời phòng hiện tại trước khi tìm trận.')
@@ -61,8 +61,8 @@ export function registerMatchmakingGateway(context: GatewayContext) {
         throw new Error('Thể thức chỉ dành cho cờ vua xếp hạng.')
       if (input.variant && input.game !== 'XIANGQI') throw new Error('Biến thể chỉ dành cho cờ tướng.')
       if (input.clock && (!['CHESS', 'XIANGQI'].includes(input.game) || input.mode !== 'CASUAL')) throw new Error('Đồng hồ tùy chỉnh chỉ dành cho cờ vua và cờ tướng chơi vui.')
-      const xuStake = input.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI'].includes(input.game) ? input.xuStake ?? 200 : undefined
-      if (input.xuStake !== undefined && xuStake === undefined) throw new Error('Đặt Xu chỉ dành cho trận thường Caro, Cờ vua và Cờ tướng.')
+      const xuStake = input.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI', 'UNO'].includes(input.game) ? input.xuStake ?? 200 : undefined
+      if (input.xuStake !== undefined && xuStake === undefined) throw new Error('Đặt Xu chỉ dành cho trận thường Caro, Cờ vua, Cờ tướng và MỘT!.')
       if (xuStake !== undefined) {
         const xu = new XuService(prisma)
         for (const memberId of members) {
@@ -99,7 +99,7 @@ export function registerMatchmakingGateway(context: GatewayContext) {
             (input.game !== 'XIANGQI' || (group.variant ?? 'OPEN') === (input.variant ?? 'OPEN')) &&
             (input.game !== 'CHESS' || clockKey(group.clock) === clockKey(input.clock)) &&
             (input.game !== 'XIANGQI' || clockKey(group.clock ?? XIANGQI_CASUAL_DEFAULT) === clockKey(input.clock ?? XIANGQI_CASUAL_DEFAULT)) &&
-            (group.xuStake ?? (group.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI'].includes(group.game) ? 200 : undefined)) === xuStake &&
+            (group.xuStake ?? (group.mode === 'CASUAL' && ['CARO', 'CHESS', 'XIANGQI', 'UNO'].includes(group.game) ? 200 : undefined)) === xuStake &&
             group.members.every((id) => io.sockets.sockets.has(id))
         )
         .sort((a, b) => b[1].members.length - a[1].members.length)

@@ -20,20 +20,24 @@ import { Inventory } from './components/Inventory'
 
 const GAME_TABS: Array<{ value: SkinGame; label: string }> = [
   { value: 'CHESS', label: 'Cờ vua' },
-  { value: 'XIANGQI', label: 'Cờ tướng' }
+  { value: 'XIANGQI', label: 'Cờ tướng' },
+  { value: 'UNO', label: 'MỘT!' }
 ]
+const gameLabel = (game: SkinGame) => game === 'XIANGQI' ? 'Cờ tướng' : game === 'UNO' ? 'MỘT!' : 'Cờ vua'
 const CATEGORY_ICONS: Record<string, typeof Grid2X2> = {
   BOARD: Grid2X2, PIECES: Crown, MOVE_EFFECT: Sparkles, CAPTURE_EFFECT: Zap, SOUND: Volume2,
   BOARD_FRAME: Frame, PLAYER_FRAME: UserRound,
   XQ_BOARD: Grid2X2, XQ_PIECES: Crown, XQ_MOVE_EFFECT: Sparkles, XQ_CAPTURE_EFFECT: Zap, XQ_SOUND: Volume2,
-  XQ_BOARD_FRAME: Frame, XQ_PLAYER_FRAME: UserRound
+  XQ_BOARD_FRAME: Frame, XQ_PLAYER_FRAME: UserRound,
+  UNO_TABLE: Grid2X2, UNO_CARDS: Package, UNO_UI: Sparkles, UNO_SOUND: Volume2
 }
 const categoryIcon = (category: string) => CATEGORY_ICONS[category] ?? Package
 const SHORT_CATEGORY_LABELS: Record<string, string> = {
   BOARD: 'Bàn cờ', PIECES: 'Quân cờ', MOVE_EFFECT: 'Nước đi', CAPTURE_EFFECT: 'Ăn quân', SOUND: 'Âm thanh',
   BOARD_FRAME: 'Khung bàn', PLAYER_FRAME: 'Khung người chơi',
   XQ_BOARD: 'Bàn cờ', XQ_PIECES: 'Quân cờ', XQ_MOVE_EFFECT: 'Nước đi', XQ_CAPTURE_EFFECT: 'Ăn quân', XQ_SOUND: 'Âm thanh',
-  XQ_BOARD_FRAME: 'Khung bàn', XQ_PLAYER_FRAME: 'Khung người chơi'
+  XQ_BOARD_FRAME: 'Khung bàn', XQ_PLAYER_FRAME: 'Khung người chơi',
+  UNO_TABLE: 'Bàn', UNO_CARDS: 'Bộ bài', UNO_UI: 'Giao diện', UNO_SOUND: 'Âm thanh'
 }
 const NAME_PREFIXES = [
   'Khung người chơi', 'Hiệu ứng nước đi tướng', 'Hiệu ứng ăn quân tướng', 'Hiệu ứng nước đi', 'Hiệu ứng ăn quân',
@@ -103,7 +107,7 @@ export default function CosmeticsPage() {
   const [params, setParams] = useSearchParams(), account = useAppStore(state => state.account)
   const registered = Boolean(account && !account.isGuest)
   const library = params.get('view') === 'inventory'
-  const game: SkinGame = params.get('game') === 'XIANGQI' ? 'XIANGQI' : 'CHESS'
+  const game: SkinGame = params.get('game') === 'XIANGQI' ? 'XIANGQI' : params.get('game') === 'UNO' ? 'UNO' : 'CHESS'
   const inventory = useInventory()
   const balance = inventory.data?.balance ?? 0
   const bundlesQuery = useApiQuery<{ bundles: SkinBundle[] }>(`cosmetics-bundles-${game}`, `/cosmetics/bundles?game=${game}`, !library)
@@ -180,12 +184,15 @@ export default function CosmeticsPage() {
       <nav className="shop-categories" aria-label="Chọn game">{GAME_TABS.map(tab => <button key={tab.value} className={game === tab.value ? 'active' : ''} aria-pressed={game === tab.value} onClick={() => setGame(tab.value)}>{tab.label}</button>)}</nav>
       {bundlesQuery.isLoading ? <Loading label="Đang mở cửa hàng…" /> : bundlesQuery.error ? <ErrorState message={bundlesQuery.error.message} retry={() => void bundlesQuery.refetch()} /> : !bundles.length ? <EmptyState title="Chưa có bộ skin được mở bán" description="Hãy quay lại sau để xem bộ sưu tập mới cho game này." /> : <>
         <div className="shop-showcase">
-          {game === 'XIANGQI' ? <XiangqiSkinPreview skin={resolveXiangqiSkin(preview)} /> : <SkinPreview equipped={preview} />}
+          {game === 'XIANGQI' ? <XiangqiSkinPreview skin={resolveXiangqiSkin(preview)} /> : game === 'UNO' ? (
+            <div className="uno-shop-preview" role="img" aria-label={`Xem trước ${selected?.name ?? 'MỘT!'}`}
+              style={{ backgroundImage: selected?.previewImage ? `url("${mediaUrl(selected.previewImage)}")` : undefined }} />
+          ) : <SkinPreview equipped={preview} />}
           <aside className="skin-detail bundle-detail surface">
             {selected && <>
               <div className="bundle-detail-hero" style={{ backgroundImage: selected.previewImage ? `url("${mediaUrl(selected.previewImage)}")` : undefined }}>
                 <span className={`skin-rarity rarity-${selected.rarity.toLowerCase()}`}>{RARITY_LABELS[selected.rarity]}</span>
-                <span className="bundle-game-chip">{game === 'XIANGQI' ? 'Cờ tướng' : 'Cờ vua'}</span>
+                <span className="bundle-game-chip">{gameLabel(game)}</span>
                 {selected.owned && <span className="bundle-owned-chip"><Check size={12} />Đã sở hữu</span>}
               </div>
               <small className="skin-collection">Bộ {selected.items.length} món</small>
@@ -209,7 +216,7 @@ export default function CosmeticsPage() {
             </>}
           </aside>
         </div>
-        <header className="shop-section-heading"><div><h2>{game === 'XIANGQI' ? 'Bộ cờ tướng' : 'Bộ cờ vua'}</h2><p>{bundles.length} bộ · Chọn để xem trước trên bàn cờ</p></div></header>
+        <header className="shop-section-heading"><div><h2>{game === 'XIANGQI' ? 'Bộ cờ tướng' : game === 'UNO' ? 'Bộ MỘT!' : 'Bộ cờ vua'}</h2><p>{bundles.length} bộ · Chọn để xem trước trên bàn cờ</p></div></header>
         <div className="skin-products">{bundles.map(bundle => <button key={bundle.id} className={`skin-product ${selected?.id === bundle.id ? 'selected' : ''}`} onClick={() => selectBundle(bundle.id)} aria-pressed={selected?.id === bundle.id}>
           <div className="skin-product-art" style={{ backgroundImage: bundle.previewImage ? `url("${mediaUrl(bundle.previewImage)}")` : undefined }}>
             {bundle.owned && <span className="skin-owned"><Check size={12} />{bundle.equipped ? 'Đang dùng' : 'Đã sở hữu'}</span>}

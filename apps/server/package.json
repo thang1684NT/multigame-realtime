@@ -10,6 +10,7 @@
     "db:setup": "tsx scripts/database.ts generate && tsx scripts/database.ts deploy",
     "db:migrate": "tsx scripts/database.ts deploy",
     "db:test:setup": "tsx scripts/setup-test-db.ts",
+    "simulate:uno": "tsx scripts/simulate-uno.ts",
     "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "test": "tsx scripts/test-local.ts",
     "test:load:local": "tsx scripts/load-local.ts",

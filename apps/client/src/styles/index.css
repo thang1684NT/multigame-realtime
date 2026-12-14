@@ -24,6 +24,7 @@
 @import './xiangqi-layout.css';
 @import './chess-casual.css';
 @import './xiangqi-casual.css';
+@import './uno-ui.css';
 
 * {
   box-sizing: border-box;
@@ -652,6 +653,11 @@ button.danger,
   min-height: 42px;
   cursor: pointer;
   font-size: 0.83rem;
+}
+.select-option > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .select-option[aria-selected='true'] {
   color: var(--accent);

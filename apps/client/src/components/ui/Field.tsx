@@ -56,6 +56,7 @@ export function Select({
   const trigger = useRef<HTMLButtonElement>(null),
     list = useRef<HTMLDivElement>(null),
     native = useRef<HTMLSelectElement>(null),
+    measureCanvas = useRef<CanvasRenderingContext2D | null>(null),
     search = useRef({ text: '', at: 0 })
   const choose = (index: number) => {
     const option = options[index]
@@ -137,8 +138,22 @@ export function Select({
         above = bounds.top - 16
       const upward = below < 180 && above > below,
         height = Math.min(300, upward ? above : below)
-      menu.style.width = bounds.width + 'px'
-      menu.style.left = Math.min(bounds.left, window.innerWidth - bounds.width - 8) + 'px'
+      /* A narrow trigger (pill filters) must not squeeze the listbox to
+         trigger width — options would wrap word by word. Widen to the
+         longest option (measured on canvas), capped to the viewport. */
+      const context = measureCanvas.current ??= document.createElement('canvas').getContext('2d')
+      let widest = bounds.width
+      if (context) {
+        // Measure with an option's font, not the trigger's (pill triggers
+        // are often smaller than the options they open).
+        const sample = menu.querySelector('.select-option')
+        context.font = window.getComputedStyle(sample ?? button).font
+        // Menu padding + option padding + gap + check icon.
+        for (const option of options) widest = Math.max(widest, context.measureText(option.text).width + 72)
+      }
+      const width = Math.min(window.innerWidth - 16, Math.max(bounds.width, Math.min(320, widest)))
+      menu.style.width = width + 'px'
+      menu.style.left = Math.max(8, Math.min(bounds.left, window.innerWidth - width - 8)) + 'px'
       menu.style.maxHeight = Math.max(100, height) + 'px'
       menu.style.top = upward ? 'auto' : bounds.bottom + 8 + 'px'
       menu.style.bottom = upward ? window.innerHeight - bounds.top + 8 + 'px' : 'auto'

@@ -21,6 +21,9 @@ import {
   type PictionaryPublicState,
   type ScoreEntry
 } from '../../../game-engines/pictionary/pictionary.engine.js'
+import { startUno, tickUno, unoOnAction, unoPublicState, unoCurrentSocketId, type UnoGameState } from '../../../game-engines/uno/uno.engine.js'
+import type { UnoAction, UnoPublicState } from '@multigame/contracts/uno'
+import { UNO_TURN_SECONDS } from '@multigame/contracts/uno'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { getWordPack } from '../../games/repositories/word.repository.js'
@@ -60,6 +63,7 @@ export type ActiveRoom = {
   passwordHash?: string
   spectators?: PlayerInfo[]
   chessState?: ChessState | null
+  unoState?: UnoGameState | null
   xiangqiState?: XiangqiState | null
   actions?: Array<{ actor: string; type: string; payload: unknown; at: number }>
   code: string
@@ -76,9 +80,10 @@ export type ActiveRoom = {
   createdAt: string
 }
 
-export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState'> & {
+export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState' | 'unoState'> & {
   hasPassword: boolean
   pictionaryState: PictionaryPublicState | null
+  unoState: UnoPublicState | null
 }
 
 export type PublicRoomSummary = {
@@ -130,7 +135,8 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
   CARO: 2,
   PICTIONARY: 8,
   CHESS: 2,
-  XIANGQI: 2
+  XIANGQI: 2,
+  UNO: 6
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
 
@@ -188,6 +194,11 @@ function setBoardClockDefault(room: ActiveRoom, settings: Partial<RoomSettings> 
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
+/** Disconnected UNO seats (departed seats are tracked inside the engine state). */
+export function unoInactiveSeats(room: ActiveRoom): Set<string> {
+  return new Set(room.players.filter((player) => player.connected === false).map((player) => player.socketId))
+}
+
 export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): PublicActiveRoom {
   return {
     finishReason: room.finishReason,
@@ -215,6 +226,9 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     caroState: room.caroState ? caroEngine.getPublicState(room.caroState) : null,
     pictionaryState: room.pictionaryState
       ? pictionaryEngine.getPublicState(room.pictionaryState, viewerSocketId)
+      : null,
+    unoState: room.unoState
+      ? unoPublicState(room.unoState, viewerSocketId, unoInactiveSeats(room))
       : null,
     createdAt: room.createdAt
   }
@@ -321,6 +335,7 @@ export class LobbyStore {
       passwordHash: input.password ? hashRoomPassword(input.password) : undefined,
       spectators: [],
       chessState: null,
+      unoState: null,
       code,
       name: input.name,
       game: input.game,
@@ -454,7 +469,12 @@ export class LobbyStore {
     if (room.hostSocketId === socketId) {
       room.hostSocketId = (room.players.find((player) => !player.isBot) ?? room.players[0]).socketId
     }
-    if (room.status === 'PLAYING' && wasPlayer) {
+    if (room.game === 'UNO' && room.unoState && room.unoState.status === 'PLAYING' && wasPlayer) {
+      // Departed seats stay in the rotation as inactive seats so the remaining
+      // players can finish the round; tickUno ends the game when one seat is left.
+      if (!room.unoState.departedSocketIds.includes(socketId)) room.unoState.departedSocketIds.push(socketId)
+      room.unoState = tickUno(room.unoState, { inactive: unoInactiveSeats(room) })
+    } else if (room.status === 'PLAYING' && wasPlayer) {
       room.status = 'WAITING'
       delete room.matchId
       delete room.ratingResults
@@ -463,6 +483,7 @@ export class LobbyStore {
       room.pictionaryState = null
       room.chessState = null
       room.xiangqiState = null
+      room.unoState = null
       xiangqiVaults.delete(room)
     }
     this.systemMessage(
@@ -482,6 +503,7 @@ export class LobbyStore {
     | { ok: true; game: 'XIANGQI'; room: ActiveRoom; xiangqiState: XiangqiState }
     | { ok: true; game: 'CARO'; room: ActiveRoom; caroState: CaroGameState }
     | { ok: true; game: 'PICTIONARY'; room: ActiveRoom; pictionaryState: PictionaryGameState }
+    | { ok: true; game: 'UNO'; room: ActiveRoom; unoState: UnoGameState }
     | { ok: false; error: string } {
     const normalizedCode = input.code.trim().toUpperCase()
     const room = this.rooms.get(normalizedCode)
@@ -502,7 +524,8 @@ export class LobbyStore {
       ((room.caroState && !room.caroState.winner) ||
         room.pictionaryState?.status === 'DRAWING' ||
         (room.chessState && !room.chessState.winner) ||
-        (room.xiangqiState && !room.xiangqiState.winner))
+        (room.xiangqiState && !room.xiangqiState.winner) ||
+        (room.unoState && room.unoState.status === 'PLAYING'))
     )
       return { ok: false, error: 'Ván đang diễn ra.' }
     if (
@@ -553,6 +576,7 @@ export class LobbyStore {
     room.matchId = randomUUID()
     room.actions = []
     room.xiangqiState = null
+    room.unoState = null
     xiangqiVaults.delete(room)
     if (room.game === 'XIANGQI') {
       if (room.settings?.mode === 'RANKED') Object.assign(room.settings, { timeSeconds: 1200, increment: 0, turnSeconds: 60 })
@@ -562,7 +586,7 @@ export class LobbyStore {
         room.settings?.timeSeconds ?? 1200, room.settings?.increment ?? 0, room.settings?.turnSeconds ?? XIANGQI_CASUAL_DEFAULT.turnSeconds, startsAt)
       room.xiangqiState = state
       xiangqiVaults.set(room, vault)
-      room.chessState = null; room.caroState = null; room.pictionaryState = null
+      room.chessState = null; room.caroState = null; room.pictionaryState = null; room.unoState = null
       room.status = 'PLAYING'
       updateMatchScore(room)
       return { ok: true, game: 'XIANGQI', room, xiangqiState: state }
@@ -586,6 +610,7 @@ export class LobbyStore {
       )
       room.caroState = null
       room.pictionaryState = null
+      room.unoState = null
       room.status = 'PLAYING'
       updateMatchScore(room)
       return { ok: true, game: 'CHESS', room, chessState: room.chessState }
@@ -616,7 +641,27 @@ export class LobbyStore {
       room.caroState = caroState
       updateMatchScore(room)
       room.pictionaryState = null
+      room.unoState = null
       return { ok: true, game: 'CARO', room, caroState: caroEngine.getPublicState(caroState) }
+    }
+
+    if (room.game === 'UNO') {
+      if (room.players.length < 2) {
+        return { ok: false, error: 'Cần ít nhất 2 người chơi để bắt đầu MỘT!.' }
+      }
+      if (room.settings?.mode === 'RANKED' && room.players.length !== 4) {
+        return { ok: false, error: 'MỘT! xếp hạng cần đúng 4 người chơi.' }
+      }
+      const unoState = startUno(
+        room.players.map((player) => ({ socketId: player.socketId, nickname: player.nickname })),
+        { startsAt, turnSeconds: room.settings?.turnSeconds ?? UNO_TURN_SECONDS }
+      )
+      room.status = 'PLAYING'
+      room.caroState = null
+      room.pictionaryState = null
+      room.unoState = unoState
+      updateMatchScore(room)
+      return { ok: true, game: 'UNO', room, unoState }
     }
 
     if (room.players.length < PICTIONARY_MIN_PLAYERS) {
@@ -632,6 +677,7 @@ export class LobbyStore {
     room.status = 'PLAYING'
     room.caroState = null
     room.pictionaryState = pictionaryState
+    room.unoState = null
     return { ok: true, game: 'PICTIONARY', room, pictionaryState }
   }
 
@@ -677,6 +723,55 @@ export class LobbyStore {
     this.recordAction(room, input.socketId, 'caro:move', { row: input.row, col: input.col })
     room.caroState = result.state
     return { ok: true, room, caroState: caroEngine.getPublicState(result.state) }
+  }
+
+  tickUnoRoom(room: ActiveRoom): boolean {
+    if (!room.unoState || room.unoState.status === 'FINISHED') return false
+    const before = JSON.stringify({
+      current: unoCurrentSocketId(room.unoState),
+      window: room.unoState.unoWindow,
+      winner: room.unoState.winnerSocketId,
+      last: room.unoState.lastAction
+    })
+    room.unoState = tickUno(room.unoState, { inactive: unoInactiveSeats(room) })
+    const after = JSON.stringify({
+      current: unoCurrentSocketId(room.unoState),
+      window: room.unoState.unoWindow,
+      winner: room.unoState.winnerSocketId,
+      last: room.unoState.lastAction
+    })
+    return before !== after
+  }
+
+  tickUnoGames() {
+    const changed: ActiveRoom[] = []
+    for (const room of this.rooms.values())
+      if (room.unoState?.status === 'PLAYING' && this.tickUnoRoom(room)) changed.push(room)
+    return changed
+  }
+
+  applyUnoAction(input: {
+    socketId: string
+    code: string
+    action: UnoAction
+  }): { ok: true; room: ActiveRoom; unoState: UnoGameState } | { ok: false; error: string } {
+    const normalizedCode = input.code.trim().toUpperCase()
+    const room = this.rooms.get(normalizedCode)
+    if (!room) return { ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' }
+    if (this.socketToRoom.get(input.socketId) !== normalizedCode)
+      return { ok: false, error: 'Bạn không thuộc phòng này.' }
+    if (room.status !== 'PLAYING' || !room.unoState)
+      return { ok: false, error: 'Ván MỘT! chưa được bắt đầu.' }
+    if (!room.players.some(player => player.socketId === input.socketId))
+      return { ok: false, error: 'Khán giả không được đánh bài.' }
+    this.tickUnoRoom(room)
+    if (room.unoState.status === 'FINISHED') return { ok: false, error: 'Ván MỘT! đã kết thúc.' }
+    const result = unoOnAction(room.unoState, input.socketId, input.action, { inactive: unoInactiveSeats(room) })
+    if (!result.ok) return result
+    room.unoState = result.state
+    this.recordAction(room, input.socketId, 'uno:action', input.action)
+    updateMatchScore(room)
+    return { ok: true, room, unoState: result.state }
   }
 
   applyPictionaryStroke(input: {
@@ -1107,7 +1202,8 @@ export class LobbyStore {
       (room.caroState && !room.caroState.winner) ||
       room.pictionaryState?.status === 'DRAWING' || room.pictionaryState?.status === 'ROUND_END' ||
       (room.chessState && !room.chessState.winner) ||
-      (room.xiangqiState && !room.xiangqiState.winner)
+      (room.xiangqiState && !room.xiangqiState.winner) ||
+      (room.unoState && room.unoState.status === 'PLAYING')
     )
       throw new Error('Không đổi cấu hình giữa ván.')
     if (room.players.length > MAX_PLAYERS_BY_GAME[game])
@@ -1123,6 +1219,7 @@ export class LobbyStore {
     room.pictionaryState = null
     room.chessState = null
     room.xiangqiState = null
+    room.unoState = null
     xiangqiVaults.delete(room)
     room.settings = {
       locked: false,
@@ -1250,6 +1347,9 @@ export class LobbyStore {
     if (room.xiangqiState && !room.xiangqiState.winner) {
       tickXiangqi(room.xiangqiState)
       return room.xiangqiState.winner ? room : null
+    }
+    if (room.unoState?.status === 'PLAYING') {
+      return this.tickUnoRoom(room) ? room : null
     }
     return null
   }

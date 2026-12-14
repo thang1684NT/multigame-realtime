@@ -121,7 +121,10 @@ export function registerRoomsGateway(context: GatewayContext) {
       return room
     }
     // Both sides ready (including a bot that already pressed ready): start immediately instead of hanging.
-    if (!room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
+    // Practice rooms (UNO botPractice) are exempt: the host must press start explicitly, so
+    // pre-readying then adding a bot cannot pull them into the round. Casual/ranked rooms
+    // with virtual players keep the ready-means-start behaviour.
+    if (!(room.game === 'UNO' && room.settings?.botPractice) && !room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
       await fundRoom(prisma, room)
       const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
       if (!started.ok) throw new Error(started.error)
@@ -143,7 +146,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     'room:configure',
     z.strictObject({
       ...codeSchema.shape,
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']),
       settings: settingsSchema
     }),
     async (input) => {

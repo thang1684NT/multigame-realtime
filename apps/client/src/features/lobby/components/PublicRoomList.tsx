@@ -70,7 +70,7 @@ export default function PublicRoomList({
         const needsSpectator = room.status === 'PLAYING' || room.playerCount >= room.maxPlayers
         const spectate = needsSpectator && Boolean(room.allowSpectators)
         const format = roomFormat(room)
-        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : '✎'
+        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : room.game === 'UNO' ? 'M' : '✎'
         const versus = room.playerCount >= 2
         return (
         <button

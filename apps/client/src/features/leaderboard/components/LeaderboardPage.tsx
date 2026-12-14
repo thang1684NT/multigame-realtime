@@ -2,8 +2,9 @@ import { CHESS_POOLS, type ChessPool } from '@multigame/contracts/chess'
 import { XIANGQI_VARIANTS, type XiangqiVariant } from '@multigame/contracts/xiangqi'
 import type { GameKey } from '@multigame/contracts'
 import {
-  ArrowRight, Crown, Grid2X2, Medal, Palette, RefreshCw, Swords, Trophy, UsersRound
+  ArrowRight, Crown, Grid2X2, Layers, Medal, Palette, RefreshCw, Swords, Trophy, UsersRound
 } from 'lucide-react'
+import { UnoRankBadge, UnoRankGuide } from '../../../games/uno/UnoRank'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../../../components/common/Avatar'
@@ -28,8 +29,8 @@ type Rank = {
   player: Player
 }
 
-const GAME_ORDER: GameKey[] = ['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY']
-const GAME_ICON = { CARO: Grid2X2, CHESS: Crown, XIANGQI: Swords, PICTIONARY: Palette }
+const GAME_ORDER: GameKey[] = ['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO']
+const GAME_ICON = { CARO: Grid2X2, CHESS: Crown, XIANGQI: Swords, PICTIONARY: Palette, UNO: Layers }
 const POOL_KEYS = Object.keys(CHESS_POOLS) as ChessPool[]
 const VARIANT_KEYS = Object.keys(XIANGQI_VARIANTS) as XiangqiVariant[]
 const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value)
@@ -40,6 +41,8 @@ function MiniRank(props: { game: GameKey; rank: Rank; featured?: boolean }) {
     return <RankBadge rating={props.rank.rating} placementPlayed={placement} compact={!props.featured} featured={props.featured} />
   if (props.game === 'XIANGQI')
     return <XiangqiRankBadge rating={props.rank.rating} placementPlayed={placement} featured={props.featured} />
+  if (props.game === 'UNO')
+    return <UnoRankBadge rating={props.rank.rating} placementPlayed={placement} compact={!props.featured} />
   return null
 }
 
@@ -132,8 +135,9 @@ export default function LeaderboardPage() {
       : 'Xếp hạng chung'
   const playLink = game === 'CHESS' ? `/games/chess?mode=ranked&pool=${pool}`
     : game === 'XIANGQI' ? `/games/xiangqi?mode=ranked&variant=${variant}`
+    : game === 'UNO' ? `/games/mot?mode=ranked`
       : `/games/${GAME_META[game].slug}`
-  const playLabel = game === 'CHESS' || game === 'XIANGQI' ? 'Tìm trận xếp hạng' : 'Vào phòng chơi'
+  const playLabel = game === 'CHESS' || game === 'XIANGQI' || game === 'UNO' ? 'Tìm trận xếp hạng' : 'Vào phòng chơi'
 
   return <div className="leaderboard-page">
     <header className="lb-hero">
@@ -233,5 +237,6 @@ export default function LeaderboardPage() {
 
     {game === 'CHESS' && <ChessRankGuide />}
     {game === 'XIANGQI' && <XiangqiRankGuide />}
+    {game === 'UNO' && <UnoRankGuide rating={rows.find((row) => isMe(row))?.rating} />}
   </div>
 }

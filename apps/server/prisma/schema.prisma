@@ -12,6 +12,7 @@ enum Game {
   PICTIONARY
   CHESS
   XIANGQI
+  UNO
 }
 
 enum Visibility {

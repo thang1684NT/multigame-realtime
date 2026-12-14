@@ -165,9 +165,43 @@
     linear-gradient(150deg, #0d1029, #18122d 75%);
   --page-gradient: radial-gradient(ellipse at 65% 25%, #29225c80, transparent 55%);
   --game-shade: linear-gradient(0deg, #101027d9 0%, #11112a55 30%, transparent 70%);
+  --uno-red: #d92d20;
+  --uno-yellow: #f0a202;
+  --uno-green: #0a9d58;
+  --uno-blue: #1976d2;
+  --uno-wild: #22223a;
+  --uno-rank-rookie: #8a93a6;
+  --uno-rank-apprentice: #b07d4f;
+  --uno-rank-skilled: #2e9e6b;
+  --uno-rank-advanced: #2f7fd0;
+  --uno-rank-elite: #8e5bd6;
+  --uno-rank-master: #d99700;
+  --uno-rank-grandmaster: #e2543e;
+  --uno-rank-legendary: #3b2fb5;
+  --uno-hub-background-image: url('/artwork/uno-dark.jpg');
+  --uno-hub-background-overlay: linear-gradient(180deg, #10143059, #1014302e 55%, #10143073);
+  /* MỘT! card-table surfaces: dark felt/glass so the supplied artwork and
+     the 54 card faces stay the visual centre of the experience. */
+  --uno-ink: #080a1a;
+  --uno-surface: #0b1026;
+  --uno-surface-raised: #12183a;
+  --uno-surface-panel: #191d44;
+  --uno-on-dark: #ffffff;
+  --uno-on-dark-soft: #ffffffb3;
+  --uno-on-dark-muted: #ffffff8f;
+  --uno-on-dark-faint: #ffffff59;
+  --uno-line-dark: #ffffff24;
+  --uno-line-dark-soft: #ffffff1a;
+  --uno-glass-dark: #0b1026d9;
+  --uno-glass-dark-soft: #0b1026a6;
+  --uno-live-green: #47e08f;
+  --uno-live-danger: #ff5a4d;
+  --uno-panel-tint: radial-gradient(ellipse at 0% 0%, #d92d201f, transparent 55%), radial-gradient(ellipse at 100% 100%, #1976d21f, transparent 55%);
   --small-game-shade: linear-gradient(90deg, #1a103a80, transparent 70%);
   --header-glow: inset 0 1px 0 #84a4ff45;
   --font-family-base: 'Be Vietnam Pro', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-family-uno-body: 'Be Vietnam Pro', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-family-uno: 'Baloo 2', 'Be Vietnam Pro', 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-family-mono: 'Cascadia Code', Consolas, monospace;
   --font-size-body: 0.9375rem;
   --font-size-h1: 2.25rem;
@@ -247,6 +281,41 @@
   --color-surface: var(--xq-surface);
   --piece-shadow: #111a1470;
 }
+/* MỘT! (UNO) follows the xiangqi mechanism: shared components keep working
+   unchanged, but inside UNO shells (hub, room, UNO modals and any modal
+   opened while an UNO shell is present) the semantic tokens remap to the
+   --uno-* family and the body font to the UNO body stack. Display headings
+   opt into --font-family-uno (Baloo 2) explicitly. */
+.uno-system, .uno-hub-shell, .uno-room-shell,
+:root:has(.uno-hub-shell) .modal, :root:has(.uno-room-shell) .modal {
+  --font-family-base: var(--font-family-uno-body);
+  --text: var(--uno-on-dark);
+  --muted: var(--uno-on-dark-muted);
+  --panel: var(--uno-surface);
+  --panel-soft: var(--uno-glass-dark-soft);
+  --panel-raised: var(--uno-surface-raised);
+  --page-bg: var(--uno-ink);
+  --app-bg: var(--uno-ink);
+  --header-bg: var(--uno-glass-dark);
+  --header-line: var(--uno-line-dark);
+  --nav-bg: var(--uno-glass-dark);
+  --shell-gradient: var(--uno-ink);
+  --nav-gradient: var(--uno-surface-raised);
+  --line: var(--uno-line-dark);
+  --line-soft: var(--uno-line-dark-soft);
+  --accent: var(--uno-yellow);
+  --accent-hover: var(--uno-yellow);
+  --accent-soft: color-mix(in srgb, var(--uno-yellow) 16%, transparent);
+  --accent-gradient: linear-gradient(120deg, var(--uno-red), var(--uno-yellow));
+  --accent-text: var(--uno-on-dark);
+  --focus: var(--uno-yellow);
+  --danger: var(--uno-live-danger);
+  --success: var(--uno-live-green);
+  --shadow: 0 24px 60px color-mix(in srgb, var(--uno-ink) 55%, transparent);
+  --shadow-small: 0 10px 28px color-mix(in srgb, var(--uno-ink) 45%, transparent);
+  --danger-soft: color-mix(in srgb, var(--uno-live-danger) 16%, var(--uno-surface));
+  --color-surface: var(--uno-surface);
+}
 :root[data-theme='light'] {
   --xq-ink: #392d22;
   --xq-muted: #77674f;
@@ -277,6 +346,24 @@
   --xq-rank-sage: #79518c;
   --xq-rank-king: #91621f;
   --chess-hub-background-image: url('/artwork/chess-lobby-light.png');
+  --uno-hub-background-image: url('/artwork/uno-light.jpg');
+  --uno-hub-background-overlay: linear-gradient(180deg, #fff5f033, #fff5f01a 55%, #fff5f04d);
+  /* MỘT! panels stay tinted glass, but in the light theme they are warm paper
+     instead of navy so the supplied light artwork is not fighting dark slabs. */
+  --uno-surface: #fff7ee;
+  --uno-surface-raised: #ffe9d6;
+  --uno-surface-panel: #fffaf4;
+  --uno-on-dark: #2b1433;
+  --uno-on-dark-soft: #4c3357;
+  --uno-on-dark-muted: #6f5879;
+  --uno-on-dark-faint: #8f7a98;
+  --uno-line-dark: #2b14331f;
+  --uno-line-dark-soft: #2b143314;
+  --uno-glass-dark: #fff8f0ee;
+  --uno-glass-dark-soft: #fff4e8d9;
+  --uno-live-green: #0b7a49;
+  --uno-live-danger: #b82a1d;
+  --uno-panel-tint: radial-gradient(ellipse at 0% 0%, #d92d2012, transparent 55%), radial-gradient(ellipse at 100% 100%, #1976d212, transparent 55%);
   --showcase-shade: linear-gradient(90deg, #fff2d5b3, #fff2d533 48%, transparent 72%);
   --showcase-ink: var(--xq-ink);
   --chess-hub-background-overlay: linear-gradient(180deg, #f5efff33, #f5efff1a 55%, #f5efff59);

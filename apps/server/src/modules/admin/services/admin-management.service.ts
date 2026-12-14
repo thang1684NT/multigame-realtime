@@ -29,7 +29,7 @@ export function adminPeriod(query: unknown, now = new Date()) {
       range: z.enum(['today', '7d', '30d', 'custom']).default('7d'),
       from: dateInput.optional(),
       to: dateInput.optional(),
-      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']).optional(),
+      game: z.enum(['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']).optional(),
       mode: z.enum(['CASUAL', 'RANKED']).optional()
     })
     .parse(query)

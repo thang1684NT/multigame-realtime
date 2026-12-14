@@ -3,8 +3,10 @@ import { mediaPath } from '../media/media.service.js'
 
 export const skinCategory = z.enum([
   'BOARD', 'PIECES', 'MOVE_EFFECT', 'CAPTURE_EFFECT', 'SOUND', 'BOARD_FRAME', 'PLAYER_FRAME',
-  'XQ_BOARD', 'XQ_PIECES', 'XQ_MOVE_EFFECT', 'XQ_CAPTURE_EFFECT', 'XQ_SOUND', 'XQ_BOARD_FRAME', 'XQ_PLAYER_FRAME'
+  'XQ_BOARD', 'XQ_PIECES', 'XQ_MOVE_EFFECT', 'XQ_CAPTURE_EFFECT', 'XQ_SOUND', 'XQ_BOARD_FRAME', 'XQ_PLAYER_FRAME',
+  'UNO_TABLE', 'UNO_CARDS', 'UNO_UI', 'UNO_SOUND'
 ])
+const unoBasePath = z.string().max(200).regex(/^\/skins\/uno\/[a-zA-Z0-9_/-]+$/).refine(value => !value.includes('..'))
 const color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Màu phải có dạng #RRGGBB.')
 export const assetUrl = z.union([
   mediaPath,
@@ -22,7 +24,12 @@ export const skinTheme = z.strictObject({
   announcementStyle: z.enum(['classic', 'sakura-scroll']).optional(),
   announcementMs: z.number().int().min(2000).max(3000).optional(),
   effectIntensity: z.number().min(0.5).max(1.5).optional(),
-  preset: z.enum(['classic', 'sakura', 'ember', 'aurora', 'thuy-mac']).optional(),
+  preset: z.enum(['classic', 'sakura', 'ember', 'aurora', 'thuy-mac', 'uno-default', 'uno-neon']).optional(),
+  unoTableLandscape: assetUrl.optional(),
+  unoTablePortrait: assetUrl.optional(),
+  unoCardBack: assetUrl.optional(),
+  unoUiBase: unoBasePath.optional(),
+  unoSfxBase: unoBasePath.optional(),
   sound: z.enum(['classic', 'bamboo', 'soft', 'crystal']).optional(),
   backgroundImage: assetUrl.optional(),
   boardTexture: assetUrl.optional(),
@@ -43,7 +50,7 @@ export const skinInput = z.strictObject({
   slug: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{2,59}$/),
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(1000).default(''),
-  game: z.enum(['CHESS', 'XIANGQI', '']).default(''),
+  game: z.enum(['CHESS', 'XIANGQI', 'UNO', '']).default(''),
   sellIndividually: z.boolean().default(true),
   acceptsXu: z.boolean().default(false),
   xuPrice: z.number().int().min(0).max(10000000).default(0),

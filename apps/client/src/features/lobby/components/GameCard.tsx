@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { GAME_META } from '../../../constants/games'
 export function GameCard({ game }: { game: GameKey }) {
   const meta = GAME_META[game]
-  const artExtension = game === 'XIANGQI' ? 'webp' : 'png'
+  const artExtension = game === 'UNO' ? 'jpg' : game === 'XIANGQI' ? 'webp' : 'png'
   return (
     <Link
       className={`game-card ${meta.art}`}

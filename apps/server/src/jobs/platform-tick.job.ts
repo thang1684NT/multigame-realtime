@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import { caroBot } from '../game-engines/shared/bot.providers.js'
+import { unoBotAction, unoBotThinkDelayMs } from '../game-engines/uno/uno.bot.js'
+import { finishUnoGame, unoCurrentSocketId } from '../game-engines/uno/uno.engine.js'
 import { pictionaryEngine } from '../game-engines/pictionary/pictionary.engine.js'
 import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
@@ -21,6 +23,8 @@ import { boundedJob, startScheduler } from './scheduler.js'
 export function boardDeadline(room: ActiveRoom) {
   const caro = room.caroState
   if (caro && !caro.winner) return Math.min(caro.turnDeadlineAt ?? Infinity, caro.clock ? caro.clock.lastTick + caro.clock.remaining[caro.currentTurn] : Infinity)
+  const uno = room.unoState
+  if (uno?.status === 'PLAYING') return Math.min(uno.turnDeadlineAt, uno.unoWindow?.expiresAt ?? Infinity)
   const state = room.chessState ?? room.xiangqiState
   if (!state || state.winner) return Infinity
   const side = state.turn as keyof typeof state.remaining
@@ -95,7 +99,9 @@ export function startPlatformTick(context: {
           const target = current.players.find(player => player.isBot && !player.ready && player.botReadyAt !== undefined && Date.now() >= player.botReadyAt)
           if (!target) return null
           target.ready = true
-          if (current.players.every(player => player.isBot || player.ready)) {
+          // Practice rooms (UNO botPractice) never auto-start when a bot readies:
+          // the host presses start in the waiting room. Other games keep the shortcut.
+          if (!(current.game === 'UNO' && current.settings?.botPractice) && current.players.every(player => player.isBot || player.ready)) {
             await fundRoom(prisma, current)
             const started = store.startGame({ socketId: current.hostSocketId, code: current.code })
             if (started.ok) { publish(started.room); return started.room }
@@ -103,7 +109,7 @@ export function startPlatformTick(context: {
           publish(current)
           return current
         })
-      if (room.status === 'WAITING' && !room.matchmakingManaged && !room.pairedRoom && room.players.length === 2
+      if (room.status === 'WAITING' && !(room.game === 'UNO' && room.settings?.botPractice) && !room.matchmakingManaged && !room.pairedRoom && room.players.length === 2
         && (room.virtualRoom || room.players.some(player => player.isBot))
         && room.players.every(player => player.ready) && (bothReadyRetryAt.get(room.code) ?? 0) <= now)
         void command(room, 'both-ready:start', async () => {
@@ -122,9 +128,53 @@ export function startPlatformTick(context: {
         })
     }
   } })
-  const botStateKey = (room: ActiveRoom) => JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn])
+  const botStateKey = (room: ActiveRoom) => JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn, room.unoState?.turnCount, room.unoState ? unoCurrentSocketId(room.unoState) : null, room.unoState?.unoWindow?.socketId, room.unoState?.winnerSocketId])
   const bots = startScheduler({ name: 'bots', intervalMs: 250, work: () => {
     for (const room of store.allRooms()) {
+      if (room.game === 'UNO' && room.unoState?.status === 'PLAYING' && Date.now() >= room.unoState.startsAt && !pendingBots.has(room.code) && (retryAt.get(room.code) ?? 0) <= Date.now()) {
+        const uno = room.unoState
+        const windowBot = uno.unoWindow ? room.players.find(player => player.isBot && player.socketId === uno.unoWindow!.socketId) : undefined
+        const bot = windowBot ?? room.players.find(player => player.isBot && player.socketId === unoCurrentSocketId(uno))
+        if (bot) {
+          const expected = botStateKey(room), code = room.code, actor = bot.socketId
+          const valid = () => { const current = store.getRoom(code); return !stopped && !context.isStopped() && Boolean(current?.unoState) && botStateKey(current!) === expected && !outcome(current!) }
+          pendingBots.add(code)
+          // Think first, then decide from the freshest state: bots must not
+          // answer instantly back-to-back where nobody can follow the play.
+          const thinkMs = unoBotThinkDelayMs(bot.difficulty ?? 'medium', Boolean(windowBot))
+          const choice = (async () => {
+            await new Promise(resolve => setTimeout(resolve, thinkMs))
+            if (!valid()) return
+            const current = store.getRoom(code)
+            if (!current?.unoState) return
+            const move = unoBotAction(structuredClone(current.unoState), actor, bot.difficulty ?? 'medium')
+            if (!move) return
+            return command(current, 'bot:result', () => {
+              if (!valid()) return
+              const result = store.applyUnoAction({ socketId: actor, code, action: move })
+              if (!result.ok) throw new Error(result.error)
+              failures.delete(code); retryAt.delete(code)
+              const latest = store.getRoom(code)
+              if (latest) publish(latest)
+            })
+          })().catch(() => {
+            if (!valid()) return
+            const count = (failures.get(code) ?? 0) + 1
+            failures.set(code, count); retryAt.set(code, Date.now() + 5000)
+            if (count < 3) return
+            return command(room, 'bot:failed', () => {
+              const current = store.getRoom(code)
+              if (!current?.unoState || current.unoState.status === 'FINISHED') return
+              const winner = current.unoState.order.find(socketId => socketId !== actor && current.players.some(player => player.socketId === socketId && !player.isBot)) ?? current.unoState.order.find(socketId => socketId !== actor)
+              if (!winner) return
+              current.unoState = finishUnoGame(current.unoState, winner)
+              current.finishReason = 'BOT_UNAVAILABLE'; store.systemMessage(current, 'Bot lỗi máy chủ. Ván kết thúc, người chơi còn lại thắng do bot không đi được.'); publish(current)
+            })
+          }).finally(() => { pendingBots.delete(code); choices.delete(choice) })
+          choices.add(choice)
+        }
+        continue
+      }
       const state = room.caroState ?? room.chessState ?? room.xiangqiState
       if (!state || state.winner || Date.now() < (state.startsAt ?? 0) || pendingBots.has(room.code) || (retryAt.get(room.code) ?? 0) > Date.now() || (room.virtualRoom && (virtualNextMoveAt.get(room.code) ?? 0) > Date.now())) continue
       const turn = room.caroState?.currentTurn ?? room.chessState?.turn ?? room.xiangqiState!.turn
