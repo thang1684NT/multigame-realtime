@@ -149,7 +149,7 @@ export default function AdminSkins() {
       ) : (
         <section className="surface admin-table-panel">
           <div className="admin-table-scroll">
-            <table className="admin-table">
+            <table className="admin-table admin-skins-table">
               <thead>
                 <tr>
                   <th>Vật phẩm</th>

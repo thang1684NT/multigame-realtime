@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
   Activity,
   ArrowLeft,
+  Bell,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -13,7 +14,7 @@ import {
   Menu,
   Moon,
   Palette,
-  ShieldCheck,
+  Search,
   Sun,
   Trophy,
   Users,
@@ -34,25 +35,60 @@ import { useDialog } from '../../../components/ui/DialogProvider'
 import { authService } from '../../auth/services/auth.service'
 import { queryClient } from '../../../lib/query-client'
 import { AdminStepUpDialog } from './AdminStepUp'
+import AdminCommandPalette from './AdminCommandPalette'
 import { ADMIN_SESSION_EXPIRED } from '../step-up'
 import '../../../styles/admin.css'
-const nav = [
-  { path: 'dashboard', name: 'Tổng quan', icon: LayoutDashboard },
-  { path: 'users', name: 'Người dùng', icon: Users },
-  { path: 'wallets', name: 'Ví & quà tặng', icon: Wallet, admin: true },
-  { path: 'skins', name: 'Skin & cửa hàng', icon: Palette, admin: true },
-  { path: 'reports', name: 'Báo cáo vi phạm', icon: Flag },
-  { path: 'appeals', name: 'Kháng cáo khóa', icon: Scale },
-  { path: 'chat', name: 'Log chat', icon: MessagesSquare },
-  { path: 'audit', name: 'Nhật ký hoạt động', icon: ClipboardList },
-  { path: 'rooms', name: 'Phòng hoạt động', icon: DoorOpen },
-  { path: 'matches', name: 'Trận đấu', icon: Swords },
-  { path: 'games', name: 'Trò chơi', icon: Gamepad2, admin: true },
-  { path: 'word-sets', name: 'Bộ từ', icon: BookOpen, admin: true },
-  { path: 'seasons', name: 'Mùa xếp hạng', icon: Trophy, admin: true },
-  { path: 'notices', name: 'Thông báo & bảo trì', icon: Megaphone, admin: true },
-  { path: 'settings', name: 'Cấu hình', icon: Settings, admin: true }
+
+type NavItem = { path: string; name: string; icon: typeof LayoutDashboard; admin?: boolean }
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Tổng quan',
+    items: [{ path: 'dashboard', name: 'Tổng quan', icon: LayoutDashboard }]
+  },
+  {
+    label: 'Người chơi',
+    items: [
+      { path: 'users', name: 'Người dùng', icon: Users },
+      { path: 'wallets', name: 'Ví & quà tặng', icon: Wallet, admin: true },
+      { path: 'skins', name: 'Skin & cửa hàng', icon: Palette, admin: true }
+    ]
+  },
+  {
+    label: 'Vận hành',
+    items: [
+      { path: 'reports', name: 'Báo cáo vi phạm', icon: Flag },
+      { path: 'appeals', name: 'Kháng cáo khóa', icon: Scale },
+      { path: 'chat', name: 'Log chat', icon: MessagesSquare },
+      { path: 'rooms', name: 'Phòng hoạt động', icon: DoorOpen },
+      { path: 'matches', name: 'Trận đấu', icon: Swords }
+    ]
+  },
+  {
+    label: 'Nội dung',
+    items: [
+      { path: 'games', name: 'Trò chơi', icon: Gamepad2, admin: true },
+      { path: 'word-sets', name: 'Bộ từ', icon: BookOpen, admin: true },
+      { path: 'seasons', name: 'Mùa xếp hạng', icon: Trophy, admin: true },
+      { path: 'notices', name: 'Thông báo & bảo trì', icon: Megaphone, admin: true }
+    ]
+  },
+  {
+    label: 'Hệ thống',
+    items: [
+      { path: 'audit', name: 'Nhật ký hoạt động', icon: ClipboardList },
+      { path: 'settings', name: 'Cấu hình', icon: Settings, admin: true }
+    ]
+  }
 ]
+const flatNav = navGroups.flatMap((g) => g.items)
+const SHORTCUTS: Record<string, string> = {
+  d: 'dashboard',
+  u: 'users',
+  r: 'reports',
+  m: 'matches',
+  a: 'audit'
+}
+
 export default function AdminLayout() {
   const account = useAppStore((s) => s.account),
     { theme, toggle } = useTheme(),
@@ -60,9 +96,13 @@ export default function AdminLayout() {
     location = useLocation(),
     dialog = useDialog()
   const [open, setOpen] = useState(false),
+    [paletteOpen, setPaletteOpen] = useState(false),
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem('admin-sidebar-collapsed') === 'true'
-    )
+    ),
+    pendingKey = useRef(false),
+    pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isLocal = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
   useEffect(() => {
     // The server ended an idle staff session: sign in again, then come back to this page.
     const expired = () => {
@@ -73,38 +113,81 @@ export default function AdminLayout() {
     window.addEventListener(ADMIN_SESSION_EXPIRED, expired)
     return () => window.removeEventListener(ADMIN_SESSION_EXPIRED, expired)
   }, [navigate])
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((v) => !v)
+        return
+      }
+      if (paletteOpen || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      )
+        return
+      const key = event.key.toLowerCase()
+      if (pendingKey.current) {
+        pendingKey.current = false
+        if (pendingTimer.current) clearTimeout(pendingTimer.current)
+        const path = SHORTCUTS[key]
+        if (path) navigate('/admin/' + path)
+        return
+      }
+      if (key === 'g') {
+        pendingKey.current = true
+        pendingTimer.current = setTimeout(() => {
+          pendingKey.current = false
+        }, 800)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (pendingTimer.current) clearTimeout(pendingTimer.current)
+    }
+  }, [navigate, paletteOpen])
+  const handleNavClick = (path: string) => (event: MouseEvent) => {
+    if (
+      !event.metaKey &&
+      !event.ctrlKey &&
+      location.pathname !== '/admin/' + path &&
+      document.querySelector('[data-admin-dirty="true"]')
+    ) {
+      event.preventDefault()
+      void dialog
+        .confirm('Bạn có thay đổi chưa lưu. Bỏ thay đổi và chuyển trang?')
+        .then((confirmed) => {
+          if (confirmed) {
+            setOpen(false)
+            navigate('/admin/' + path)
+          }
+        })
+    } else setOpen(false)
+  }
   const links = (
     <nav aria-label="Điều hướng quản trị">
-      {nav
-        .filter((n) => !n.admin || account?.role === 'ADMIN')
-        .map((n) => (
-          <NavLink
-            key={n.path}
-            to={'/admin/' + n.path}
-            title={n.name}
-            onClick={(event) => {
-              if (
-                !event.metaKey &&
-                !event.ctrlKey &&
-                location.pathname !== '/admin/' + n.path &&
-                document.querySelector('[data-admin-dirty="true"]')
-              ) {
-                event.preventDefault()
-                void dialog
-                  .confirm('Bạn có thay đổi chưa lưu. Bỏ thay đổi và chuyển trang?')
-                  .then((confirmed) => {
-                    if (confirmed) {
-                      setOpen(false)
-                      navigate('/admin/' + n.path)
-                    }
-                  })
-              } else setOpen(false)
-            }}
-          >
-            <n.icon size={19} />
-            <span>{n.name}</span>
-          </NavLink>
-        ))}
+      {navGroups.map((group) => {
+        const items = group.items.filter((n) => !n.admin || account?.role === 'ADMIN')
+        if (!items.length) return null
+        return (
+          <div className="admin-nav-group" key={group.label}>
+            <div className="admin-nav-label">{group.label}</div>
+            {items.map((n) => (
+              <NavLink
+                key={n.path}
+                to={'/admin/' + n.path}
+                title={n.name}
+                onClick={handleNavClick(n.path)}
+              >
+                <n.icon size={19} />
+                <span>{n.name}</span>
+              </NavLink>
+            ))}
+          </div>
+        )
+      })}
     </nav>
   )
   return (
@@ -114,12 +197,18 @@ export default function AdminLayout() {
       </a>
       <aside className="admin-sidebar">
         <Link className="admin-brand" to="/admin/dashboard">
-          <ShieldCheck size={26} />
+          <span className="admin-brand-mark" aria-hidden="true">
+            M
+          </span>
           <span>
-            Multigame<small>TRANG QUẢN TRỊ</small>
+            Multigame<small>CONTROL ROOM</small>
           </span>
         </Link>
-        <div className="admin-nav-label">KHÔNG GIAN QUẢN LÝ</div>
+        <div className="admin-env-chip" aria-label={isLocal ? 'Môi trường cục bộ' : 'Môi trường production'}>
+          <i className="admin-env-dot" aria-hidden="true" />
+          <strong>{isLocal ? 'Local' : 'Production'}</strong>
+          <span>{isLocal ? '· sẵn sàng' : '· ổn định'}</span>
+        </div>
         {links}
         <div className="admin-sidebar-bottom">
           <div className="admin-sidebar-user">
@@ -158,11 +247,32 @@ export default function AdminLayout() {
             <Activity size={15} />
             Quản trị<span className="admin-breadcrumb-separator">/</span>
             <strong>
-              {nav.find((n) => location.pathname.startsWith('/admin/' + n.path))?.name ??
+              {flatNav.find((n) => location.pathname.startsWith('/admin/' + n.path))?.name ??
                 'Tổng quan'}
             </strong>
           </span>
+          <button
+            className="admin-command-trigger"
+            type="button"
+            aria-label="Mở tìm kiếm và lệnh nhanh"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Search size={15} />
+            <span>Tìm người dùng, trận đấu, hành động…</span>
+            <span className="admin-kbd">⌘K</span>
+          </button>
           <div className="admin-topbar-account">
+            <span className="admin-live-chip">
+              <i className="admin-env-dot" aria-hidden="true" />
+              {isLocal ? 'Local · sẵn sàng' : 'Production · ổn định'}
+            </span>
+            <button
+              className="icon-button"
+              onClick={() => navigate('/admin/reports')}
+              aria-label="Mở báo cáo vi phạm"
+            >
+              <Bell size={18} />
+            </button>
             <button className="icon-button" onClick={toggle} aria-label="Đổi giao diện">
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -185,6 +295,7 @@ export default function AdminLayout() {
         </main>
       </div>
       <AdminStepUpDialog />
+      <AdminCommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <Modal open={open} onClose={() => setOpen(false)} title="Quản trị Multigame">
         <div className="admin-mobile-nav">
           {links}

@@ -100,8 +100,8 @@ export default function AdminWallets() {
       />
       <div className="admin-kpi-grid compact">
         {[
-          { name: 'Xu đang lưu hành', value: summary.data?.balance, icon: Coins },
-          { name: 'Ví có số dư / giao dịch', value: summary.data?.wallets, icon: Wallet },
+          { name: 'Tổng xu trong ví người dùng', value: summary.data?.balance, icon: Coins },
+          { name: 'Ví có phát sinh giao dịch', value: summary.data?.wallets, icon: Wallet },
           { name: 'Lượt mua skin', value: summary.data?.purchases, icon: Package },
           { name: 'Lượt tặng skin', value: summary.data?.gifts, icon: Gift }
         ].map((c) => (

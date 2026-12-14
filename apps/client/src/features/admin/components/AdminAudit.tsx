@@ -7,7 +7,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { Loading, ErrorState, EmptyState } from '../../../components/feedback/Feedback'
 import { Modal } from '../../../components/ui/Modal'
 import { auditActionLabel } from '../labels'
-import { AdminHeading, ExportButton, Pagination, dateTime } from './AdminShared'
+import { AdminHeading, ExportButton, Pagination, dateTime, shortId } from './AdminShared'
 export default function AdminAudit() {
   const [params, setParams] = useSearchParams(),
     [selected, setSelected] = useState<Audit | null>(null),
@@ -94,12 +94,12 @@ export default function AdminAudit() {
                     <td className="muted">{dateTime(a.createdAt)}</td>
                     <td>
                       {a.actorName}
-                      <small className="admin-cell-sub">{a.actorId}</small>
+                      <small className="admin-cell-sub" title={a.actorId}>{shortId(a.actorId)}</small>
                     </td>
                     <td>
                       <span className="admin-status" title={a.action}>{auditActionLabel(a.action)}</span>
                     </td>
-                    <td>{a.targetName || 'Hệ thống'}</td>
+                    <td title={a.targetName || undefined}>{a.targetName ? shortId(a.targetName) : 'Hệ thống'}</td>
                     <td>
                       <button className="text-link" onClick={() => setSelected(a)}>
                         Xem thay đổi

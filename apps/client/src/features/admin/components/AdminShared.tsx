@@ -9,9 +9,24 @@ export function AdminHeading({ title, description, action }: { title: string; de
 }
 export function Pagination({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (page: number) => void }) {
   const count = Math.max(1, Math.ceil(total / pageSize))
-  return <div className="admin-pagination"><span>{total ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} trong ${total}` : '0 kết quả'}</span><div><Button variant="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước"><ChevronLeft size={16} /></Button><span>Trang {page} / {count}</span><Button variant="ghost" disabled={page >= count} onClick={() => onChange(page + 1)} aria-label="Trang tiếp"><ChevronRight size={16} /></Button></div></div>
+  const pages: (number | '…')[] = []
+  if (count <= 7) {
+    for (let n = 1; n <= count; n++) pages.push(n)
+  } else {
+    pages.push(1)
+    const from = Math.max(2, page - 1),
+      to = Math.min(count - 1, page + 1)
+    if (from > 2) pages.push('…')
+    for (let n = from; n <= to; n++) pages.push(n)
+    if (to < count - 1) pages.push('…')
+    pages.push(count)
+  }
+  return <div className="admin-pagination"><span>{total ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} trong ${total}` : '0 kết quả'}</span><div><Button variant="ghost" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước"><ChevronLeft size={16} /></Button>{pages.map((n, i) => n === '…' ? <span key={'e' + i} aria-hidden="true">…</span> : <Button key={n} variant="ghost" className={n === page ? 'active admin-page-number' : 'admin-page-number'} aria-label={'Trang ' + n} aria-current={n === page ? 'page' : undefined} onClick={() => onChange(n)}>{n}</Button>)}<span aria-hidden="true" className="sr-only">Trang {page} / {count}</span><Button variant="ghost" disabled={page >= count} onClick={() => onChange(page + 1)} aria-label="Trang tiếp"><ChevronRight size={16} /></Button></div></div>
 }
 export const dateTime = (value: string | null) => value ? new Date(value).toLocaleString('vi-VN') : '—'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Shortens raw UUIDs for display; keep the full value in a title/copy action where needed. */
+export const shortId = (value: string) => (UUID_RE.test(value) ? value.slice(0, 8) + '…' : value)
 export { roleLabel } from '../labels'
 
 /** ADMIN-only CSV download of the list as currently filtered. Errors (400/403/429) are shown as a toast. */

@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Người dùng · Multigame Control Room</title>
+  <meta name="description" content="Mockup tĩnh trang quản lý người dùng của Multigame Control Room.">
+  <link rel="stylesheet" href="control-room.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua tới nội dung quản trị</a>
+  <div class="mobile-scrim" data-menu-close></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html" aria-label="Multigame Control Room">
+        <span class="brand-mark">M</span>
+        <span class="brand-copy"><strong>Multigame</strong><small>CONTROL ROOM</small></span>
+      </a>
+      <button class="env-switch" type="button" data-demo="Môi trường Production · khu vực ap-southeast-1">
+        <i class="env-dot"></i><strong>Production</strong><span>· ổn định</span>
+        <span class="ic-sm chev" data-icon="chevron-down"></span>
+      </button>
+      <div class="side-scroll">
+        <div class="nav-group">
+          <div class="nav-label">Tổng quan</div>
+          <a class="nav-item" href="dashboard.html"><span data-icon="layout-dashboard"></span><span>Tổng quan</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Người chơi</div>
+          <a class="nav-item active" href="users.html"><span data-icon="users"></span><span>Người dùng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Ví &amp; quà tặng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="wallet"></span><span>Ví &amp; quà tặng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Skin &amp; cửa hàng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="palette"></span><span>Skin &amp; cửa hàng</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Vận hành</div>
+          <a class="nav-item" href="#" data-demo="Trang Báo cáo vi phạm sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="flag"></span><span>Báo cáo vi phạm</span><span class="nav-count">12</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Kháng cáo khóa sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="scale"></span><span>Kháng cáo khóa</span><span class="nav-dot"></span></a>
+          <a class="nav-item" href="#" data-demo="Trang Log chat sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="message-square"></span><span>Log chat</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Phòng hoạt động sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="door-open"></span><span>Phòng hoạt động</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Trận đấu sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="swords"></span><span>Trận đấu</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Nội dung</div>
+          <a class="nav-item" href="#" data-demo="Trang Trò chơi sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="gamepad-2"></span><span>Trò chơi</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Bộ từ sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="book-open"></span><span>Bộ từ</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Mùa xếp hạng sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="trophy"></span><span>Mùa xếp hạng</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Thông báo &amp; bảo trì sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="megaphone"></span><span>Thông báo &amp; bảo trì</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Hệ thống</div>
+          <a class="nav-item" href="#" data-demo="Trang Nhật ký hoạt động sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="clipboard-list"></span><span>Nhật ký hoạt động</span></a>
+          <a class="nav-item" href="#" data-demo="Trang Cấu hình sẽ được thiết kế ở giai đoạn tiếp theo."><span data-icon="settings"></span><span>Cấu hình</span></a>
+        </div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="health-mini"><i class="pulse"></i><strong>Tất cả dịch vụ ổn định</strong><span>99,99%</span></div>
+        <a class="side-user" href="user-detail.html">
+          <span class="avatar av-2">MA</span>
+          <span class="meta"><strong>Trần Minh Anh</strong><small>Quản trị viên</small></span>
+          <span class="ic-sm logout" data-icon="log-out"></span>
+        </a>
+        <a class="side-link" href="#" data-demo="Liên kết về trang chơi sẽ mở ứng dụng người chơi."><span data-icon="arrow-left"></span><span>Về trang chơi</span></a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" type="button" aria-label="Mở điều hướng" data-menu-open><span data-icon="menu"></span></button>
+        <div class="crumbs"><span class="home">Control Room</span><span class="sep">/</span><strong>Người dùng</strong></div>
+        <button class="command-trigger" type="button" data-command-open>
+          <span class="ic-sm" data-icon="search"></span>
+          <span class="grow">Tìm người dùng, trận đấu, hành động…</span>
+          <span class="kbd">⌘K</span>
+        </button>
+        <div class="topbar-right">
+          <span class="live-chip"><i class="pulse"></i> Hệ thống ổn định</span>
+          <button class="icon-btn" type="button" aria-label="Trợ giúp" data-demo="Trung tâm trợ giúp vận hành sẽ được bổ sung sau."><span data-icon="circle-help"></span></button>
+          <button class="icon-btn" type="button" aria-label="Tìm kiếm nhanh" data-command-open><span class="ic-lg" data-icon="search"></span></button>
+          <button class="icon-btn" type="button" aria-label="3 thông báo mới" data-demo="3 thông báo mới: 3 báo cáo vi phạm đã quá SLA 24 giờ."><span data-icon="bell"></span><span class="notif-dot">3</span></button>
+          <button class="icon-btn" type="button" aria-label="Đổi giao diện" data-demo="Bản mockup hiện chỉ gồm giao diện Control Room tối."><span data-icon="sun"></span></button>
+          <span class="topbar-sep"></span>
+          <a class="top-account" href="user-detail.html">
+            <span class="avatar av-2">MA</span>
+            <span class="meta"><strong>Minh Anh</strong><small>Quản trị viên</small></span>
+            <span class="ic-sm chev" data-icon="chevron-down"></span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content" id="main">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Người chơi</div>
+            <h1>Người dùng</h1>
+            <p class="sub"><strong>12.480 tài khoản</strong> · 148 đang trực tuyến · 37 đang bị khóa · đồng bộ 18:24</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-secondary" type="button" data-demo="Bản mockup: xuất CSV sẽ được kết nối ở bước triển khai.">
+              <span class="ic-sm" data-icon="download"></span> Xuất CSV
+            </button>
+            <button class="btn btn-primary" type="button" data-demo="Bản mockup: biểu mẫu tạo tài khoản sẽ được kết nối ở bước triển khai.">
+              <span class="ic-sm" data-icon="plus"></span> Tạo tài khoản
+            </button>
+          </div>
+        </div>
+
+        <div class="saved-views" aria-label="Chế độ xem đã lưu">
+          <button class="view-tab active" type="button"><span data-icon="layout-grid"></span> Tất cả <span class="pill-count">12.480</span></button>
+          <button class="view-tab" type="button"><span data-icon="activity"></span> Đang trực tuyến <span class="pill-count">148</span></button>
+          <button class="view-tab" type="button"><span data-icon="ban"></span> Đang bị khóa <span class="pill-count">37</span></button>
+          <button class="view-tab" type="button"><span data-icon="user-plus"></span> Mới hôm nay <span class="pill-count">24</span></button>
+          <button class="view-tab" type="button"><span data-icon="shield-check"></span> Quản trị <span class="pill-count">6</span></button>
+          <button class="view-tab save" type="button" data-demo="Bản mockup: lưu bộ lọc hiện tại thành chế độ xem riêng."><span data-icon="star"></span> Lưu view hiện tại</button>
+        </div>
+
+        <section class="card filter-card" aria-label="Bộ lọc người dùng">
+          <div class="filter-row">
+            <label class="search-field">
+              <span data-icon="search"></span>
+              <input type="search" placeholder="Tìm tên, username hoặc email…" aria-label="Tìm người dùng">
+            </label>
+            <span class="select-wrap">
+              <select class="select" aria-label="Vai trò">
+                <option>Mọi vai trò</option><option>Người chơi</option><option>Điều hành viên</option><option>Quản trị viên</option>
+              </select>
+              <span data-icon="chevron-down"></span>
+            </span>
+            <span class="select-wrap">
+              <select class="select" aria-label="Trạng thái">
+                <option>Mọi trạng thái</option><option>Đang hoạt động</option><option>Đang khóa</option><option>Trực tuyến</option>
+              </select>
+              <span data-icon="chevron-down"></span>
+            </span>
+            <span class="select-wrap">
+              <select class="select select-wide" aria-label="Loại tài khoản">
+                <option>Đã đăng ký</option><option>Mọi tài khoản</option><option>Khách</option>
+              </select>
+              <span data-icon="chevron-down"></span>
+            </span>
+            <span class="filter-sep"></span>
+            <button class="filter-more" type="button" data-demo="Bản mockup: bộ lọc nâng cao gồm ngày tạo, số trận, Elo và số dư.">
+              <span class="ic-sm" data-icon="sliders-horizontal"></span> Bộ lọc nâng cao <span class="pill-count">2</span>
+            </button>
+            <button class="filter-clear" type="button" data-demo="Đã xóa toàn bộ bộ lọc.">Xóa tất cả</button>
+          </div>
+          <div class="active-filters">
+            <span>Đang áp dụng</span>
+            <span class="chip">Tạo từ <b>01/11/2026</b> <button type="button" aria-label="Bỏ lọc ngày tạo" data-demo="Đã bỏ lọc ngày tạo."><span data-icon="x"></span></button></span>
+            <span class="chip">Sắp xếp <b>Hoạt động gần nhất</b> <button type="button" aria-label="Bỏ sắp xếp" data-demo="Đã đặt lại sắp xếp mặc định."><span data-icon="x"></span></button></span>
+          </div>
+        </section>
+
+        <section class="card table-card" aria-label="Danh sách người dùng">
+          <div class="table-toolbar">
+            <span class="result-count"><strong>12.480</strong> người dùng</span>
+            <span class="badge badge-outline"><span class="dot dot-green"></span> Đồng bộ 18:24</span>
+            <span class="spacer"></span>
+            <span class="select-wrap">
+              <select class="select" aria-label="Sắp xếp">
+                <option>Hoạt động gần nhất</option><option>Mới tạo gần nhất</option><option>Tên A → Z</option><option>Số dư cao nhất</option>
+              </select>
+              <span data-icon="chevron-down"></span>
+            </span>
+            <button class="tool-btn" type="button" data-demo="Bản mockup: tùy chỉnh cột hiển thị."><span class="ic-sm" data-icon="sliders-horizontal"></span> Cột</button>
+            <button class="icon-btn" type="button" aria-label="Làm mới danh sách" data-demo="Đã làm mới danh sách người dùng."><span class="ic-sm" data-icon="refresh-cw"></span></button>
+          </div>
+          <div class="table-scroll">
+            <table class="table users-table">
+              <thead>
+                <tr>
+                  <th style="width: 30px"><input class="checkbox" type="checkbox" aria-label="Chọn tất cả người dùng trên trang" data-select-all></th>
+                  <th>Người dùng</th>
+                  <th style="width: 118px">Vai trò</th>
+                  <th style="width: 124px">Trạng thái</th>
+                  <th class="num" style="width: 98px">Số dư</th>
+                  <th class="num" style="width: 64px">Trận</th>
+                  <th style="width: 124px">Hoạt động cuối</th>
+                  <th style="width: 82px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-selected">
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Nguyễn Hoàng Nam" data-select checked></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-1">NA</span>
+                      <span class="copy"><strong>Nguyễn Hoàng Nam</strong><span><b>@hoangnam</b> · nam.nguyen@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status"><i class="dot dot-green"></i> Trực tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 12.450</span></td>
+                  <td class="num">342</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 2 phút trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Nguyễn Hoàng Nam" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Nguyễn Hoàng Nam"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Nguyễn Hoàng Nam</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: mở biểu mẫu tặng quà cho @hoangnam."><span data-icon="gift"></span> Tặng quà</button>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: đặt lại mật khẩu cho @hoangnam."><span data-icon="key-round"></span> Đặt lại mật khẩu</button>
+                          <div class="menu-sep"></div>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản, bắt buộc nhập lý do."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Trần Minh Anh" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-2">MA</span>
+                      <span class="copy"><strong>Trần Minh Anh</strong><span><b>@minhanh</b> · minhanh.tran@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-admin"><span data-icon="shield-check"></span> Quản trị viên</span></td>
+                  <td><span class="status"><i class="dot dot-green"></i> Trực tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 0</span></td>
+                  <td class="num">28</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 5 phút trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Trần Minh Anh" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Trần Minh Anh"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Trần Minh Anh</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: mở biểu mẫu tặng quà."><span data-icon="gift"></span> Tặng quà</button>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: đặt lại mật khẩu."><span data-icon="key-round"></span> Đặt lại mật khẩu</button>
+                          <div class="menu-sep"></div>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: thu hồi toàn bộ phiên đăng nhập."><span data-icon="log-out"></span> Thu hồi phiên</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Lê Thu Hà" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-3">TH</span>
+                      <span class="copy"><strong>Lê Thu Hà</strong><span><b>@thuha</b> · thuha.le@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-mod"><span data-icon="shield"></span> Điều hành viên</span></td>
+                  <td><span class="status"><i class="dot dot-green"></i> Trực tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 3.200</span></td>
+                  <td class="num">156</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 12 phút trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Lê Thu Hà" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Lê Thu Hà"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Lê Thu Hà</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: mở biểu mẫu tặng quà."><span data-icon="gift"></span> Tặng quà</button>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Phạm Đức Long" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-4">PL</span>
+                      <span class="copy"><strong>Phạm Đức Long</strong><span><b>@duclong</b> · long.pham@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status is-danger"><i class="dot dot-danger"></i> Khóa đến 20/12</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 890</span></td>
+                  <td class="num">74</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 2 giờ trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Phạm Đức Long" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Phạm Đức Long"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Phạm Đức Long</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: mở hộp thoại mở khóa tài khoản."><span data-icon="unlock"></span> Mở khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Vũ Khánh Linh" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-5">KL</span>
+                      <span class="copy"><strong>Vũ Khánh Linh</strong><span><b>@khanhlinh</b> · khanhlinh.vu@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status is-muted"><i class="dot dot-faint"></i> Ngoại tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 6.780</span></td>
+                  <td class="num">501</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 1 ngày trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Vũ Khánh Linh" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Vũ Khánh Linh"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Vũ Khánh Linh</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Đỗ Quang Huy" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-6">QH</span>
+                      <span class="copy"><strong>Đỗ Quang Huy</strong><span><b>@quanghuy</b> · huy.do@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status"><i class="dot dot-green"></i> Trực tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 2.100</span></td>
+                  <td class="num">219</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 8 phút trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Đỗ Quang Huy" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Đỗ Quang Huy"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Đỗ Quang Huy</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Bùi Ngọc Mai" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-7">NM</span>
+                      <span class="copy"><strong>Bùi Ngọc Mai</strong><span><b>@ngocmai</b> · maibui@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status is-muted"><i class="dot dot-faint"></i> Ngoại tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 14.900</span></td>
+                  <td class="num">887</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 3 ngày trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Bùi Ngọc Mai" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Bùi Ngọc Mai"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Bùi Ngọc Mai</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Hoàng Gia Bảo" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-8">GB</span>
+                      <span class="copy"><strong>Hoàng Gia Bảo</strong><span><b>@giabao</b> · baohoang@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status"><i class="dot dot-green"></i> Trực tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 450</span></td>
+                  <td class="num">63</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 21 phút trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Hoàng Gia Bảo" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Hoàng Gia Bảo"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Hoàng Gia Bảo</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Ngô Thanh Tùng" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-9">TT</span>
+                      <span class="copy"><strong>Ngô Thanh Tùng</strong><span><b>@thanhtung</b> · tung.ngo@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status is-danger"><i class="dot dot-danger"></i> Khóa đến 20/12</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 0</span></td>
+                  <td class="num">12</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 5 ngày trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Ngô Thanh Tùng" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Ngô Thanh Tùng"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Ngô Thanh Tùng</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item" type="button" data-demo="Bản mockup: mở hộp thoại mở khóa tài khoản."><span data-icon="unlock"></span> Mở khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input class="checkbox" type="checkbox" aria-label="Chọn Dương Thảo Vy" data-select></td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar av-10">TV</span>
+                      <span class="copy"><strong>Dương Thảo Vy</strong><span><b>@thaovy</b> · vy.duong@example.com</span></span>
+                    </div>
+                  </td>
+                  <td><span class="role role-player"><span data-icon="users"></span> Người chơi</span></td>
+                  <td><span class="status is-muted"><i class="dot dot-faint"></i> Ngoại tuyến</span></td>
+                  <td class="num"><span class="balance"><span data-icon="coins"></span> 7.300</span></td>
+                  <td class="num">412</td>
+                  <td><span class="status is-muted"><span data-icon="clock"></span> 6 giờ trước</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="row-action" type="button" aria-label="Xem nhanh Dương Thảo Vy" data-drawer-open><span data-icon="eye"></span></button>
+                      <details class="row-menu">
+                        <summary aria-label="Thao tác với Dương Thảo Vy"><span data-icon="more-horizontal"></span></summary>
+                        <div class="menu">
+                          <div class="menu-label">Dương Thảo Vy</div>
+                          <a class="menu-item" href="user-detail.html"><span data-icon="external-link"></span> Xem chi tiết</a>
+                          <button class="menu-item is-danger" type="button" data-demo="Bản mockup: mở hộp thoại khóa tài khoản."><span data-icon="ban"></span> Khóa tài khoản</button>
+                        </div>
+                      </details>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span class="summary">Hiển thị <b>1–10</b> trong <b>12.480</b> người dùng</span>
+            <div class="pager">
+              <button type="button" aria-label="Trang trước"><span data-icon="chevron-left"></span></button>
+              <button type="button" class="active">1</button>
+              <button type="button">2</button>
+              <button type="button">3</button>
+              <span class="ellipsis">…</span>
+              <button type="button">1.248</button>
+              <button type="button" aria-label="Trang sau"><span data-icon="chevron-right"></span></button>
+              <span class="per-page">20 / trang</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="bulk-bar" data-bulk-bar>
+    <span class="bulk-count"><span data-icon="check"></span> Đã chọn <b data-bulk-count>1</b> <span class="bulk-label">người dùng</span></span>
+    <span class="spacer"></span>
+    <button class="btn btn-secondary btn-sm" type="button" data-demo="Bản mockup: tặng quà hàng loạt cho người dùng đã chọn."><span data-icon="gift"></span> Tặng quà</button>
+    <button class="btn btn-danger btn-sm" type="button" data-demo="Bản mockup: khóa hàng loạt, bắt buộc nhập lý do và thời hạn."><span data-icon="ban"></span> Khóa</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-bulk-clear>Bỏ chọn</button>
+  </div>
+
+  <!-- quick view drawer -->
+  <div class="drawer-scrim"></div>
+  <aside class="quick-drawer" role="dialog" aria-modal="true" aria-label="Hồ sơ nhanh Nguyễn Hoàng Nam">
+    <div class="drawer-head">
+      <span class="label">Hồ sơ nhanh</span>
+      <button class="icon-btn" type="button" aria-label="Đóng hồ sơ nhanh" data-drawer-close><span data-icon="x"></span></button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-identity">
+        <span class="avatar-wrap">
+          <span class="avatar avatar-lg av-1">NA</span>
+          <i class="online-dot"></i>
+        </span>
+        <div>
+          <h2>Nguyễn Hoàng Nam</h2>
+          <p>@hoangnam · ID acc_8f2c1a</p>
+          <div class="drawer-tags">
+            <span class="badge badge-green">Trực tuyến</span>
+            <span class="badge">Người chơi</span>
+            <span class="badge badge-outline">Tham gia 14/03/2025</span>
+          </div>
+        </div>
+      </div>
+      <div class="drawer-stats">
+        <div class="drawer-stat"><span>Elo Cờ vua</span><strong>1.482 <small>+18</small></strong></div>
+        <div class="drawer-stat"><span>Tổng trận</span><strong>342 <small>58,2% thắng</small></strong></div>
+        <div class="drawer-stat"><span>Số dư</span><strong>12.450 <small>xu</small></strong></div>
+        <div class="drawer-stat"><span>Báo cáo</span><strong>0 <small>trong 30 ngày</small></strong></div>
+      </div>
+      <div class="drawer-section">
+        <h3>Liên hệ &amp; phiên</h3>
+        <dl>
+          <div class="detail-row"><dt>Email</dt><dd>nam.nguyen@example.com</dd></div>
+          <div class="detail-row"><dt>Đăng nhập cuối</dt><dd>2 phút trước</dd></div>
+          <div class="detail-row"><dt>Thiết bị</dt><dd>Chrome · Windows 11</dd></div>
+          <div class="detail-row"><dt>IP gần nhất</dt><dd class="mono">113.161.•••.••</dd></div>
+        </dl>
+      </div>
+      <div class="drawer-section">
+        <h3>Trận gần đây</h3>
+        <div class="drawer-recent">
+          <span class="game-icon" style="--g: var(--coral); --g-soft: var(--coral-soft)"><span data-icon="swords"></span></span>
+          <div class="copy"><strong>Cờ vua · vs. @khanhlinh</strong><span>Hôm nay, 18:05 · 12 phút</span></div>
+          <span class="result result-win">Thắng +18</span>
+        </div>
+        <div class="drawer-recent">
+          <span class="game-icon" style="--g: var(--cyan); --g-soft: var(--cyan-soft)"><span data-icon="layout-grid"></span></span>
+          <div class="copy"><strong>Cờ tướng · vs. @giabao</strong><span>Hôm nay, 17:32 · 8 phút</span></div>
+          <span class="result result-loss">Thua −9</span>
+        </div>
+        <div class="drawer-recent">
+          <span class="game-icon" style="--g: var(--lavender); --g-soft: var(--lavender-soft)"><span data-icon="grid-3x3"></span></span>
+          <div class="copy"><strong>Caro · vs. @thuha</strong><span>Hôm qua, 21:14 · 5 phút</span></div>
+          <span class="result result-win">Thắng +7</span>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h3>Cờ rủi ro</h3>
+        <div class="detail-row"><dt>Báo cáo vi phạm</dt><dd>Không có</dd></div>
+        <div class="detail-row"><dt>Lịch sử khóa</dt><dd>1 lần · 05/2025</dd></div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <a class="btn btn-primary" href="user-detail.html">Mở trang chi tiết <span class="ic-sm" data-icon="arrow-up-right"></span></a>
+      <button class="btn btn-secondary" type="button" data-demo="Bản mockup: mở biểu mẫu tặng quà."><span data-icon="gift"></span> Tặng quà</button>
+    </div>
+  </aside>
+
+  <!-- command palette -->
+  <div class="palette-scrim"></div>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Tìm kiếm và lệnh nhanh">
+    <div class="palette-search">
+      <span data-icon="search"></span>
+      <input type="text" placeholder="Tìm trang, người dùng hoặc hành động…" aria-label="Tìm kiếm và lệnh nhanh" autocomplete="off">
+      <span class="kbd">ESC</span>
+    </div>
+    <div class="palette-body">
+      <div class="palette-section">Điều hướng</div>
+      <a class="palette-item" href="dashboard.html" data-search="tổng quan dashboard tổng quan vận hành">
+        <span class="palette-icon"><span data-icon="layout-dashboard"></span></span>
+        <span class="copy"><strong>Tổng quan vận hành</strong><span>Dashboard · KPI, biểu đồ và hàng đợi xử lý</span></span><span class="hint">G D</span>
+      </a>
+      <a class="palette-item is-active" href="users.html" data-search="người dùng người chơi tài khoản users">
+        <span class="palette-icon"><span data-icon="users"></span></span>
+        <span class="copy"><strong>Người dùng</strong><span>Tra cứu tài khoản, vai trò và trạng thái</span></span><span class="hint">G U</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Trang Báo cáo vi phạm sẽ được thiết kế ở giai đoạn tiếp theo." data-search="báo cáo vi phạm report">
+        <span class="palette-icon"><span data-icon="flag"></span></span>
+        <span class="copy"><strong>Báo cáo vi phạm</strong><span>12 báo cáo đang chờ · 3 quá SLA</span></span><span class="badge badge-coral">12</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Trang Trận đấu sẽ được thiết kế ở giai đoạn tiếp theo." data-search="trận đấu matches">
+        <span class="palette-icon"><span data-icon="swords"></span></span>
+        <span class="copy"><strong>Trận đấu</strong><span>Lịch sử, trạng thái và phát lại</span></span>
+      </a>
+      <div class="palette-section">Người dùng</div>
+      <a class="palette-item" href="user-detail.html" data-search="nguyễn hoàng nam hoangnam người chơi">
+        <span class="palette-icon"><span class="avatar avatar-sm av-1">NA</span></span>
+        <span class="copy"><strong>Nguyễn Hoàng Nam</strong><span>@hoangnam · Người chơi · Đang trực tuyến</span></span><span class="hint">Xem hồ sơ</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Hồ sơ Trần Minh Anh — mở trang chi tiết người dùng." data-search="trần minh anh minhanh quản trị viên">
+        <span class="palette-icon"><span class="avatar avatar-sm av-2">MA</span></span>
+        <span class="copy"><strong>Trần Minh Anh</strong><span>@minhanh · Quản trị viên</span></span><span class="hint">Xem hồ sơ</span>
+      </a>
+      <a class="palette-item" href="#" data-demo="Hồ sơ Lê Thu Hà — mở trang chi tiết người dùng." data-search="lê thu hà thuha điều hành viên">
+        <span class="palette-icon"><span class="avatar avatar-sm av-3">TH</span></span>
+        <span class="copy"><strong>Lê Thu Hà</strong><span>@thuha · Điều hành viên</span></span><span class="hint">Xem hồ sơ</span>
+      </a>
+      <div class="palette-section">Hành động nhanh</div>
+      <button class="palette-item" type="button" data-demo="Bản mockup: biểu mẫu tạo tài khoản sẽ được kết nối ở bước triển khai." data-search="tạo tài khoản create user">
+        <span class="palette-icon"><span data-icon="user-plus"></span></span>
+        <span class="copy"><strong>Tạo tài khoản</strong><span>Mở biểu mẫu tạo người dùng mới</span></span><span class="hint">⌘ N</span>
+      </button>
+      <button class="palette-item" type="button" data-demo="Bản mockup: xuất CSV sẽ được kết nối ở bước triển khai." data-search="xuất báo cáo export csv">
+        <span class="palette-icon"><span data-icon="download"></span></span>
+        <span class="copy"><strong>Xuất danh sách người dùng</strong><span>CSV · 12.480 tài khoản</span></span>
+      </button>
+      <button class="palette-item" type="button" data-demo="Bản mockup hiện chỉ gồm giao diện Control Room tối." data-search="đổi giao diện theme sáng tối">
+        <span class="palette-icon"><span data-icon="sun"></span></span>
+        <span class="copy"><strong>Đổi giao diện</strong><span>Control Room tối · đang bật</span></span>
+      </button>
+      <div class="palette-empty" hidden><strong>Không tìm thấy kết quả</strong>Thử tên trang, username hoặc hành động khác.</div>
+    </div>
+    <div class="palette-foot">
+      <span><span class="kbd">↑</span><span class="kbd">↓</span> di chuyển</span>
+      <span><span class="kbd">↵</span> chọn</span>
+      <span class="esc"><span class="kbd">esc</span> đóng</span>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="mockup.js"></script>
+</body>
+</html>
