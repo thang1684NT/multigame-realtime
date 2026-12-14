@@ -2966,3 +2966,16 @@ details[open] > summary {
 .ban-appeal textarea {
   width: 100%;
 }
+/* Signed-in phones: back button, wallet chips, theme, bell and avatar must share one 375px row. */
+@media (max-width: 420px) {
+  .site-shell .main-header {
+    padding-inline: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .header-wallet-chips {
+    gap: var(--space-1);
+  }
+  .header-wallet-chips span {
+    padding-inline: var(--space-2);
+  }
+}
