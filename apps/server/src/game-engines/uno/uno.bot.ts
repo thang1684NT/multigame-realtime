@@ -10,9 +10,9 @@
  * replay allowed, and easy/medium difficulty variants layered on the same core.
  * The engine re-validates every returned action before applying it.
  */
-import { randomInt } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import type { UnoAction, UnoCard, UnoColor } from '@multigame/contracts/uno'
-import { canPlayUno, isWildCard, unoCurrentSocketId } from './uno.engine.js'
+import { canPlayUno, isWildCard, unoCallWindows, unoCurrentSocketId } from './uno.engine.js'
 import type { UnoGameState } from './uno.types.js'
 
 const COLORS: UnoColor[] = ['RED', 'YELLOW', 'GREEN', 'BLUE']
@@ -56,7 +56,7 @@ function playableCards(state: UnoGameState, hand: UnoCard[]): UnoCard[] {
   })
 }
 
-function playAction(state: UnoGameState, hand: UnoCard[], card: UnoCard): UnoAction {
+function playAction(hand: UnoCard[], card: UnoCard): UnoAction {
   if (isWildCard(card)) {
     const remaining = hand.filter((entry) => entry.id !== card.id)
     return { type: 'play', cardId: card.id, chosenColor: unoBotChooseColor(remaining) }
@@ -65,26 +65,30 @@ function playAction(state: UnoGameState, hand: UnoCard[], card: UnoCard): UnoAct
 }
 
 /**
- * Choose the bot's next action for the current seat, or undefined when the bot
- * has nothing to do (not its turn, game over, or an easy bot "forgot" to call).
+ * Pass the scheduler's clock to suppress moves while a tick is pending. Headless
+ * simulations can omit it and let the engine validate against their own clock.
  */
-export function unoBotAction(state: UnoGameState, actor: string, difficulty: string): UnoAction | undefined {
-  if (state.status === 'FINISHED') return undefined
-  // A pending UNO call for this bot seat takes priority over playing.
-  if (state.unoWindow?.socketId === actor) {
-    if (difficulty === 'easy' && randomInt(10) < 3) return undefined
-    if ((state.hands[actor] ?? []).length === 1) return { type: 'callUno' }
-  }
-  if (unoCurrentSocketId(state) !== actor) return undefined
+export function unoBotAction(state: UnoGameState, actor: string, difficulty: string, now?: number): UnoAction | undefined {
+  if (state.status === 'FINISHED' || state.departedSocketIds.includes(actor)) return undefined
+  if (now !== undefined && now < state.startsAt) return undefined
   const hand = state.hands[actor] ?? []
+  // A pending UNO call for this bot seat takes priority over playing.
+  const window = unoCallWindows(state).find((entry) => entry.socketId === actor)
+  if (window && hand.length === 1) {
+    if (now !== undefined && now >= window.expiresAt) return undefined
+    // Repeated scheduler polls and cloned snapshots must agree for this window.
+    if (difficulty === 'easy' && createHash('sha256').update(`${actor}:${window.expiresAt}`).digest()[0] < 77)
+      return undefined
+    return { type: 'callUno' }
+  }
+  if (unoCurrentSocketId(state) !== actor || (now !== undefined && now >= state.turnDeadlineAt)) return undefined
   const playable = playableCards(state, hand)
   if (!playable.length) return state.drawnCardId ? { type: 'pass' } : { type: 'draw' }
 
   if (difficulty === 'easy') {
     const card = playable[randomInt(playable.length)]
     if (isWildCard(card)) {
-      const colors = COLORS
-      return { type: 'play', cardId: card.id, chosenColor: colors[randomInt(colors.length)] }
+      return { type: 'play', cardId: card.id, chosenColor: COLORS[randomInt(COLORS.length)] }
     }
     return { type: 'play', cardId: card.id }
   }
@@ -96,6 +100,6 @@ export function unoBotAction(state: UnoGameState, actor: string, difficulty: str
   // Hard keeps the original BasicStrategy priority (actions first); medium skips it.
   const tiers = difficulty === 'hard' ? [actions, numbers, wilds, wildDrawFours] : [numbers, actions, wilds, wildDrawFours]
   for (const tier of tiers)
-    if (tier.length) return playAction(state, hand, tier[0])
-  return playAction(state, hand, playable[0])
+    if (tier.length) return playAction(hand, tier[0])
+  return playAction(hand, playable[0])
 }

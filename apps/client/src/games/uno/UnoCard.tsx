@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import type { UnoCard } from '@multigame/contracts/uno'
 import type { UnoSkinConfig } from './skin'
 import { unoCardLabel, unoFacePath } from './skin'
@@ -30,15 +30,12 @@ export type HandFanGeometry = {
   width: number
 }
 
-/** Fan geometry keeps every card readable from 2 up to 30+ cards. The hand
- *  always fits the dock width; cards shrink and overlap instead of forcing a
- *  horizontal scrollbar. Hand cards are deliberately compact (max 56px wide,
- *  well under the centre piles): each card overlaps only the right corner of
- *  the one beneath it, so the top-left rank of every card stays visible. */
+/** Fit a normal fan to the dock. The scrollable strip reserves at least
+ *  32px per target when a large hand would bury the corner ranks. */
 export function handFanGeometry(total: number, containerWidth = 820): HandFanGeometry {
   const safe = Math.max(total, 1)
-  const available = Math.max(200, containerWidth * 0.98)
-  const width = Math.max(34, Math.min(56, Math.round(available / 8.6)))
+  const available = Math.max(160, containerWidth - 32)
+  const width = Math.max(44, Math.min(56, Math.round(available / 6)))
   const step = safe > 1
     ? Math.max(6, Math.min(width * 0.72, (available - width) / (safe - 1)))
     : 0
@@ -66,19 +63,26 @@ export const UnoHandCard = memo(function UnoHandCard({ skin, card, index, total,
   const rotate = (index - middle) * geometry.rotate
   // Whole-pixel lift: fractional translates resample the face and blur it.
   const lift = Math.round(Math.abs(index - middle) * geometry.lift)
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (isDrawn) button.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [isDrawn])
   return (
     <button
+      ref={button}
       type="button"
       className={`uno-card uno-hand-card ${playable ? 'is-playable' : 'is-blocked'} ${isDrawn ? 'is-drawn' : ''} ${faceDown ? 'is-dealing' : ''}`}
       style={{
         '--uno-rot': `${rotate}deg`,
         '--uno-lift': `${lift}px`,
-        '--uno-step': `${index === 0 ? 0 : Math.round(geometry.step) - geometry.width}px`,
+        '--uno-step': index === 0 ? '0px' : `calc(max(var(--space-8), ${Math.floor(geometry.step)}px) - var(--uno-display-w))`,
         '--uno-card-w': `${geometry.width}px`,
         animationDelay: faceDown ? `${index * 180}ms` : undefined,
         zIndex: index + 1
       } as React.CSSProperties}
       disabled={faceDown}
+      draggable={playable && !faceDown}
+      title={faceDown ? undefined : unoCardLabel(card)}
       aria-label={faceDown ? 'Đang chia bài' : `${unoCardLabel(card)}${playable ? '' : ' — không hợp với lượt này'}`}
       aria-disabled={!playable || faceDown}
       onClick={() => (playable ? onPlay(card) : onInvalid(card))}

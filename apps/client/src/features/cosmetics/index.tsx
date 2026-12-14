@@ -12,8 +12,9 @@ import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Loading, ErrorState, EmptyState } from '../../components/feedback/Feedback'
 import { CATEGORY_LABELS, RARITY_LABELS, formatCoins } from './constants'
-import { useInventory } from './hooks/useCosmetics'
+import { gameOfSkinCategory, useInventory } from './hooks/useCosmetics'
 import { SkinPreview } from './components/SkinPreview'
+import { UnoSkinPreview } from './components/UnoSkinPreview'
 import { resolveXiangqiSkin, XiangqiSkinPreview } from '../xiangqi-skins'
 import { mediaUrl } from '../../utils/media'
 import { Inventory } from './components/Inventory'
@@ -66,7 +67,7 @@ function XuSkinShopSection({ game }: { game: SkinGame }) {
   const xuBalance = inventory.data?.xuBalance ?? 0
   const items = (catalog.data?.items ?? []).filter(item =>
     item.acceptsXu && item.sellIndividually && item.xuPrice > 0 && !ownedIds.has(item.id)
-    && ((item.game || (item.category.startsWith('XQ_') ? 'XIANGQI' : 'CHESS')) === game))
+    && (item.game || gameOfSkinCategory(item.category)) === game)
   if (catalog.isLoading) return <Loading label="Đang tải skin bán bằng Xu…" />
   if (catalog.error) return <ErrorState message={catalog.error.message} retry={() => void catalog.refetch()} />
   if (!items.length) return null
@@ -184,10 +185,7 @@ export default function CosmeticsPage() {
       <nav className="shop-categories" aria-label="Chọn game">{GAME_TABS.map(tab => <button key={tab.value} className={game === tab.value ? 'active' : ''} aria-pressed={game === tab.value} onClick={() => setGame(tab.value)}>{tab.label}</button>)}</nav>
       {bundlesQuery.isLoading ? <Loading label="Đang mở cửa hàng…" /> : bundlesQuery.error ? <ErrorState message={bundlesQuery.error.message} retry={() => void bundlesQuery.refetch()} /> : !bundles.length ? <EmptyState title="Chưa có bộ skin được mở bán" description="Hãy quay lại sau để xem bộ sưu tập mới cho game này." /> : <>
         <div className="shop-showcase">
-          {game === 'XIANGQI' ? <XiangqiSkinPreview skin={resolveXiangqiSkin(preview)} /> : game === 'UNO' ? (
-            <div className="uno-shop-preview" role="img" aria-label={`Xem trước ${selected?.name ?? 'MỘT!'}`}
-              style={{ backgroundImage: selected?.previewImage ? `url("${mediaUrl(selected.previewImage)}")` : undefined }} />
-          ) : <SkinPreview equipped={preview} />}
+          {game === 'XIANGQI' ? <XiangqiSkinPreview skin={resolveXiangqiSkin(preview)} /> : game === 'UNO' ? <UnoSkinPreview equipped={preview} /> : <SkinPreview equipped={preview} />}
           <aside className="skin-detail bundle-detail surface">
             {selected && <>
               <div className="bundle-detail-hero" style={{ backgroundImage: selected.previewImage ? `url("${mediaUrl(selected.previewImage)}")` : undefined }}>
@@ -216,7 +214,7 @@ export default function CosmeticsPage() {
             </>}
           </aside>
         </div>
-        <header className="shop-section-heading"><div><h2>{game === 'XIANGQI' ? 'Bộ cờ tướng' : game === 'UNO' ? 'Bộ MỘT!' : 'Bộ cờ vua'}</h2><p>{bundles.length} bộ · Chọn để xem trước trên bàn cờ</p></div></header>
+        <header className="shop-section-heading"><div><h2>{game === 'XIANGQI' ? 'Bộ cờ tướng' : game === 'UNO' ? 'Bộ MỘT!' : 'Bộ cờ vua'}</h2><p>{bundles.length} bộ · Chọn để xem trước trên bàn chơi</p></div></header>
         <div className="skin-products">{bundles.map(bundle => <button key={bundle.id} className={`skin-product ${selected?.id === bundle.id ? 'selected' : ''}`} onClick={() => selectBundle(bundle.id)} aria-pressed={selected?.id === bundle.id}>
           <div className="skin-product-art" style={{ backgroundImage: bundle.previewImage ? `url("${mediaUrl(bundle.previewImage)}")` : undefined }}>
             {bundle.owned && <span className="skin-owned"><Check size={12} />{bundle.equipped ? 'Đang dùng' : 'Đã sở hữu'}</span>}

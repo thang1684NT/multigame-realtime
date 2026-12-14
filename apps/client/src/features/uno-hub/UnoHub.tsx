@@ -1,7 +1,7 @@
 import { ArrowRight, Bot, Crown, LogIn, Plus, ScanLine, Search, Sparkles, Swords, TrendingUp, Trophy, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { UNO_RANKS, unoRank } from '@multigame/contracts/uno'
+import { UNO_RANKS, UNO_START_RATING, unoRank } from '@multigame/contracts/uno'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import type { Player } from '../../services/api'
 import { useAppStore } from '../../stores/app.store'
@@ -14,7 +14,7 @@ import { HubTabs, hubModeFrom } from '../game-hub/components/HubTabs'
 import { useTabsInHeader } from '../game-hub/context'
 import { ErrorState, Loading } from '../../components/feedback/Feedback'
 import { Field, Select } from '../../components/ui/Field'
-import { formatCompactCoins, XU_STAKE_PRESETS } from '../xu/hooks'
+import { formatCompactCoins, XU_MIN_STAKE, XU_STAKE_PRESETS } from '../xu/hooks'
 import { enterRoom } from '../../lib/game-navigation'
 import { UnoRankBadge, UnoRankGuide, UnoRankIcon } from '../../games/uno/UnoRank'
 import './uno-hub.css'
@@ -45,10 +45,11 @@ export default function UnoHub() {
 
   const guest = Boolean(account?.isGuest)
   const inRoom = Boolean(room)
-  const canStart = Boolean(connected && sessionReady && account && !inRoom)
+  const canStart = Boolean(connected && sessionReady && account && !inRoom && !action.busy)
   const profile = me.data ?? account ?? undefined
   const ratingRow = profile?.ratings?.find(item => item.game === 'UNO')
-  const elo = ratingRow?.rating ?? 400
+  const elo = ratingRow?.rating ?? UNO_START_RATING
+  const rankedPlayed = ratingRow && 'rankedPlayed' in ratingRow && typeof ratingRow.rankedPlayed === 'number' ? ratingRow.rankedPlayed : 0
   const rank = unoRank(elo)
   const nextRank = UNO_RANKS[UNO_RANKS.indexOf(rank) + 1]
   const progress = nextRank ? Math.min(100, Math.max(0, ((elo - rank.min) / (nextRank.min - rank.min)) * 100)) : 100
@@ -61,13 +62,14 @@ export default function UnoHub() {
 
   const queue = (ranked: boolean, withParty = false) => void action.run(async () => {
     const matchMode = ranked ? 'RANKED' : 'CASUAL'
+    const stake = !ranked && !(withParty && (party.party?.players?.length ?? 0) > 2) ? xuStake || XU_MIN_STAKE : undefined
     const result = await action.command<{ waiting: boolean; code?: string }>('matchmaking:join', {
       game: 'UNO',
       mode: matchMode,
-      ...(matchMode === 'CASUAL' ? { xuStake: xuStake || 200 } : {}),
+      ...(stake ? { xuStake: stake } : {}),
       ...(withParty && party.party ? { partyCode: party.party.code } : {})
     })
-    if (result.waiting) setQueue({ game: 'UNO', mode: matchMode, since: Date.now() })
+    if (result.waiting && !useAppStore.getState().room) setQueue({ game: 'UNO', mode: matchMode, since: Date.now(), xuStake: stake })
     else if (result.code) {
       const matched = useAppStore.getState().room
       if (matched?.code === result.code) enterRoom(navigate, matched)
@@ -114,8 +116,8 @@ export default function UnoHub() {
             <span>Ranked 4 người</span>
           </div>
           <div className="mot-hero-actions">
-            <button type="button" className="mot-cta" disabled={!canStart} onClick={() => queue(mode === 'RANKED')}
-              title={inRoom ? 'Rời bàn hiện tại trước khi tìm trận mới.' : undefined}>
+            <button type="button" className="mot-cta" disabled={!canStart || (mode === 'RANKED' && guest)} onClick={() => queue(mode === 'RANKED')}
+              title={mode === 'RANKED' && guest ? 'Đăng nhập để đấu xếp hạng.' : inRoom ? 'Rời bàn hiện tại trước khi tìm trận mới.' : undefined}>
               <Search size={18} aria-hidden="true" />
               {mode === 'RANKED' ? 'Tìm trận xếp hạng' : 'Chơi ngay'}
             </button>
@@ -158,11 +160,11 @@ export default function UnoHub() {
               <section className="mot-panel mot-quick" aria-labelledby="mot-quick-title">
                 <span className="mot-panel-kicker"><Swords size={14} aria-hidden="true" />Ghép bàn nhanh</span>
                 <h2 id="mot-quick-title">Vào bàn, chia 7 lá, chơi tới lá cuối</h2>
-                <p>Hệ thống ghép bạn với người chơi cùng mức Xu. Đủ 2 người là bắt đầu, tối đa 6 người một bàn.</p>
+                <p>Ghép nhanh 2 người cùng mức Xu. Bàn từ 3 đến 6 người chơi không đặt Xu.</p>
                 <div className="mot-quick-meta">
                   <span><UsersRound size={15} aria-hidden="true" />2–6 người</span>
                   <span><Sparkles size={15} aria-hidden="true" />Chơi vui, không tụt hạng</span>
-                  <span><Trophy size={15} aria-hidden="true" />{xuStake ? `${formatCompactCoins(xuStake)} Xu` : 'Nhiều mức Xu'}</span>
+                  <span><Trophy size={15} aria-hidden="true" />{formatCompactCoins(xuStake || XU_MIN_STAKE)} Xu</span>
                 </div>
                 <div className="mot-quick-actions">
                   <button type="button" className="mot-cta" disabled={!canStart} onClick={() => queue(false)}
@@ -239,7 +241,7 @@ export default function UnoHub() {
               <section className="mot-panel mot-practice" aria-labelledby="mot-practice-title">
                 <span className="mot-panel-kicker"><Bot size={14} aria-hidden="true" />Một mình cũng vui</span>
                 <h2 id="mot-practice-title">Luyện tập cùng máy</h2>
-                <p>Bot dùng chiến thuật UNO cổ điển. Ván luyện tập miễn phí, không tính Elo hay Xu.</p>
+                <p>Bot dùng chiến thuật MỘT! cổ điển. Ván luyện tập miễn phí, không tính Elo hay Xu.</p>
                 <fieldset className="mot-difficulty">
                   <legend>Độ khó của bot</legend>
                   {DIFFICULTIES.map(item => (
@@ -283,7 +285,7 @@ export default function UnoHub() {
           <div className="mot-ranked">
             <div className="mot-top-grid">
               <section className="mot-panel mot-ranked-id" aria-labelledby="mot-ranked-title">
-                <span className="mot-panel-kicker"><Crown size={14} aria-hidden="true" />Mùa này</span>
+                <span className="mot-panel-kicker"><Crown size={14} aria-hidden="true" />Xếp hạng tổng</span>
                 <h2 id="mot-ranked-title">Hạng MỘT! của bạn</h2>
                 {!sessionReady || !account || (!guest && me.isPending) ? (
                   <Loading label="Đang tải Elo…" />
@@ -338,9 +340,9 @@ export default function UnoHub() {
             </div>
 
             <dl className="mot-stat-strip" aria-label="Thống kê MỘT!">
-              <div><dt><Trophy size={18} aria-hidden="true" />Số ván xếp hạng</dt><dd>{statsReady ? played : '—'}</dd></div>
-              <div><dt><TrendingUp size={18} aria-hidden="true" />Tỷ lệ thắng</dt><dd>{statsReady && played ? `${winRate}%` : '—'}</dd></div>
-              <div><dt><Crown size={18} aria-hidden="true" />Số ván thắng</dt><dd>{statsReady ? wins : '—'}</dd></div>
+              <div><dt><Trophy size={18} aria-hidden="true" />Số ván xếp hạng</dt><dd>{statsReady ? rankedPlayed : '—'}</dd></div>
+              <div><dt><TrendingUp size={18} aria-hidden="true" />Tỷ lệ thắng mọi chế độ</dt><dd>{statsReady && played ? `${winRate}%` : '—'}</dd></div>
+              <div><dt><Crown size={18} aria-hidden="true" />Tổng số ván thắng</dt><dd>{statsReady ? wins : '—'}</dd></div>
             </dl>
 
             <section className="mot-panel mot-rank-guide-panel">
@@ -372,7 +374,7 @@ export default function UnoHub() {
         )}
       </section>
 
-      {actionError && mode !== 'CASUAL' && <p className="field-error" role="alert">{actionError}</p>}
+      {actionError && <p className="field-error" role="alert">{actionError}</p>}
     </section>
   )
 }

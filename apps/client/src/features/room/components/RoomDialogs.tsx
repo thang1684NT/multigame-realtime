@@ -86,6 +86,7 @@ export function RoomDialogs() {
     [xuStakePreset, setXuStakePreset] = useState('200'),
     [xuStakeCustom, setXuStakeCustom] = useState('200'),
     [createGame, setCreateGame] = useState<GameKey>('CHESS'),
+    [rankedCreation, setRankedCreation] = useState(false),
     [pool, setPool] = useState<ChessPool>('BLITZ'),
     [variant, setVariant] = useState<XiangqiVariant>('OPEN'),
     [protect, setProtect] = useState(false)
@@ -94,6 +95,7 @@ export function RoomDialogs() {
     // The protect tick only applies to creating a room; joining shows the
     // password field directly when the target room has one.
     setProtect(false)
+    setRankedCreation(false)
     if (dialog?.kind === 'create') { setVariant(dialog.variant ?? 'OPEN'); setCreateGame(dialog.game);
       if (dialog.xuStake) { setXuStakePreset(XU_STAKE_PRESETS.includes(dialog.xuStake) ? String(dialog.xuStake) : 'custom'); setXuStakeCustom(String(dialog.xuStake)) } }
   }, [dialog, setError])
@@ -266,7 +268,7 @@ export function RoomDialogs() {
               {dialog.kind === 'create' ? (
                 <>
                   <Field id="room-game" label="Trò chơi">
-                    <Select id="room-game" name="game" value={createGame} onChange={event => setCreateGame(event.target.value as GameKey)}>
+                    <Select id="room-game" name="game" value={createGame} onChange={event => { setCreateGame(event.target.value as GameKey); setRankedCreation(false) }}>
                       {Object.entries(GAME_META).map(([key, value]) => (
                         <option key={key} value={key}>
                           {value.name}
@@ -276,7 +278,8 @@ export function RoomDialogs() {
                   </Field>
                   {createGame === 'XIANGQI' && <XiangqiVariantPicker value={variant} onChange={setVariant} id="create-xiangqi-variant" />}
                   {['CHESS', 'XIANGQI'].includes(createGame) && <RoomClockSettings key={createGame} clock={createGame === dialog.game ? dialog.clock : undefined} />}
-                  {createGame !== 'PICTIONARY' && xuStakeField('create')}
+                  {createGame !== 'PICTIONARY' && !rankedCreation && xuStakeField('create')}
+                  {createGame === 'UNO' && <small>{rankedCreation ? 'Xếp hạng cần đúng 4 người có tài khoản. Không đặt Xu.' : 'Hai người chơi sẽ đặt Xu. Khi có người thứ ba, hệ thống hoàn Xu đã giữ và bàn chơi chuyển sang miễn phí.'}</small>}
                   <Field id="room-name" label="Tên phòng">
                     <Input
                       id="room-name"
@@ -300,7 +303,7 @@ export function RoomDialogs() {
                       </Select>
                     </Field>
                     <Field id="room-mode" label="Chế độ">
-                      <Select key={createGame} id="room-mode" name="mode" defaultValue="CASUAL">
+                      <Select key={createGame} id="room-mode" name="mode" defaultValue="CASUAL" onChange={event => setRankedCreation(event.target.value === 'RANKED')}>
                         <option value="CASUAL">Chơi vui</option>
                         {['PICTIONARY', 'XIANGQI', 'UNO'].includes(createGame) && <option value="RANKED" disabled={account?.isGuest}>
                           Ranked

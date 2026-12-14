@@ -6,18 +6,18 @@
 
 - Bộ bài chuẩn **108 lá**: mỗi màu (Đỏ, Vàng, Xanh lá, Xanh dương) có một lá 0, hai lá mỗi số 1–9, hai lá mỗi loại Bỏ lượt (Skip), Đổi chiều (Reverse), Rút 2; thêm 4 lá Đặc biệt đổi màu và 4 lá Đặc biệt rút 4. Mỗi người chia 7 lá; lá mở đầu luôn là lá số.
 - Đến lượt, đánh được lá khớp **màu hiện tại**, **trị số** hoặc **loại hành động** với lá trên cùng; lá đặc biệt luôn đánh được và bắt buộc chọn màu.
-- Không có lá đánh được thì rút 1 lá — được đánh ngay lá vừa rút đó hoặc bỏ lượt. Nếu đã rút, không đánh lá khác trong lượt.
+- Được chọn rút 1 lá thay vì đánh. Sau khi rút chỉ có thể đánh lá vừa rút nếu hợp lệ hoặc bỏ lượt. Khi hết bài để rút mà trên tay không còn nước hợp lệ, yêu cầu rút chuyển lượt.
 - Bỏ lượt: người kế tiếp mất lượt. Đổi chiều: đảo chiều quay (ở ván 2 người tương đương bỏ lượt đối thủ). Rút 2 / Đặc biệt rút 4: người kế tiếp rút 2/4 lá và mất lượt. **Không xếp chồng** phạt (+2/+4 không chặn nhau).
-- Hô **MỘT!**: khi đánh xuống còn đúng 1 lá, người chơi phải bấm hô trong **5 giây**; quá hạn tự động phạt rút 2 lá qua tick máy chủ. Đánh hết bài để thắng không cần hô.
+- Khi đánh xuống còn đúng 1 lá, người chơi phải hô **MỘT!** trong **5 giây**. Mỗi ghế có hạn riêng, kể cả khi hai người liên tiếp còn một lá. Hết hạn, máy chủ phạt rút 2 lá. Đánh hết bài để thắng không cần hô.
 - Hết chồng rút thì xào lại chồng bỏ (giữ lá trên cùng).
-- Mỗi lượt có **30 giây**; hết giờ máy chủ tự rút 1 lá rồi chuyển lượt. Người mất kết nối bị bỏ qua lượt; ván nhiều người vẫn tiếp tục khi còn ít nhất 2 ghế hoạt động, về 1 ghế thì ghế còn lại thắng. Người rời phòng giữa ván được giữ làm ghế "đã rời" bị bỏ qua lượt thay vì hủy ván.
+- Mỗi lượt mặc định **30 giây**. Chủ phòng có thể đổi thời gian ở chế độ chơi vui. Hết giờ, máy chủ rút 1 lá nếu người chơi chưa rút rồi chuyển lượt. Máy chủ giữ ghế mất kết nối trong 60 giây và bỏ qua ghế đó khi còn ít nhất 2 người đang kết nối. Người chủ động rời hoặc hết hạn kết nối lại được ghi là đã rời. Khi chỉ còn một ghế chưa rời, ghế đó thắng.
 - Điểm ván (người thắng nhận): tổng điểm trên tay mọi đối thủ — lá số tính bằng mặt trị, lá hành động 20 điểm, lá đặc biệt 50 điểm. Thứ hạng còn lại xếp theo số lá còn lại tăng dần rồi điểm còn lại tăng dần; người đã rời phòng xếp sau.
 
 ## Chế độ chơi
 
 - **Casual**: phòng tự tạo 2–6 người (host bắt đầu khi đủ tối thiểu 2), ghép trận thường, thêm bot điền chỗ, bot tập luyện.
 - **Ranked**: ghép cố định **4 người thật** có tài khoản đăng ký (không bot), qua hàng đợi `matchmaking:join` (game `UNO`, mode `RANKED`). Phòng ranked tự tạo cũng phải đủ đúng 4 người.
-- **Xu**: ở casual đúng 2 người ngồi, luồng đặt Xu dùng chung hiện có (tự động khóa khi đủ người, pot cho người thắng trừ phí hệ thống; ranked và phòng tập bot không đặt Xu). Phòng UNO từ 3 người trở lên hiện không đặt Xu vì escrow hiện tại chỉ mô hình hóa 2 người — xem giới hạn đã biết cuối tài liệu.
+- **Xu** chỉ áp dụng cho bàn chơi vui 2 người ngoài phòng tập. Hệ thống hoàn tiền đã giữ khi ghế thứ ba được lấp trước lúc chia bài, kể cả bằng bot. Ván bắt đầu với 3–6 người vẫn miễn phí khi có người rời giữa ván. Khi bàn còn 2 người, thông báo mức Xu áp dụng cho ván tiếp theo. Ranked và phòng tập bot miễn phí.
 
 ## Xếp hạng (rank)
 
@@ -58,6 +58,7 @@ Mỗi skin là một cấu hình (bàn ngang/dọc, mặt sau, bộ UI, SFX) ph�
 - Engine chạy hoàn toàn ở máy chủ; tay bài của đối thủ và thứ tự chồng rút không bao giờ gửi xuống client (chỉ số lá). Spectator chỉ thấy số lá và lá trên cùng.
 - Mọi hành động qua Socket.IO được validate bằng Zod strict schema và kiểm tra quyền sở hữu/lượt ở engine; bot cũng qua cùng validation.
 - Điểm xếp hạng chỉ cập nhật trong transaction chốt kết quả trận, một lần duy nhất theo matchId.
+- Client gửi `matchId` và `clientActionId` trên `uno:action`. Khi hết thời gian chờ phản hồi, lần gửi lại dùng cùng mã. Máy chủ từ chối yêu cầu mang mã ván cũ. Kết quả lưu giữ đủ người đã tham gia. Replay chỉ trả diễn biến công khai, điểm và thứ hạng, kể cả với dữ liệu lưu từ phiên bản trước.
 
 ## Giới hạn đã biết
 
@@ -69,4 +70,5 @@ Mỗi skin là một cấu hình (bàn ngang/dọc, mặt sau, bộ UI, SFX) ph�
 
 - Server: `src/tests/unit/uno-engine.unit.test.ts` (luật, hiệu ứng, cửa sổ hô, điểm, rò rỉ thông tin, bot hợp lệ, biên bậc, tích hợp LobbyStore) và `src/tests/uno-socket.test.ts` (phòng qua socket, tay bài riêng từng người, hành động đúng/sai lượt).
 - Client: `tests/uno-skin.test.tsx` (phân giải skin, đường dẫn mặt bài, huy hiệu bậc).
-- E2E: `e2e/uno-flow.spec.ts` (tạo–vào–bắt đầu ván hai người, tay bài riêng, 375px không tràn ngang).
+- Các ca bổ sung nằm trong `uno-gameplay.unit.test.ts`, `uno-lifecycle.test.ts`, `uno-ranked-history.test.ts`, `uno-cosmetics.test.ts` và `uno-room.test.tsx`.
+- Playwright chạy qua `npm run test:e2e -- e2e/uno-` với `PLAYWRIGHT_CHANNEL=chrome`. Kiểm tra hai người, phòng tập, ba người và một khán giả, chat, kết nối lại, bàn 375 px và xem thử skin.

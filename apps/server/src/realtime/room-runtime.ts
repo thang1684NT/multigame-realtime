@@ -44,6 +44,13 @@ export function deferRoomMembership(socket: Socket) {
 }
 
 type LeaveProjection = { room: ActiveRoom; abort: boolean; abortReason?: string }
+
+/** A departure may finish a duel, leave a multiplayer round running, or dissolve a bot-only table. */
+export function unoDepartureProjection(room: ActiveRoom, remaining?: ActiveRoom): LeaveProjection | undefined {
+  if (outcome(room)) return { room: structuredClone(room), abort: false }
+  if (!remaining) return { room: structuredClone(room), abort: true }
+  return undefined
+}
 type LeaveResult = { __runtimeResult: 'room-command-v1' | 'room-leave-v1'; response: unknown; projection: LeaveProjection }
 function leaveResult(value: unknown): value is LeaveResult {
   return Boolean(value && typeof value === 'object' && '__runtimeResult' in value &&
@@ -69,7 +76,7 @@ export async function persistRoomProjection(prisma: PrismaClient, value: unknown
     current.ratingResults = projected.ratingResults!.map(result => {
       const original = projected.players.find(player => player.socketId === result.socketId)
       const member = current.players.find(player => original?.isBot ? player.botProfileId === original.botProfileId : player.accountId === original?.accountId)
-      if (member && current.game === 'CHESS') { member.rating = result.after; member.placementPlayed = result.placementPlayed }
+      if (member && (current.game === 'CHESS' || current.game === 'UNO')) { member.rating = result.after; member.placementPlayed = result.placementPlayed }
       return { ...result, socketId: member?.socketId ?? result.socketId }
     })
   })
@@ -412,7 +419,9 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
       const moderated = event === 'room:moderate' && payload.action === 'KICK' && code ? runtime.store.getRoom(code) : undefined
       const kickedMatch = moderated?.matchId && !outcome(moderated) && moderated.players.some(player => player.socketId === payload.target)
         ? structuredClone(moderated) : undefined
-      if (event === 'room:leave' && code) {
+      const leavingUno = event === 'room:leave' && current?.unoState?.status === 'PLAYING' &&
+        current.players.some(player => player.socketId === socket.id) ? current : undefined
+      if (event === 'room:leave' && code && !leavingUno) {
         const room = runtime.store.getRoom(code)
         if (room?.matchId && room.players.some(player => player.socketId === socket.id)) {
           if (!outcome(room)) {
@@ -435,6 +444,7 @@ export function registerRoomListener<Args extends unknown[]>(socket: Socket, eve
       if (ackIndex >= 0) callArgs[ackIndex] = capture
       else if (admissionCommands.has(event)) callArgs[1] = capture
       await handler(...callArgs as Args)
+      if (leavingUno) projection = unoDepartureProjection(leavingUno, runtime.store.getRoom(leavingUno.code))
       // Admission handlers report denials by ack, including after a draft mutation.
       // Propagate them across the draft boundary even for fire-and-forget commands.
       if (admissionCommands.has(event) && response && typeof response === 'object' && 'ok' in response && response.ok === false) {

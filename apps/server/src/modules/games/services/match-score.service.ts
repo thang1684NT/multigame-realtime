@@ -6,7 +6,7 @@ export function updateMatchScore(room: ActiveRoom) {
     const uno = room.unoState
     if (!uno) return
     const players = uno.order.map((socketId) => ({ socketId, nickname: uno.nicknames[socketId] ?? socketId }))
-    if (!room.matchScore || room.matchScore.game !== room.game ||
+    if (!room.matchScore || room.matchScore.game !== room.game || room.matchScore.players.length !== players.length ||
         players.some(player => !room.matchScore!.players.some(entry => entry.socketId === player.socketId))) {
       room.matchScore = {
         game: room.game,
@@ -16,9 +16,10 @@ export function updateMatchScore(room: ActiveRoom) {
       }
     }
     const score = room.matchScore
-    if (!uno.winnerSocketId || !room.matchId || score.lastMatchId === room.matchId) return
+    if (uno.status !== 'FINISHED' || !uno.winnerSocketId || !room.matchId || score.lastMatchId === room.matchId) return
     const player = score.players.find(entry => entry.socketId === uno.winnerSocketId)
-    if (player) player.wins++
+    if (!player) return
+    player.wins++
     score.completed++
     score.lastMatchId = room.matchId
     return

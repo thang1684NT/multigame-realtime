@@ -12,6 +12,7 @@ import { RoomClockSettings } from './RoomClockSettings'
 export function RoomSettings({ room }: { room: ActiveRoom }) {
   const [tab, setTab] = useState('game'),
     [selectedGame, setSelectedGame] = useState(room.game),
+    [rankedUno, setRankedUno] = useState(room.settings?.mode === 'RANKED'),
     [passwordMode, setPasswordMode] = useState('KEEP'),
     action = useRoomActions()
   const catalog = useApiQuery<{ wordSets: Array<{ key: string; count: number }> }>(
@@ -22,6 +23,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
     (room.caroState && !room.caroState.winner) ||
     (room.chessState && !room.chessState.winner) ||
     (room.xiangqiState && !room.xiangqiState.winner) ||
+    room.unoState?.status === 'PLAYING' ||
     room.pictionaryState?.status === 'DRAWING'
   )
   if (room.matchmakingManaged) return <p className="hint">Phòng xếp hạng dùng cấu hình cố định của hệ thống. Kết thúc ván để tìm đối thủ mới.</p>
@@ -103,8 +105,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
             const data = new FormData(event.currentTarget)
             const settings: Partial<Settings> = {
               mode: ['CHESS', 'CARO'].includes(selectedGame) ? 'CASUAL' : data.get('mode') as Settings['mode'],
-              turnSeconds: Number(data.get('turnSeconds')),
-              timeSeconds: Number(data.get('seconds')),
+              turnSeconds: Number(data.get('turnSeconds') ?? 30),
+              timeSeconds: Number(data.get('seconds') ?? 300),
               increment: Number(data.get('increment')),
               readyRequired: data.has('ready'),
               allowSpectators: data.has('spectators'),
@@ -125,7 +127,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
         >
           <fieldset disabled={active || action.busy || room.matchmakingManaged}>
             <Field id="settings-game" label="Trò chơi">
-              <Select id="settings-game" name="game" value={selectedGame} onChange={event => setSelectedGame(event.target.value as ActiveRoom['game'])}>
+              <Select id="settings-game" name="game" value={selectedGame} onChange={event => { setSelectedGame(event.target.value as ActiveRoom['game']); setRankedUno(room.settings?.mode === 'RANKED') }}>
                 {Object.entries(GAME_META).map(([key, meta]) => (
                   <option value={key} key={key}>
                     {meta.name}
@@ -142,13 +144,14 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   id="settings-mode"
                   key={selectedGame}
                   name="mode"
+                  onChange={event => setRankedUno(event.target.value === 'RANKED')}
                   defaultValue={['CHESS', 'CARO'].includes(selectedGame) ? 'CASUAL' : room.settings?.mode ?? 'CASUAL'}
                 >
                   <option value="CASUAL">Chơi vui</option>
-                  {['PICTIONARY', 'XIANGQI'].includes(selectedGame) && <option value="RANKED">Xếp hạng</option>}
+                  {['PICTIONARY', 'XIANGQI', 'UNO'].includes(selectedGame) && <option value="RANKED">Xếp hạng</option>}
                 </Select>
               </Field>
-              {!['CHESS', 'XIANGQI'].includes(selectedGame) && <><Field id="settings-time" label="Đồng hồ">
+              {!['CHESS', 'XIANGQI', 'UNO'].includes(selectedGame) && <Field id="settings-time" label="Đồng hồ">
                 <Select
                   id="settings-time"
                   name="seconds"
@@ -161,8 +164,8 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   <option value={600}>10 phút</option>
                   <option value={1200}>20 phút</option>
                 </Select>
-              </Field>
-              <Field id="settings-turn" label="Thời gian mỗi lượt">
+              </Field>}
+              {!['CHESS', 'XIANGQI'].includes(selectedGame) && !(selectedGame === 'UNO' && rankedUno) && <Field id="settings-turn" label="Thời gian mỗi lượt">
                 <Select
                   id="settings-turn"
                   name="turnSeconds"
@@ -173,8 +176,9 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   <option value={60}>60 giây</option>
                   <option value={120}>120 giây</option>
                 </Select>
-              </Field>
-              <Field id="settings-increment" label="Cộng giây sau nước đi">
+              </Field>}
+              {selectedGame === 'UNO' && rankedUno && <p className="hint">4 người có tài khoản · 30 giây/lượt · Không đặt Xu</p>}
+              {!['CHESS', 'XIANGQI', 'UNO'].includes(selectedGame) && <Field id="settings-increment" label="Cộng giây sau nước đi">
                 <Select
                   id="settings-increment"
                   name="increment"
@@ -184,7 +188,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   <option value={2}>2 giây</option>
                   <option value={5}>5 giây</option>
                 </Select>
-              </Field></>}
+              </Field>}
             </div>
             {['CHESS', 'XIANGQI'].includes(selectedGame) && <RoomClockSettings key={selectedGame} clock={selectedGame === room.game ? room.settings : undefined} />}
             {['CHESS', 'XIANGQI'].includes(selectedGame) && <p className="hint">Cờ nhanh 20+0 dùng luật hệ thống: tối đa 60 giây/nước. Siêu chớp, cờ chớp và cờ tiêu chuẩn không giới hạn mỗi nước. Có thể đặt giới hạn riêng trong Tùy chỉnh.</p>}
@@ -200,7 +204,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
               />
               Cho phép khán giả
             </label>
-            <label className="check-label">
+            {selectedGame !== 'UNO' && <><label className="check-label">
               <input type="checkbox" name="undo" defaultChecked={room.settings?.allowUndo} />
               Cho phép đề nghị đi lại Caro chơi vui
             </label>
@@ -230,7 +234,7 @@ export function RoomSettings({ room }: { room: ActiveRoom }) {
                   defaultValue={room.settings?.roundSeconds ?? 80}
                 />
               </Field>
-            </details>
+            </details></>}
             <Button busy={action.busy}>
               <Save size={17} />
               Lưu cấu hình

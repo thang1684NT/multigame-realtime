@@ -21,7 +21,7 @@ import {
   type PictionaryPublicState,
   type ScoreEntry
 } from '../../../game-engines/pictionary/pictionary.engine.js'
-import { startUno, tickUno, unoOnAction, unoPublicState, unoCurrentSocketId, type UnoGameState } from '../../../game-engines/uno/uno.engine.js'
+import { finishUnoGame, startUno, tickUno, unoOnAction, unoPublicState, unoCurrentSocketId, type UnoGameState } from '../../../game-engines/uno/uno.engine.js'
 import type { UnoAction, UnoPublicState } from '@multigame/contracts/uno'
 import { UNO_TURN_SECONDS } from '@multigame/contracts/uno'
 import { filterChatText } from '../../chat/services/chat-filter.service.js'
@@ -67,6 +67,8 @@ export type ActiveRoom = {
   spectators?: PlayerInfo[]
   chessState?: ChessState | null
   unoState?: UnoGameState | null
+  /** Original participants needed for settlement after they leave a multiplayer round. */
+  unoDepartedPlayers?: PlayerInfo[]
   xiangqiState?: XiangqiState | null
   actions?: Array<{ actor: string; type: string; payload: unknown; at: number }>
   code: string
@@ -83,7 +85,7 @@ export type ActiveRoom = {
   createdAt: string
 }
 
-export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState' | 'unoState'> & {
+export type PublicActiveRoom = Omit<ActiveRoom, 'pictionaryState' | 'unoState' | 'unoDepartedPlayers'> & {
   hasPassword: boolean
   pictionaryState: PictionaryPublicState | null
   unoState: UnoPublicState | null
@@ -148,7 +150,7 @@ export const MAX_PLAYERS_BY_GAME: Record<GameType, number> = {
 }
 const xiangqiVaults = new WeakMap<ActiveRoom, XiangqiVault>()
 
-/** Casual rooms in CARO/CHESS/XIANGQI carry a Xu stake; RANKED, Pictionary and explicit bot-practice rooms never do. */
+/** Only eligible two-seat casual matches can consume a stake. */
 export function xuStakeApplicable(game: string, mode?: string, botPractice?: boolean): boolean {
   return (XU_STAKE_GAMES as readonly string[]).includes(game) && mode !== 'RANKED' && botPractice !== true
 }
@@ -207,6 +209,28 @@ export function unoInactiveSeats(room: ActiveRoom): Set<string> {
   return new Set(room.players.filter((player) => player.connected === false).map((player) => player.socketId))
 }
 
+export function unoMatchPlayers(room: ActiveRoom): PlayerInfo[] {
+  if (!room.unoState || !room.unoDepartedPlayers?.length) return room.players
+  const seats = [...room.players, ...room.unoDepartedPlayers]
+  return room.unoState.order.flatMap(id => seats.filter(player => player.socketId === id))
+}
+
+// A temporary disconnect alone must never decide the winner during the reconnect grace period.
+function unoSkippedSeats(room: ActiveRoom) {
+  const offline = unoInactiveSeats(room)
+  return room.players.length - offline.size >= 2 ? offline : undefined
+}
+
+function unoGroupTable(room: ActiveRoom) {
+  return room.game === 'UNO' && (room.unoState?.status === 'PLAYING' ? room.unoState.order.length : room.players.length) > 2
+}
+
+function configureUnoTable(room: ActiveRoom) {
+  if (room.game !== 'UNO' || !room.settings) return
+  if (!room.settings.turnSeconds || room.settings.mode === 'RANKED') room.settings.turnSeconds = UNO_TURN_SECONDS
+  if (room.settings.mode === 'RANKED') room.maxPlayers = 4
+}
+
 export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): PublicActiveRoom {
   return {
     finishReason: room.finishReason,
@@ -218,7 +242,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
     matchmakingManaged: room.matchmakingManaged,
     readyDeadlineAt: room.readyDeadlineAt,
     ratingResults: room.ratingResults,
-    settings: room.settings,
+    settings: unoGroupTable(room) ? { ...room.settings!, xuStake: undefined } : room.settings,
     spectators: room.spectators?.map((player) => ({ ...player })),
     chessState: room.chessState,
     xiangqiState: room.xiangqiState ? xiangqiView(room.xiangqiState, xiangqiVaults.get(room), viewerSocketId) : null,
@@ -236,7 +260,7 @@ export function serializeRoomForSocket(room: ActiveRoom, viewerSocketId = ''): P
       ? pictionaryEngine.getPublicState(room.pictionaryState, viewerSocketId)
       : null,
     unoState: room.unoState
-      ? unoPublicState(room.unoState, viewerSocketId, unoInactiveSeats(room))
+      ? unoPublicState(room.unoState, room.players.some(player => player.socketId === viewerSocketId) ? viewerSocketId : '', unoInactiveSeats(room))
       : null,
     createdAt: room.createdAt
   }
@@ -283,7 +307,7 @@ export class LobbyStore {
         xiangqiVariant: room.settings?.xiangqiVariant,
         virtualRoom: Boolean(room.virtualRoom),
         botPractice: Boolean(room.settings?.botPractice),
-        xuStake: room.settings?.xuStake,
+        xuStake: unoGroupTable(room) ? undefined : room.settings?.xuStake,
         roundSeconds: room.settings?.roundSeconds,
         code: room.code,
         name: room.name,
@@ -371,6 +395,7 @@ export class LobbyStore {
       createdAt: now
     }
     setBoardClockDefault(room, input.settings)
+    configureUnoTable(room)
     normalizeXuStake(room)
     if (room.game !== 'CHESS' || room.settings?.mode !== 'RANKED') delete room.settings?.chessPool
     if (room.game !== 'XIANGQI') delete room.settings?.xiangqiVariant
@@ -448,6 +473,7 @@ export class LobbyStore {
     const leftPrevious = this.leaveRoom(input.socketId)
     // Keep a full ready window for a player who joined near the end of a virtual listing.
     if (room.virtualRoom) room.virtualExpiresAt = Math.max(room.virtualExpiresAt ?? 0, Date.now() + 5 * 60000)
+    if (room.game === 'UNO' && room.players.length === 2) clearRoomStake(room)
     room.players.push({
       socketId: input.socketId,
       nickname: input.nickname,
@@ -457,7 +483,7 @@ export class LobbyStore {
     return { ok: true, room, leftPrevious }
   }
 
-  leaveRoom(socketId: string): RoomLeaveOutcome | null {
+  leaveRoom(socketId: string, reason = 'LEFT_ROOM'): RoomLeaveOutcome | null {
     const code = this.socketToRoom.get(socketId)
     if (!code) return null
     this.socketToRoom.delete(socketId)
@@ -471,10 +497,26 @@ export class LobbyStore {
     const wasPlayer = room.players.some((player) => player.socketId === socketId)
     // The runtime owns settlement from the pre-departure snapshot. A replacement
     // player must never inherit the old pair's escrow or match identity.
-    if (wasPlayer && room.xuStakeId) clearRoomStake(room)
+    const playingUno = wasPlayer && room.unoState?.status === 'PLAYING'
+    if (wasPlayer && room.xuStakeId && !playingUno) clearRoomStake(room)
     room.players = room.players.filter((player) => player.socketId !== socketId)
     room.spectators = room.spectators?.filter((player) => player.socketId !== socketId)
+    if (wasPlayer && room.game === 'UNO' && room.players.length === 2 && room.settings?.xuStake) {
+      for (const player of room.players) if (!player.isBot) player.ready = false
+      this.systemMessage(room, `Bàn còn 2 người. Ván tiếp theo có mức đặt ${room.settings.xuStake} Xu mỗi người.`)
+    }
+    if (playingUno && room.unoState && leaving) {
+      room.unoDepartedPlayers ??= []
+      room.unoDepartedPlayers.push({ ...leaving, connected: false })
+      room.unoState.departedSocketIds.push(socketId)
+      if (room.players.length === 1) {
+        room.unoState = finishUnoGame(room.unoState, room.players[0].socketId)
+        room.finishReason = reason
+      } else if (room.players.length > 1) this.tickUnoRoom(room)
+      updateMatchScore(room)
+    }
     if (room.players.length === 0 || (wasPlayer && room.players.every((player) => player.isBot))) {
+      for (const member of [...room.players, ...(room.spectators ?? [])]) this.socketToRoom.delete(member.socketId)
       this.rooms.delete(code)
       this.expiredCodes.add(code)
       if (this.expiredCodes.size > MAX_EXPIRED_CODES) {
@@ -487,12 +529,7 @@ export class LobbyStore {
     if (room.hostSocketId === socketId) {
       room.hostSocketId = (room.players.find((player) => !player.isBot) ?? room.players[0]).socketId
     }
-    if (room.game === 'UNO' && room.unoState && room.unoState.status === 'PLAYING' && wasPlayer) {
-      // Departed seats stay in the rotation as inactive seats so the remaining
-      // players can finish the round; tickUno ends the game when one seat is left.
-      if (!room.unoState.departedSocketIds.includes(socketId)) room.unoState.departedSocketIds.push(socketId)
-      room.unoState = tickUno(room.unoState, { inactive: unoInactiveSeats(room) })
-    } else if (room.status === 'PLAYING' && wasPlayer) {
+    if (room.status === 'PLAYING' && wasPlayer && !playingUno) {
       room.status = 'WAITING'
       delete room.matchId
       delete room.ratingResults
@@ -502,6 +539,7 @@ export class LobbyStore {
       room.chessState = null
       room.xiangqiState = null
       room.unoState = null
+      delete room.unoDepartedPlayers
       xiangqiVaults.delete(room)
     }
     this.systemMessage(
@@ -568,6 +606,8 @@ export class LobbyStore {
       return { ok: false, error: 'Chế độ xếp hạng cần tài khoản và không cho bot tham gia.' }
     const required = room.game === 'PICTIONARY' ? 3 : 2
     if (room.players.length < required) return { ok: false, error: 'Chưa đủ người để bắt đầu ván.' }
+    if (room.game === 'UNO' && room.settings?.mode === 'RANKED' && room.players.length !== 4)
+      return { ok: false, error: 'MỘT! xếp hạng cần đúng 4 người chơi.' }
     if (
       room.settings?.mode === 'RANKED' &&
       new Set(room.players.map((player) => player.isBot ? player.botProfileId : player.accountId)).size !== room.players.length
@@ -594,6 +634,7 @@ export class LobbyStore {
     room.ratingResults = undefined
     room.matchId = randomUUID()
     room.actions = []
+    delete room.unoDepartedPlayers
     room.xiangqiState = null
     room.unoState = null
     xiangqiVaults.delete(room)
@@ -665,12 +706,6 @@ export class LobbyStore {
     }
 
     if (room.game === 'UNO') {
-      if (room.players.length < 2) {
-        return { ok: false, error: 'Cần ít nhất 2 người chơi để bắt đầu MỘT!.' }
-      }
-      if (room.settings?.mode === 'RANKED' && room.players.length !== 4) {
-        return { ok: false, error: 'MỘT! xếp hạng cần đúng 4 người chơi.' }
-      }
       const unoState = startUno(
         room.players.map((player) => ({ socketId: player.socketId, nickname: player.nickname })),
         { startsAt, turnSeconds: room.settings?.turnSeconds ?? UNO_TURN_SECONDS }
@@ -752,7 +787,7 @@ export class LobbyStore {
       winner: room.unoState.winnerSocketId,
       last: room.unoState.lastAction
     })
-    room.unoState = tickUno(room.unoState, { inactive: unoInactiveSeats(room) })
+    room.unoState = tickUno(room.unoState, { inactive: unoSkippedSeats(room) })
     const after = JSON.stringify({
       current: unoCurrentSocketId(room.unoState),
       window: room.unoState.unoWindow,
@@ -785,7 +820,7 @@ export class LobbyStore {
       return { ok: false, error: 'Khán giả không được đánh bài.' }
     this.tickUnoRoom(room)
     if (room.unoState.status === 'FINISHED') return { ok: false, error: 'Ván MỘT! đã kết thúc.' }
-    const result = unoOnAction(room.unoState, input.socketId, input.action, { inactive: unoInactiveSeats(room) })
+    const result = unoOnAction(room.unoState, input.socketId, input.action, { inactive: unoSkippedSeats(room) })
     if (!result.ok) return result
     room.unoState = result.state
     this.recordAction(room, input.socketId, 'uno:action', input.action)
@@ -1020,6 +1055,7 @@ export class LobbyStore {
   addBot(room: ActiveRoom, difficulty: 'easy' | 'medium' | 'hard') {
     if (room.status !== 'WAITING' || room.players.length >= room.maxPlayers)
       throw new Error('Phòng đã đầy hoặc đang chơi.')
+    if (room.game === 'UNO' && room.players.length === 2) clearRoomStake(room)
     const bot = {
       socketId: 'bot-' + randomUUID(),
       nickname: randomPlayerName(room.players),
@@ -1225,6 +1261,8 @@ export class LobbyStore {
       (room.unoState && room.unoState.status === 'PLAYING')
     )
       throw new Error('Không đổi cấu hình giữa ván.')
+    if (game === 'UNO' && (settings.mode ?? room.settings?.mode) === 'RANKED' && (room.players.length > 4 || room.players.some(player => player.isBot)))
+      throw new Error('MỘT! xếp hạng chỉ dành cho 4 người chơi thật.')
     if (room.players.length > MAX_PLAYERS_BY_GAME[game])
       throw new Error('Quá nhiều người cho game đã chọn.')
     const previousGame = room.game
@@ -1239,6 +1277,7 @@ export class LobbyStore {
     room.chessState = null
     room.xiangqiState = null
     room.unoState = null
+    delete room.unoDepartedPlayers
     xiangqiVaults.delete(room)
     room.settings = {
       locked: false,
@@ -1257,6 +1296,7 @@ export class LobbyStore {
       ...settings
     }
     setBoardClockDefault(room, settings)
+    configureUnoTable(room)
     normalizeXuStake(room)
     clearRoomStake(room)
     if (game !== 'CHESS' || room.settings.mode !== 'RANKED') delete room.settings.chessPool

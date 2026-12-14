@@ -1,5 +1,5 @@
 import type { SkinLoadout } from '@multigame/contracts/cosmetics'
-import type { UnoCard } from '@multigame/contracts/uno'
+import type { UnoCard, UnoColor } from '@multigame/contracts/uno'
 
 export type UnoUiKey =
   | 'btnMot' | 'btnDraw' | 'btnPass' | 'colorPicker' | 'directionCw' | 'directionCcw'
@@ -132,12 +132,16 @@ export function unoFacePath(skin: UnoSkinConfig, card: UnoCard): string {
   return `${skin.cardFacesBase}/${color}-${value}.webp`
 }
 
-const COLOR_LABELS: Record<string, string> = {
+const COLOR_LABELS: Record<UnoCard['color'], string> = {
   RED: 'Đỏ',
   YELLOW: 'Vàng',
   GREEN: 'Xanh lá',
   BLUE: 'Xanh dương',
   WILD: 'Đặc biệt'
+}
+
+export function colorLabel(color: UnoColor | null | undefined) {
+  return color ? COLOR_LABELS[color] : null
 }
 
 export function unoCardLabel(card: UnoCard): string {

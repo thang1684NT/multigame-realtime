@@ -64,7 +64,7 @@ function emitWithAck<T>(socket: Socket, event: string, payload?: unknown): Promi
       reject(new Error('Mất kết nối tới máy chủ.'))
       return
     }
-    const retryable = ['caro:move', 'chess:move', 'xiangqi:move'].includes(event) &&
+    const retryable = ['caro:move', 'chess:move', 'xiangqi:move', 'uno:action'].includes(event) &&
       Boolean(payload && typeof payload === 'object' && 'clientActionId' in payload)
     let attempt = 0, settled = false
     let timeout: number
@@ -135,8 +135,8 @@ export const lobbyClient = {
       clientActionId: crypto.randomUUID()
     }).then((res) => res.caroState),
 
-  playUnoAction: (socket: Socket, input: { code: string; action: import('@multigame/contracts/uno').UnoAction }) =>
-    emitWithAck<{ unoState: import('@multigame/contracts/uno').UnoPublicState }>(socket, 'uno:action', input)
+  playUnoAction: (socket: Socket, input: { code: string; matchId?: string; action: import('@multigame/contracts/uno').UnoAction }) =>
+    emitWithAck<{ unoState: import('@multigame/contracts/uno').UnoPublicState }>(socket, 'uno:action', { ...input, clientActionId: crypto.randomUUID() })
       .then((res) => res.unoState),
 
   sendDrawStroke: (socket: Socket, input: { code: string } & DrawStroke) =>

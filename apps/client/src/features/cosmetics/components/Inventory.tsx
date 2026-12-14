@@ -10,19 +10,22 @@ import { platformApi } from '../../../services/api'
 import { useAppStore } from '../../../stores/app.store'
 import { toast } from '../../../stores/feedback.store'
 import { CATEGORIES, CATEGORY_LABELS, RARITY_LABELS } from '../constants'
-import { useInventory } from '../hooks/useCosmetics'
+import { gameOfSkinCategory, useInventory } from '../hooks/useCosmetics'
+import { UnoSkinPreview } from './UnoSkinPreview'
 import { SkinArtwork } from './SkinArtwork'
 import { SkinPreview } from './SkinPreview'
-import { isXiangqiCategory, resolveXiangqiSkin, XiangqiSkinPreview } from '../../xiangqi-skins'
+import { resolveXiangqiSkin, XiangqiSkinPreview } from '../../xiangqi-skins'
 
 type EquipChange = { category: SkinCategory; skinId: string | null }
 export function Inventory() {
   const account = useAppStore(state => state.account), inventory = useInventory(), client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const category = CATEGORIES.includes(params.get('category') as SkinCategory) ? params.get('category') as SkinCategory : 'all'
-  const gameFilter = params.get('game') === 'XIANGQI' ? 'XIANGQI' : params.get('game') === 'CHESS' ? 'CHESS' : 'all'
+  const game = params.get('game')
+  const gameFilter = game === 'XIANGQI' || game === 'CHESS' || game === 'UNO' ? game : 'all'
   const setGameFilter = (value: string) => setParams(current => {
     const next = new URLSearchParams(current)
+    next.delete('category')
     if (value === 'all') next.delete('game'); else next.set('game', value)
     return next
   })
@@ -41,7 +44,11 @@ export function Inventory() {
   const saving = useRef(false)
   const [preview, setPreview] = useState<{ title: string; items: SkinItem[] } | null>(null)
   const equipped = inventory.data?.equipped ?? {}
-  const items = useMemo(() => (inventory.data?.items ?? []).map(entry => entry.skin), [inventory.data?.items])
+  const items = useMemo(() => (inventory.data?.items ?? []).map(entry => entry.skin)
+    .filter(item => gameFilter === 'all' || gameOfSkinCategory(item.category) === gameFilter), [inventory.data?.items, gameFilter])
+  const bundles = (inventory.data?.bundles ?? []).filter(bundle => gameFilter === 'all' || bundle.game === gameFilter)
+  const slots = CATEGORIES.filter(key => gameFilter === 'all' || gameOfSkinCategory(key) === gameFilter)
+  const activeSlots = slots.filter(key => equipped[key])
   const collections = useMemo(() => [...new Set(items.map(item => item.collection).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [items])
   const isEquipped = (item: SkinItem) => equipped[item.category]?.id === item.id
   // Keep the currently equipped variant when a collection contains more than one item for a slot.
@@ -51,8 +58,7 @@ export function Inventory() {
     const item = choices.find(isEquipped) ?? choices[0]
     return item ? [item] : []
   })
-  const visible = items.filter(item => (gameFilter === 'all' || (gameFilter === 'XIANGQI' ? item.category.startsWith('XQ_') : !item.category.startsWith('XQ_')))
-    && (category === 'all' || item.category === category)
+  const visible = items.filter(item => (category === 'all' || item.category === category)
     && (!collection || item.collection === collection) && (!onlyEquipped || isEquipped(item))
     && `${item.name} ${item.collection} ${CATEGORY_LABELS[item.category]}`.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')))
   const chooseCategory = (value: string) => setParams(current => {
@@ -80,14 +86,15 @@ export function Inventory() {
   if (inventory.isLoading || !inventory.data && !inventory.error) return <Loading label="Đang mở túi đồ…" />
   if (inventory.error) return <ErrorState message={inventory.error.message} retry={() => void inventory.refetch()} />
   const previewLoadout = { ...equipped, ...Object.fromEntries((preview?.items ?? []).map(item => [item.category, item])) }
+  const previewGame = preview?.items.length ? gameOfSkinCategory(preview.items[0].category) : gameFilter
   return <div className="inventory-workspace">
     {error && <p className="field-error inventory-error" role="alert">{error}</p>}
     <section className="inventory-loadout" aria-labelledby="inventory-equipped-heading">
-      <header className="inventory-section-heading"><div><span className="eyebrow">DIỆN MẠO HIỆN TẠI</span><h2 id="inventory-equipped-heading">Đang trang bị <span>{Object.keys(equipped).length}/{CATEGORIES.length}</span></h2></div><div className="inventory-heading-actions">
-        <Button variant="secondary" onClick={() => setPreview({ title: 'Diện mạo đang trang bị', items: [] })}><Eye size={15} />Xem trên bàn cờ</Button>
-        <Button variant="ghost" disabled={Boolean(pending) || !Object.keys(equipped).length} busy={pending === 'reset'} onClick={() => void apply(CATEGORIES.map(category => ({ category, skinId: null })), 'reset', 'Đã trở về toàn bộ giao diện mặc định.')}><RotateCcw size={14} />Về mặc định</Button>
+      <header className="inventory-section-heading"><div><span className="eyebrow">DIỆN MẠO HIỆN TẠI</span><h2 id="inventory-equipped-heading">Đang trang bị <span>{activeSlots.length}/{slots.length}</span></h2></div><div className="inventory-heading-actions">
+        <Button variant="secondary" onClick={() => setPreview({ title: 'Diện mạo đang trang bị', items: [] })}><Eye size={15} />{gameFilter === 'UNO' ? 'Xem trên bàn MỘT!' : 'Xem trên bàn cờ'}</Button>
+        <Button variant="ghost" disabled={Boolean(pending) || !activeSlots.length} busy={pending === 'reset'} onClick={() => void apply(slots.map(category => ({ category, skinId: null })), 'reset', 'Đã trở về giao diện mặc định.')}><RotateCcw size={14} />Về mặc định</Button>
       </div></header>
-      <div className="inventory-slots">{CATEGORIES.map(key => {
+      <div className="inventory-slots">{slots.map(key => {
         const item = equipped[key]
         return <button type="button" key={key} className={`inventory-slot ${item ? 'filled' : ''} ${category === key ? 'selected' : ''}`} onClick={() => { chooseCategory(key); setCollection(''); setSearch(''); setOnlyEquipped(false) }} aria-label={`Đổi ${CATEGORY_LABELS[key]}: ${item?.name ?? 'Mặc định'}`}>
           {item ? <SkinArtwork item={item} /> : <span className="inventory-slot-default"><Grid2X2 size={22} /></span>}
@@ -98,11 +105,11 @@ export function Inventory() {
     </section>
 
     <div className="inventory-game-tabs" role="group" aria-label="Lọc kho đồ theo game">
-      {([['all', 'Tất cả'], ['CHESS', 'Cờ vua'], ['XIANGQI', 'Cờ tướng']] as const).map(([value, label]) => <button type="button" key={value} className={gameFilter === value ? 'active' : ''} aria-pressed={gameFilter === value} onClick={() => setGameFilter(value)}>{label}</button>)}
+      {([['all', 'Tất cả'], ['CHESS', 'Cờ vua'], ['XIANGQI', 'Cờ tướng'], ['UNO', 'MỘT!']] as const).map(([value, label]) => <button type="button" key={value} className={gameFilter === value ? 'active' : ''} aria-pressed={gameFilter === value} onClick={() => { setCollection(''); setGameFilter(value) }}>{label}</button>)}
     </div>
-    {!!inventory.data.bundles?.length && <section className="inventory-collections" aria-labelledby="inventory-bundles-heading">
-      <header className="inventory-section-heading"><div><h2 id="inventory-bundles-heading">Bộ skin của bạn</h2><p>Trang bị cả bộ cho từng game; hai game không ảnh hưởng nhau.</p></div></header>
-      <div className="inventory-collection-list">{inventory.data.bundles.map(bundle => <article key={bundle.id} className="inventory-collection">
+    {!!bundles.length && <section className="inventory-collections" aria-labelledby="inventory-bundles-heading">
+      <header className="inventory-section-heading"><div><h2 id="inventory-bundles-heading">Bộ skin của bạn</h2><p>Trang bị độc lập cho từng game.</p></div></header>
+      <div className="inventory-collection-list">{bundles.map(bundle => <article key={bundle.id} className="inventory-collection">
         <div className="inventory-collection-symbol"><Package size={24} /></div><div className="inventory-collection-copy"><h3>{bundle.name}</h3><p>{bundle.game === 'XIANGQI' ? 'Cờ tướng' : bundle.game === 'UNO' ? 'MỘT!' : 'Cờ vua'} · {bundle.ownedCount}/{bundle.items.length} thành phần{bundle.owned ? '' : ' · chưa đủ bộ'}</p><span>{bundle.items.slice(0, 3).map(item => CATEGORY_LABELS[item.category]).join(' · ')}{bundle.items.length > 3 ? '…' : ''}</span></div>
         <div className="inventory-collection-actions">{bundle.owned
           ? <Button disabled={Boolean(pending) || bundle.equipped} busy={pending === 'bundle:' + bundle.id} onClick={() => void equipBundleNow(bundle.id, bundle.name)}><CheckCheck size={15} />{bundle.equipped ? 'Đang dùng' : 'Trang bị cả bộ'}</Button>
@@ -127,7 +134,7 @@ export function Inventory() {
         <select aria-label="Bộ sưu tập" value={collection} onChange={event => setCollection(event.target.value)}><option value="">Tất cả bộ sưu tập</option>{collections.map(name => <option key={name}>{name}</option>)}</select>
         <button type="button" className={`inventory-equipped-filter ${onlyEquipped ? 'active' : ''}`} aria-pressed={onlyEquipped} onClick={() => setOnlyEquipped(!onlyEquipped)}><Check size={15} />Đang dùng</button>
       </div>
-      <nav className="inventory-categories" aria-label="Lọc túi đồ">{(['all', ...CATEGORIES] as const).map(key => <button type="button" key={key} aria-pressed={category === key} className={category === key ? 'active' : ''} onClick={() => chooseCategory(key)}>{key === 'all' ? 'Tất cả' : CATEGORY_LABELS[key]}<span>{key === 'all' ? items.length : items.filter(item => item.category === key).length}</span></button>)}</nav>
+      <nav className="inventory-categories" aria-label="Lọc túi đồ">{(['all', ...slots] as const).map(key => <button type="button" key={key} aria-pressed={category === key} className={category === key ? 'active' : ''} onClick={() => chooseCategory(key)}>{key === 'all' ? 'Tất cả' : CATEGORY_LABELS[key]}<span>{key === 'all' ? items.length : items.filter(item => item.category === key).length}</span></button>)}</nav>
       {!items.length ? <div className="inventory-empty"><EmptyState title="Túi đồ đang trống" description="Skin mua hoặc được tặng sẽ xuất hiện ở đây." /><Link className="btn primary" to="/shop">Khám phá cửa hàng</Link></div>
         : !visible.length ? <div className="inventory-empty"><EmptyState title="Không có vật phẩm phù hợp" description="Thử một loại khác hoặc bỏ bớt bộ lọc." /><Button variant="secondary" onClick={clearFilters}>Xóa bộ lọc</Button></div>
           : <><p className="inventory-result-count" role="status">{visible.length} vật phẩm</p><div className="inventory-grid">{visible.map(item => {
@@ -141,7 +148,7 @@ export function Inventory() {
           })}</div></>}
     </section>
     <Modal open={Boolean(preview)} wide onClose={() => setPreview(null)} title={preview?.title ?? 'Xem trước'} description={preview?.items.length ? 'Phối thử cùng các món đang dùng. Trang bị để lưu diện mạo này.' : 'Diện mạo thực tế với những skin bạn đang trang bị.'}>
-      {preview && <>{preview.items.some(item => isXiangqiCategory(item.category)) ? <XiangqiSkinPreview skin={resolveXiangqiSkin(previewLoadout)} /> : <SkinPreview equipped={previewLoadout} />}<div className="modal-actions"><Button variant="secondary" onClick={() => setPreview(null)}>Đóng</Button>{preview.items.length > 0 && <Button busy={pending === 'preview'} disabled={Boolean(pending) || preview.items.every(isEquipped)} onClick={() => equipItems(preview.items, 'preview', 'Đã lưu diện mạo mới.')}>{preview.items.every(isEquipped) ? <><Check size={15} />Đang trang bị</> : preview.items.length > 1 ? 'Trang bị cả bộ' : 'Trang bị'}</Button>}</div>{error && <p className="field-error" role="alert">{error}</p>}</>}
+      {preview && <>{previewGame === 'UNO' ? <UnoSkinPreview equipped={previewLoadout} /> : previewGame === 'XIANGQI' ? <XiangqiSkinPreview skin={resolveXiangqiSkin(previewLoadout)} /> : <SkinPreview equipped={previewLoadout} />}<div className="modal-actions"><Button variant="secondary" onClick={() => setPreview(null)}>Đóng</Button>{preview.items.length > 0 && <Button busy={pending === 'preview'} disabled={Boolean(pending) || preview.items.every(isEquipped)} onClick={() => equipItems(preview.items, 'preview', 'Đã lưu diện mạo mới.')}>{preview.items.every(isEquipped) ? <><Check size={15} />Đang trang bị</> : preview.items.length > 1 ? 'Trang bị cả bộ' : 'Trang bị'}</Button>}</div>{error && <p className="field-error" role="alert">{error}</p>}</>}
     </Modal>
   </div>
 }

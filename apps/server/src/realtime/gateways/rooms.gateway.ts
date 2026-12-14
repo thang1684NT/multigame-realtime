@@ -26,6 +26,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     (room.caroState && !room.caroState.winner) ||
     (room.chessState && !room.chessState.winner) ||
     (room.xiangqiState && !room.xiangqiState.winner) ||
+    room.unoState?.status === 'PLAYING' ||
     room.pictionaryState?.status === 'DRAWING'
   handle(
     'room:xu-configure',
@@ -38,6 +39,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       if (!xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice))
         throw new Error('Phòng này không đặt Xu.')
       if (xuActiveGame(room)) throw new Error('Không đổi mức Xu giữa ván.')
+      if (room.game === 'UNO' && room.players.length > 2) throw new Error('Bàn MỘT! từ 3 người không đặt Xu.')
       await settlePreviousGame(room)
       room.settings!.xuStake = input.stake
       clearRoomStake(room)
@@ -107,6 +109,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       (room.caroState && !room.caroState.winner) ||
       (room.chessState && !room.chessState.winner) ||
       (room.xiangqiState && !room.xiangqiState.winner) ||
+      room.unoState?.status === 'PLAYING' ||
       room.pictionaryState?.status === 'DRAWING' ||
       room.pictionaryState?.status === 'ROUND_END'
     )
@@ -125,7 +128,7 @@ export function registerRoomsGateway(context: GatewayContext) {
     // Practice rooms (UNO botPractice) are exempt: the host must press start explicitly, so
     // pre-readying then adding a bot cannot pull them into the round. Casual/ranked rooms
     // with virtual players keep the ready-means-start behaviour.
-    if (!(room.game === 'UNO' && room.settings?.botPractice) && !room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
+    if (!(room.game === 'UNO' && (room.settings?.botPractice || room.settings?.mode === 'RANKED')) && !room.matchmakingManaged && !outcome(room) && room.players.length === 2 && room.players.every(player => player.ready)) {
       await fundRoom(prisma, room)
       const started = store.startGame({ socketId: room.hostSocketId, code: room.code })
       if (!started.ok) throw new Error(started.error)
@@ -186,6 +189,7 @@ export function registerRoomsGateway(context: GatewayContext) {
       )
         throw new Error('Không thay đổi người chơi giữa ván Ranked.')
       if (input.action === 'KICK') {
+        if (room.unoState?.status === 'PLAYING' && room.players.includes(target)) throw new Error('Không thể mời người chơi ra giữa ván MỘT!.')
         store.leaveRoom(input.target)
         io.to(input.target).emit('room:kicked')
         void io.sockets.sockets.get(input.target)?.leave(room.code)

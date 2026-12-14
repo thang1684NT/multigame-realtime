@@ -4,7 +4,7 @@ import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 import { caroBot } from '../game-engines/shared/bot.providers.js'
 import { unoBotAction, unoBotThinkDelayMs } from '../game-engines/uno/uno.bot.js'
-import { finishUnoGame, unoCurrentSocketId } from '../game-engines/uno/uno.engine.js'
+import { finishUnoGame, unoCallWindows, unoCurrentSocketId } from '../game-engines/uno/uno.engine.js'
 import { pictionaryEngine } from '../game-engines/pictionary/pictionary.engine.js'
 import { setBlockedWords } from '../modules/chat/services/chat-filter.service.js'
 import { setCustomWordPacks } from '../modules/games/repositories/word.repository.js'
@@ -17,7 +17,7 @@ import type { StockfishService } from '../infrastructure/bots/stockfish.service.
 import type { ChessMatchmaking } from '../modules/rooms/services/chess-matchmaking.service.js'
 import type { XiangqiBots } from '../infrastructure/bots/xiangqi-bots.service.js'
 import type { XiangqiMatchmaking } from '../modules/rooms/services/xiangqi-matchmaking.service.js'
-import { afterRoomCommit, persistRoomProjection, type RoomRuntime } from '../realtime/room-runtime.js'
+import { afterRoomCommit, persistRoomProjection, unoDepartureProjection, type RoomRuntime } from '../realtime/room-runtime.js'
 import { getLobbyPublisher } from '../realtime/lobby-publisher.js'
 import { boundedJob, startScheduler } from './scheduler.js'
 
@@ -133,13 +133,20 @@ export function startPlatformTick(context: {
         })
     }
   } })
-  const botStateKey = (room: ActiveRoom) => JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn, room.unoState?.turnCount, room.unoState ? unoCurrentSocketId(room.unoState) : null, room.unoState?.unoWindow?.socketId, room.unoState?.winnerSocketId])
+  const botStateKey = (room: ActiveRoom) => {
+    const uno = room.unoState
+    // Chat and spectator updates do not invalidate an in-flight card decision.
+    if (uno) return JSON.stringify([room.matchId, uno.turnCount, unoCurrentSocketId(uno), uno.drawnCardId, unoCallWindows(uno), uno.lastAction, uno.departedSocketIds])
+    return JSON.stringify([room.matchId, room.version, room.caroState?.moveCount, room.caroState?.currentTurn, room.chessState?.fen, room.xiangqiState?.moves.length, room.xiangqiState?.turn])
+  }
   const bots = startScheduler({ name: 'bots', intervalMs: 250, work: () => {
     const rooms = store.allRooms().sort((a, b) => Number(Boolean(a.virtualBotVsBot)) - Number(Boolean(b.virtualBotVsBot)))
     for (const room of rooms) {
       if (room.game === 'UNO' && room.unoState?.status === 'PLAYING' && Date.now() >= room.unoState.startsAt && !pendingBots.has(room.code) && (retryAt.get(room.code) ?? 0) <= Date.now()) {
         const uno = room.unoState
-        const windowBot = uno.unoWindow ? room.players.find(player => player.isBot && player.socketId === uno.unoWindow!.socketId) : undefined
+        const windowBot = unoCallWindows(uno)
+          .map(window => room.players.find(player => player.isBot && player.socketId === window.socketId))
+          .find(player => player && unoBotAction(uno, player.socketId, player.difficulty ?? 'medium', Date.now()))
         const bot = windowBot ?? room.players.find(player => player.isBot && player.socketId === unoCurrentSocketId(uno))
         if (bot) {
           const expected = botStateKey(room), code = room.code, actor = bot.socketId
@@ -153,7 +160,7 @@ export function startPlatformTick(context: {
             if (!valid()) return
             const current = store.getRoom(code)
             if (!current?.unoState) return
-            const move = unoBotAction(structuredClone(current.unoState), actor, bot.difficulty ?? 'medium')
+            const move = unoBotAction(current.unoState, actor, bot.difficulty ?? 'medium', Date.now())
             if (!move) return
             return command(current, 'bot:result', () => {
               if (!valid()) return
@@ -170,8 +177,8 @@ export function startPlatformTick(context: {
             if (count < 3) return
             return command(room, 'bot:failed', () => {
               const current = store.getRoom(code)
-              if (!current?.unoState || current.unoState.status === 'FINISHED') return
-              const winner = current.unoState.order.find(socketId => socketId !== actor && current.players.some(player => player.socketId === socketId && !player.isBot)) ?? current.unoState.order.find(socketId => socketId !== actor)
+              if (!valid() || !current?.unoState || current.unoState.status === 'FINISHED') return
+              const winner = current.players.find(player => player.socketId !== actor && !player.isBot)?.socketId ?? current.players.find(player => player.socketId !== actor)?.socketId
               if (!winner) return
               current.unoState = finishUnoGame(current.unoState, winner)
               current.finishReason = 'BOT_UNAVAILABLE'; store.systemMessage(current, 'Bot lỗi máy chủ. Ván kết thúc, người chơi còn lại thắng do bot không đi được.'); publish(current)
@@ -251,14 +258,19 @@ export function startPlatformTick(context: {
         const current = store.getRoom(room.code)
         if (!current) return
         let projection: unknown
-        if (current.matchId && !outcome(current) && current.players.some(player => player.socketId === id)) {
+        const unoDeparture = current.unoState?.status === 'PLAYING' && current.players.some(player => player.socketId === id)
+        if (!unoDeparture && current.matchId && !outcome(current) && current.players.some(player => player.socketId === id)) {
           const opponent = current.players.find(player => player.socketId !== id && player.connected !== false)
           if (opponent && current.caroState) { current.caroState.winner = current.caroState.players.X.socketId === id ? 'O' : 'X'; current.finishReason = 'DISCONNECT' }
           else if (opponent && current.chessState) { current.chessState.winner = current.chessState.players.w.socketId === id ? 'b' : 'w'; current.chessState.reason = 'DISCONNECT' }
           else if (opponent && current.xiangqiState) { current.xiangqiState.winner = current.xiangqiState.players.r.socketId === id ? 'b' : 'r'; current.xiangqiState.reason = 'DISCONNECT' }
           projection = { __runtimeResult: 'room-command-v1', response: null, projection: { room: structuredClone(current), abort: !outcome(current) } }
         }
-        const result = store.leaveRoom(id)
+        const result = store.leaveRoom(id, 'DISCONNECT')
+        if (unoDeparture) {
+          const terminal = unoDepartureProjection(current, result?.updatedRoom)
+          if (terminal) projection = { __runtimeResult: 'room-command-v1', response: null, projection: terminal }
+        }
         if (result?.updatedRoom) publish(result.updatedRoom)
         getLobbyPublisher(io, store).markChanged()
         afterRoomCommit(() => disconnected.delete(id))

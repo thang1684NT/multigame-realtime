@@ -8,13 +8,15 @@ import { readImage, uploadImage } from '../media/media.service.js'
 import { DEFAULT_AVATARS, defaultAvatarPath } from '../media/default-avatars.js'
 import { publicAccount } from '../auth/services/auth.service.js'
 
+const gameQuery = z.strictObject({ game: z.enum(['CHESS', 'XIANGQI', 'UNO']).optional() })
+
 export function registerCosmeticsModule(context: HttpContext) {
   const { router, endpoint } = context, service = new CosmeticsService(context.prisma)
   router.get('/cosmetics/catalog', endpoint(async req => service.catalog(req.query), false))
-  router.get('/cosmetics/inventory', endpoint(async (req, _res, ctx) => service.inventory(ctx.account.id, typeof req.query.game === 'string' ? req.query.game : undefined), true, true))
+  router.get('/cosmetics/inventory', endpoint(async (req, _res, ctx) => service.inventory(ctx.account.id, gameQuery.parse(req.query).game), true, true))
   router.get('/cosmetics/wallet', endpoint(async (req, _res, ctx) => service.ledger(ctx.account.id, req.query), true, true))
   router.get('/cosmetics/bundles', endpoint(async (req, _res, ctx) => {
-    const game = typeof req.query.game === 'string' ? req.query.game : undefined
+    const { game } = gameQuery.parse(req.query)
     const accountId = ctx.account && !ctx.account.isGuest ? ctx.account.id : undefined
     return { bundles: await service.listBundles(game, accountId) }
   }, false))
@@ -31,7 +33,7 @@ export function registerCosmeticsModule(context: HttpContext) {
   router.post('/cosmetics/bundles/:id/equip', endpoint(async (req, _res, ctx) => service.equipBundle(ctx.account.id, z.string().uuid().parse(req.params.id)), true, true))
   router.get('/cosmetics/appearance/:id', endpoint(async (req, _res, ctx) => {
     const id = z.string().uuid().parse(req.params.id)
-    const { game } = z.strictObject({ game: z.enum(['CHESS', 'XIANGQI']).optional() }).parse(req.query)
+    const { game } = gameQuery.parse(req.query)
     const [equipped, user] = await Promise.all([id === ctx.account.id ? service.appearance(id, game) : Promise.resolve({}), context.prisma.account.findUnique({ where: { id }, select: { avatarUrl: true, username: true } })])
     return { equipped, avatarPath: user?.avatarUrl ?? null, username: user?.username ?? null }
   }, true))

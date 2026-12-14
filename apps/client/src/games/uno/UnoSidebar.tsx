@@ -20,23 +20,43 @@ type TabKey = typeof TABS[number]['key']
 
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
-export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoLogEntry[]; onClose?: () => void }) {
+export function UnoSidebar({ room, log, open, onUnread, onClose }: {
+  room: ActiveRoom
+  log: UnoLogEntry[]
+  open: boolean
+  onUnread: (unread: boolean) => void
+  onClose: () => void
+}) {
   const { socket, connected } = useAppStore()
   const [tab, setTab] = useState<TabKey>('log')
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const logRef = useRef<HTMLOListElement>(null)
   const state = room.unoState
-  const chatCount = room.messages.filter(message => message.senderSocketId !== 'system').length
-  const [seenChat, setSeenChat] = useState(chatCount)
+  const chatRef = useRef<HTMLElement>(null)
+  const wasOpen = useRef(open)
+  const followLog = useRef(true)
+  const lastChat = room.messages.filter(message => message.kind?.toUpperCase() !== 'SYSTEM' && message.senderSocketId !== 'system' && message.senderSocketId !== socket?.id).at(-1)?.id
+  const [seenChat, setSeenChat] = useState(lastChat)
+  const unread = Boolean(lastChat && seenChat !== lastChat)
   const inventory = useInventory('UNO')
   const skin = resolveUnoSkin(inventory.data?.equippedByGame?.UNO ?? inventory.data?.equipped)
 
   useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
-  }, [log.length, tab])
+    if (open && !wasOpen.current) refs.current[TABS.findIndex(item => item.key === tab)]?.focus({ preventScroll: true })
+    wasOpen.current = open
+    if (open && tab === 'chat') {
+      const chat = chatRef.current?.querySelector('.chat-log')
+      if (chat) chat.scrollTop = chat.scrollHeight
+    }
+  }, [open, tab])
   useEffect(() => {
-    if (tab === 'chat') setSeenChat(chatCount)
-  }, [tab, chatCount])
+    if (open && tab === 'log' && followLog.current && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
+    if (!log.length) followLog.current = true
+  }, [log, tab, open])
+  useEffect(() => {
+    if (open && tab === 'chat') setSeenChat(lastChat)
+    onUnread(unread)
+  }, [open, tab, lastChat, unread, onUnread])
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -49,7 +69,8 @@ export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoL
   }
 
   return (
-    <aside className="uno-side" aria-label="Thông tin bàn MỘT!">
+    <aside id="uno-rail" className="uno-side" aria-label="Thông tin bàn MỘT!" hidden={!open}
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); onClose() } }}>
       <section className="uno-side-summary">
         <div className="uno-side-summary-head">
           <span className="uno-side-kicker">{room.settings?.mode === 'RANKED' ? 'Đấu xếp hạng' : 'Chơi vui'}</span>
@@ -57,11 +78,9 @@ export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoL
             <i aria-hidden="true" />
             {state ? (state.status === 'FINISHED' ? 'Đã kết thúc' : 'Đang chơi') : 'Chờ chia bài'}
           </span>
-          {onClose && (
-            <button type="button" className="uno-side-close" onClick={onClose} aria-label="Ẩn bảng tin bàn chơi">
+            <button type="button" className="uno-side-close" onClick={onClose} aria-label="Đóng bảng tin bàn chơi">
               <X size={15} aria-hidden="true" />
             </button>
-          )}
         </div>
         <dl>
           <div><dt>Số người</dt><dd>{room.players.length}/{room.maxPlayers}</dd></div>
@@ -86,7 +105,7 @@ export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoL
           >
             <Icon size={15} aria-hidden="true" />
             {label}
-            {key === 'chat' && chatCount > seenChat && <i className="uno-tab-dot" aria-label="Có tin nhắn mới" />}
+            {key === 'chat' && unread && <i className="uno-tab-dot" role="img" aria-label="Có tin nhắn mới" />}
           </button>
         ))}
       </div>
@@ -99,7 +118,11 @@ export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoL
         hidden={tab !== 'log'}
       >
         {log.length ? (
-          <ol className="uno-log" ref={logRef}>
+          <ol className="uno-log" ref={logRef} tabIndex={0} aria-label="40 diễn biến gần nhất nhận được trong phiên"
+            onScroll={event => {
+              const list = event.currentTarget
+              followLog.current = list.scrollHeight - list.scrollTop - list.clientHeight < 16
+            }}>
             {log.map(entry => (
               <li key={entry.key} className={`uno-log-${entry.type}`}>
                 {entry.card ? (
@@ -123,15 +146,18 @@ export function UnoSidebar({ room, log, onClose }: { room: ActiveRoom; log: UnoL
             <p>Lá đầu tiên được đánh sẽ xuất hiện ở đây.</p>
           </div>
         )}
+        {log.length > 0 && <small className="uno-log-note">Tối đa 40 diễn biến nhận được trong phiên.</small>}
       </section>
 
       <section
         className="uno-side-panel uno-side-chat"
+        ref={chatRef}
         role="tabpanel"
         id="uno-panel-chat"
         aria-labelledby="uno-tab-chat"
         hidden={tab !== 'chat'}
       >
+        {!connected && <p role="status">Đang kết nối lại…</p>}
         <RoomChat socket={connected ? socket : null} room={room} currentSocketId={socket?.id ?? ''} />
       </section>
 

@@ -62,7 +62,7 @@ export class CosmeticsService {
 
   async appearance(accountId: string, game?: string): Promise<SkinLoadout> {
     const equipped = await this.db.equippedSkin.findMany({ where: { accountId }, include: { skin: true } })
-    const rows = game === 'CHESS' || game === 'XIANGQI'
+    const rows = game === 'CHESS' || game === 'XIANGQI' || game === 'UNO'
       ? equipped.filter(entry => skinGameOf(entry.skin) === game || gameOfCategory(entry.category) === game)
       : equipped
     return Object.fromEntries(rows.map(entry => [entry.category, skinView(entry.skin)]))
@@ -128,7 +128,6 @@ export class CosmeticsService {
   }
 
   async inventory(accountId: string, game?: string) {
-    await this.backfillLegacyBundles(accountId)
     const [wallet, xuWallet, owned, equippedKnown, bundles] = await Promise.all([
       this.db.wallet.findUnique({ where: { accountId } }),
       this.db.xuWallet.findUnique({ where: { accountId } }),
@@ -136,9 +135,8 @@ export class CosmeticsService {
       this.appearance(accountId),
       this.listBundles(game || undefined, accountId)
     ])
-    const equippedChess = await this.appearance(accountId, 'CHESS')
-    const equippedXiangqi = await this.appearance(accountId, 'XIANGQI')
-    const equippedUno = await this.appearance(accountId, 'UNO')
+    const forGame = (key: SkinGame) => Object.fromEntries(Object.entries(equippedKnown).filter(([category]) => gameOfCategory(category) === key))
+    const equippedChess = forGame('CHESS'), equippedXiangqi = forGame('XIANGQI'), equippedUno = forGame('UNO')
     const items = owned.filter(entry => !game || skinGameOf(entry.skin) === game)
     return {
       balance: wallet?.balance ?? 0,
@@ -214,7 +212,7 @@ export class CosmeticsService {
       game: bundleGameSchema.optional(),
       items: z.array(z.strictObject({
         category: skinCategory, skinId: z.string().uuid().nullable(), game: bundleGameSchema.optional()
-      })).min(1).max(14).refine(items => new Set(items.map(item => item.category)).size === items.length, 'Mỗi vị trí chỉ được chọn một skin.')
+      })).min(1).max(skinCategory.options.length).refine(items => new Set(items.map(item => item.category)).size === items.length, 'Mỗi vị trí chỉ được chọn một skin.')
     }).parse(body)
     const items = parsed.items.map(item => ({ ...item, game: item.game ?? parsed.game ?? gameOfCategory(item.category) }))
     for (const item of items) {
@@ -231,9 +229,10 @@ export class CosmeticsService {
         if (entry.skin.category !== item.category) throw new PublicError(400, 'SKIN_CATEGORY', 'Skin không thuộc vị trí trang bị này.')
         if (skinGameOf(entry.skin) !== item.game) throw new PublicError(400, 'SKIN_GAME', 'Skin không thuộc game đang trang bị.')
       }
+      const removed = items.filter(item => item.skinId === null).map(item => item.category)
+      if (removed.length) await tx.equippedSkin.deleteMany({ where: { accountId, category: { in: removed } } })
       for (const item of items) {
-        if (item.skinId === null) await tx.equippedSkin.deleteMany({ where: { accountId, game: item.game, category: item.category } })
-        else await tx.equippedSkin.upsert({
+        if (item.skinId !== null) await tx.equippedSkin.upsert({
           where: { accountId_game_category: { accountId, game: item.game, category: item.category } },
           create: { accountId, game: item.game, category: item.category, skinId: item.skinId }, update: { skinId: item.skinId }
         })

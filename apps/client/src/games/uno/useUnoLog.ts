@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { UnoCard, UnoColor, UnoPublicState } from '@multigame/contracts/uno'
+import { colorLabel, unoCardLabel } from './skin'
 
 export type UnoLogType = 'play' | 'draw' | 'pass' | 'callUno' | 'timeout' | 'unoPenalty' | 'finish'
 
@@ -11,38 +12,45 @@ export type UnoLogEntry = {
   nickname: string
   card?: UnoCard | null
   chosenColor?: UnoColor | null
+  finishReason?: string
+}
+
+export function finishText(reason?: string) {
+  if (reason === 'LEFT_ROOM') return 'Chỉ còn một người chơi vì đối thủ đã rời phòng.'
+  if (reason === 'DISCONNECT') return 'Chỉ còn một người chơi vì đối thủ mất kết nối.'
+  return null
 }
 
 /**
  * Builds a session feed of table events, including the face of every played
  * card (captured from `discardTop` at the moment the action arrives).
  */
-export function useUnoLog(state: UnoPublicState | null | undefined, players: Array<{ socketId: string; nickname: string }>) {
+export function useUnoLog(state: UnoPublicState | null | undefined, players: Array<{ socketId: string; nickname: string }>, finishReason?: string) {
   const [entries, setEntries] = useState<UnoLogEntry[]>([])
-  const seen = useRef(new Set<string>())
+  const seen = useRef('')
   const startsAt = useRef<number | null>(null)
   const finished = useRef<string | null>(null)
 
   useEffect(() => {
     if (!state) {
-      seen.current = new Set()
+      seen.current = ''
       startsAt.current = null
       finished.current = null
       setEntries([])
       return
     }
     if (startsAt.current !== null && startsAt.current !== state.startsAt) {
-      seen.current = new Set()
+      seen.current = ''
       finished.current = null
       setEntries([])
     }
     startsAt.current = state.startsAt
-    const nameOf = (socketId: string) => players.find(player => player.socketId === socketId)?.nickname ?? 'Người chơi'
+    const nameOf = (socketId: string) => players.find(player => player.socketId === socketId)?.nickname ?? state.seats.find(seat => seat.socketId === socketId)?.nickname ?? 'Người chơi'
     const action = state.lastAction
     if (action) {
-      const key = `${action.at}:${action.type}:${action.socketId}`
-      if (!seen.current.has(key)) {
-        seen.current.add(key)
+      const key = `${action.at}:${action.type}:${action.cardId ?? ''}:${state.turnCount}`
+      if (seen.current !== key) {
+        seen.current = key
         setEntries(current => [...current, {
           key,
           at: action.at,
@@ -54,18 +62,19 @@ export function useUnoLog(state: UnoPublicState | null | undefined, players: Arr
         }].slice(-40))
       }
     }
-    if (state.winnerSocketId && finished.current !== state.winnerSocketId) {
-      finished.current = state.winnerSocketId
-      const key = `finish:${state.startsAt}:${state.winnerSocketId}`
+    if (state.winnerSocketId && finished.current === null) {
+      finished.current = `finish:${state.startsAt}`
+      const key = finished.current
       setEntries(current => [...current, {
         key,
         at: Date.now(),
         type: 'finish' as const,
         socketId: state.winnerSocketId!,
-        nickname: nameOf(state.winnerSocketId!)
+        nickname: nameOf(state.winnerSocketId!),
+        finishReason
       }].slice(-40))
     }
-  }, [state, players])
+  }, [state, players, finishReason])
 
   return entries
 }
@@ -73,7 +82,7 @@ export function useUnoLog(state: UnoPublicState | null | undefined, players: Arr
 export function unoLogText(entry: UnoLogEntry): string {
   switch (entry.type) {
     case 'play':
-      return entry.chosenColor ? `${entry.nickname} đổi màu sang ${entry.chosenColor.toLowerCase()}` : `${entry.nickname} đánh bài`
+      return `${entry.nickname} đánh ${entry.card ? unoCardLabel(entry.card) : 'bài'}${entry.chosenColor ? ` · chọn ${colorLabel(entry.chosenColor)}` : ''}`
     case 'draw':
       return `${entry.nickname} rút bài`
     case 'pass':
@@ -84,7 +93,9 @@ export function unoLogText(entry: UnoLogEntry): string {
       return `${entry.nickname} hết lượt`
     case 'unoPenalty':
       return `${entry.nickname} quên hô MỘT! — rút 2 lá`
-    case 'finish':
-      return `${entry.nickname} hết bài và thắng ván`
+    case 'finish': {
+      const reason = finishText(entry.finishReason)
+      return `${entry.nickname} thắng ván${reason ? `. ${reason}` : ''}`
+    }
   }
 }

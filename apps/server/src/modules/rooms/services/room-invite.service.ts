@@ -213,7 +213,7 @@ export class RoomInvites {
       const error = virtualJoinError(room, input.confirmedTerms)
       if (error) fail(409, 'AI_CONFIRMATION_REQUIRED', error)
     }
-    if (takingSeat && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
+    if (takingSeat && !(room.game === 'UNO' && room.players.length >= 2) && xuStakeApplicable(room.game, room.settings?.mode, room.settings?.botPractice)) {
       await new XuService(this.prisma).requireXuBalance(account.id, room.settings?.xuStake ?? XU_DEFAULT_STAKE)
     }
     const currentCode = this.store.getSocketRoomCode(socketId),

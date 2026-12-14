@@ -196,6 +196,21 @@
   --uno-glass-dark-soft: #0b1026a6;
   --uno-live-green: #47e08f;
   --uno-live-danger: #ff5a4d;
+  /* Both table illustrations are dark, even in the paper theme. */
+  --uno-felt-text: #ffffff;
+  --uno-felt-muted: #d4dbed;
+  --uno-felt-line: #ffffff38;
+  --uno-felt-glass: #0b1026e8;
+  --uno-felt-raised: #191d44;
+  --uno-felt-highlight: #ffd45e;
+  --uno-felt-success: #71edb1;
+  --uno-felt-danger: #ffb4ac;
+  --uno-felt-shade: linear-gradient(180deg, #06101b30, transparent 42%, #06101b73);
+  --uno-felt-shadow: 0 6px 14px #03031459;
+  --uno-felt-glow: 0 0 0 2px #f0a20266, 0 0 18px #f0a20255;
+  --uno-room-accent: var(--uno-felt-highlight);
+  --uno-space-half: 2px;
+  --uno-space-tight: 6px;
   --uno-panel-tint: radial-gradient(ellipse at 0% 0%, #d92d201f, transparent 55%), radial-gradient(ellipse at 100% 100%, #1976d21f, transparent 55%);
   --small-game-shade: linear-gradient(90deg, #1a103a80, transparent 70%);
   --header-glow: inset 0 1px 0 #84a4ff45;
@@ -363,6 +378,7 @@
   --uno-glass-dark-soft: #fff4e8d9;
   --uno-live-green: #0b7a49;
   --uno-live-danger: #b82a1d;
+  --uno-room-accent: #814900;
   --uno-panel-tint: radial-gradient(ellipse at 0% 0%, #d92d2012, transparent 55%), radial-gradient(ellipse at 100% 100%, #1976d212, transparent 55%);
   --showcase-shade: linear-gradient(90deg, #fff2d5b3, #fff2d533 48%, transparent 72%);
   --showcase-ink: var(--xq-ink);

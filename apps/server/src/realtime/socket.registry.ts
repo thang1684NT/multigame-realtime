@@ -15,7 +15,7 @@ import {
 } from '../modules/rooms/services/room.service.js'
 import { PublicError } from '../shared/errors/public.error.js'
 import { createSnapshotAdapter } from './adapters/snapshot.adapter.js'
-import { deferredIo, deferRoomMembership, persistRoomProjection, registerRoomListener } from './room-runtime.js'
+import { deferredIo, deferRoomMembership, persistRoomProjection, registerRoomListener, unoDepartureProjection } from './room-runtime.js'
 import { getLobbyPublisher } from './lobby-publisher.js'
 import { sendAck } from './events/ack.js'
 import { registerChatGateway } from './gateways/chat.gateway.js'
@@ -147,7 +147,7 @@ export async function installPlatform(
         room.kickedAccountIds = [...(room.kickedAccountIds ?? []).filter(id => id !== command.accountId), command.accountId].slice(-100)
       }
       for (const target of targets) {
-        store.leaveRoom(target.socketId)
+        store.leaveRoom(target.socketId, 'ADMIN_KICK')
       }
       const remaining = store.getRoom(command.code)
       if (remaining && command.type === 'room:kick') {
@@ -155,6 +155,10 @@ export async function installPlatform(
         publish(remaining)
       }
       getLobbyPublisher(rawIo, store).markChanged()
+      if (abort && command.type === 'room:kick' && room.unoState) {
+        const terminal = unoDepartureProjection(room, remaining)
+        return terminal ? { __runtimeResult: 'room-command-v1', response, projection: terminal } : response
+      }
       return projection ?? response
     })
     await persistRoomProjection(prisma, result, runtime)
@@ -312,6 +316,7 @@ export async function installPlatform(
         const code = store.getSocketRoomCode(socket.id), room = code ? store.getRoom(code) : undefined
         if (!member || !room) return
         member.connected = false
+        if (room.unoState && room.players.includes(member)) store.tickUnoRoom(room)
         store.systemMessage(room, member.nickname + ' mất kết nối, giữ chỗ 60 giây.')
         publish(room)
       }).then(() => {

@@ -44,6 +44,8 @@ export async function createSnapshotAdapter(context: {
           store.systemMessage(room, 'Server khởi động lại: ván Ranked được hủy và không thay đổi Elo.')
         }
         room.status = 'WAITING'; room.caroState = null; room.chessState = null; room.xiangqiState = null; room.pictionaryState = null; room.matchId = undefined
+        room.unoState = null
+        delete room.unoDepartedPlayers
         dirty.add(room.code)
       }
       for (const player of [...room.players, ...(room.spectators ?? [])]) if (!player.isBot) {

@@ -3,13 +3,14 @@ import type { PrismaClient } from '@prisma/client'
 import type { Server } from 'socket.io'
 
 const events = new Set(['caro:move', 'chess:move', 'xiangqi:move', 'caro:draw', 'chess:draw', 'xiangqi:draw', 'caro:undo', 'match:resign', 'room:create', 'room:join', 'room:leave', 'room:ready', 'room:bot', 'room:configure', 'room:security', 'room:moderate', 'room:invite', 'room:invite:respond', 'game:start', 'state:sync', 'lobby:list', 'lobby:subscribe', 'lobby:unsubscribe', 'lobby:rooms', 'lobby:snapshot', 'lobby:delta', 'room:updated', 'game:state', 'draw:stroke', 'draw:clear', 'guess:submit', 'round:end', 'chat:send', 'chat:history', 'chat:react', 'chat:message', 'pictionary:state', 'session:ready', 'platform:notices'])
-const games = new Set(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY'])
+events.add('uno:action')
+const games = new Set(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO'])
 export type MetricLabels = { event?: string; game?: string }
 export type MetricName = 'ack_server' | 'packet_middleware' | 'session_lookup' | 'redis_rate_limit' | 'game_rules' | 'snapshot_capture' | 'checkpoint' | 'serialize_send' | 'bot_queue' | 'bot_search' | 'room_queue' | 'db' | 'incoming_events' | 'outgoing_events' | 'outgoing_bytes' | 'incoming_bytes' | 'ack_bytes' | 'db_reads' | 'db_writes' | 'snapshot_bytes' | 'checkpoint_bytes' | 'bot_cancelled' | 'bot_errors' | 'session_cache_hit' | 'session_cache_miss' | 'session_cache_invalidated' | 'scheduler_error'
 type Series = { count: number; sum: number; max: number; samples: number[]; cursor: number }
 const sampleLimit = 8192
 const round = (n: number) => Number(n.toFixed(3))
-const eventGame = (event: string) => event.startsWith('caro:') ? 'CARO' : event.startsWith('chess:') ? 'CHESS' : event.startsWith('xiangqi:') ? 'XIANGQI' : ['draw:', 'guess:', 'round:', 'pictionary:'].some(prefix => event.startsWith(prefix)) ? 'PICTIONARY' : undefined
+const eventGame = (event: string) => event.startsWith('caro:') ? 'CARO' : event.startsWith('chess:') ? 'CHESS' : event.startsWith('xiangqi:') ? 'XIANGQI' : event.startsWith('uno:') ? 'UNO' : ['draw:', 'guess:', 'round:', 'pictionary:'].some(prefix => event.startsWith(prefix)) ? 'PICTIONARY' : undefined
 
 /** Bounded per-process instrumentation. Only allowlisted event/game labels survive. */
 export class RealtimeMetrics {

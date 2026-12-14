@@ -1,5 +1,8 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
-import type { ActiveRoom } from '../../rooms/services/room.service.js'
+import { UNO_RANKED_PLAYERS, UNO_START_RATING } from '@multigame/contracts/uno'
+import { unoGetResult } from '../../../game-engines/uno/uno.engine.js'
+import { serialTransaction } from '../../../shared/database/transaction.js'
+import { unoMatchPlayers, type ActiveRoom } from '../../rooms/services/room.service.js'
 import { recordVirtualProfileResult } from '../../rooms/services/virtual-profile-stats.service.js'
 import { botKey, humanKey, recordChessRatings } from './chess-rating.service.js'
 import { recordXiangqiRatings, restoreXiangqiRatings } from './xiangqi-rating.service.js'
@@ -20,7 +23,7 @@ export function outcome(room: ActiveRoom) {
         room.finishReason ?? room.chessState?.reason ?? room.xiangqiState?.reason ?? (winner ? 'FIVE_IN_ROW' : 'BOARD_FULL')
     }
   }
-  if (room.unoState?.winnerSocketId) {
+  if (room.unoState?.status === 'FINISHED' && room.unoState.winnerSocketId) {
     return { winners: [room.unoState.winnerSocketId], draw: false, reason: room.finishReason ?? 'HAND_EMPTY' }
   }
   if (room.pictionaryState?.status === 'FINISHED') {
@@ -32,10 +35,32 @@ export function outcome(room: ActiveRoom) {
   return null
 }
 
+function validUnoStandings(room: ActiveRoom) {
+  const state = room.unoState
+  const placements = state?.placements
+  if (!state || !placements || placements.length !== UNO_RANKED_PLAYERS ||
+      state.order.length !== UNO_RANKED_PLAYERS || room.players.length !== UNO_RANKED_PLAYERS) return false
+  const seats = new Set(state.order)
+  return seats.size === UNO_RANKED_PLAYERS &&
+    room.players.every(player => player.accountId && seats.has(player.socketId)) &&
+    new Set(room.players.map(player => player.socketId)).size === seats.size &&
+    new Set(placements.map(entry => entry.socketId)).size === seats.size &&
+    new Set(placements.map(entry => entry.place)).size === seats.size &&
+    placements.every(entry => seats.has(entry.socketId) && Number.isInteger(entry.place) &&
+      entry.place >= 1 && entry.place <= seats.size && (entry.place === 1) === (entry.socketId === state.winnerSocketId))
+}
+
 export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
   if (!liveRoom.matchId) return
   const matchId = liveRoom.matchId
   const room = structuredClone(liveRoom)
+  if (room.game === 'UNO') {
+    room.players = unoMatchPlayers(room)
+    if (room.players.length > 2) {
+      delete room.settings?.xuStake
+      delete room.settings?.xuAcceptedBy
+    }
+  }
   const participants = room.players.map((player) => ({
     socketId: player.socketId,
     accountId: player.accountId,
@@ -46,35 +71,42 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
     rating: player.rating,
     registered: player.registered
   }))
-  await prisma.matchRecord.upsert({
-    where: { id: matchId },
-    update: {},
-    create: {
-      id: matchId,
-      roomCode: room.code,
-      game: room.game,
-      mode: room.settings?.mode ?? 'CASUAL',
-      chessPool: room.settings?.chessPool,
-      xiangqiVariant: room.game === 'XIANGQI' ? room.settings?.xiangqiVariant ?? 'OPEN' : undefined,
-      participants: json(participants),
-      config: json({ ...room.settings, visibility: room.visibility })
-    }
-  })
-  for (const accountId of new Set(
-    participants.map((player) => player.accountId).filter((id): id is string => Boolean(id))
-  )) {
-    await prisma.matchParticipant.upsert({
-      where: { matchId_accountId: { matchId, accountId } },
-      create: { matchId, accountId },
-      update: {}
+  const recordParticipants = async (db: Prisma.TransactionClient) => {
+    await db.matchRecord.upsert({
+      where: { id: matchId },
+      update: {},
+      create: {
+        id: matchId,
+        roomCode: room.code,
+        game: room.game,
+        mode: room.settings?.mode ?? 'CASUAL',
+        chessPool: room.settings?.chessPool,
+        xiangqiVariant: room.game === 'XIANGQI' ? room.settings?.xiangqiVariant ?? 'OPEN' : undefined,
+        participants: json(participants),
+        config: json({ ...room.settings, visibility: room.visibility })
+      }
     })
+    for (const accountId of new Set(
+      participants.map((player) => player.accountId).filter((id): id is string => Boolean(id))
+    )) {
+      await db.matchParticipant.upsert({
+        where: { matchId_accountId: { matchId, accountId } },
+        create: { matchId, accountId },
+        update: {}
+      })
+    }
   }
   // Note: the stake's matchId is attached inside settleStakeTx (only on the
   // IN_GAME -> FINISHED transition). Attaching here would wrongly link a
   // freshly escrowed rematch stake to the just-finished match on re-persist.
   const result = outcome(room)
-  if (!result) return
-  const ratingResults = await prisma.$transaction(async (tx) => {
+  if (room.game !== 'UNO') await recordParticipants(prisma)
+  if (!result) {
+    if (room.game === 'UNO') await serialTransaction(prisma, recordParticipants)
+    return
+  }
+  const settle = async (tx: Prisma.TransactionClient) => {
+    if (room.game === 'UNO') await recordParticipants(tx)
     const endedAt = new Date()
     const changed = await tx.matchRecord.updateMany({
       where: { id: matchId, status: 'IN_GAME' },
@@ -83,7 +115,9 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         endedAt,
         result: json(result),
         participants: json(participants),
-        finalState: json(room.caroState ?? room.chessState ?? room.xiangqiState ?? room.unoState ?? room.pictionaryState),
+        finalState: json(room.game === 'UNO' && room.unoState
+          ? { status: room.unoState.status, ...unoGetResult(room.unoState), departedSocketIds: room.unoState.departedSocketIds }
+          : room.caroState ?? room.chessState ?? room.xiangqiState ?? room.pictionaryState),
         actions: json(room.actions ?? [])
       }
     })
@@ -91,9 +125,14 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       if (room.game === 'XIANGQI') return restoreXiangqiRatings(tx, room)
       if (room.game !== 'CHESS' || !room.settings?.chessPool) {
         const changes = await tx.ratingChange.findMany({ where: { matchId } })
+        const ratings = room.game === 'UNO' && changes.length ? await tx.rating.findMany({
+          where: { game: 'UNO', accountId: { in: changes.map(change => change.accountId) } },
+          select: { accountId: true, rankedPlayed: true }
+        }) : []
         return room.players.flatMap(player => {
           const change = changes.find(change => change.accountId === player.accountId)
-          return change ? [{ socketId: player.socketId, before: change.before, after: change.after, placementPlayed: 10 }] : []
+          const played = ratings.find(row => row.accountId === player.accountId)?.rankedPlayed ?? 10
+          return change ? [{ socketId: player.socketId, before: change.before, after: change.after, placementPlayed: Math.min(10, played) }] : []
         })
       }
       // Snapshot persistence may have committed the result on a cloned room first.
@@ -124,12 +163,13 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         tx.rating.upsert({
           where: { accountId_game: { accountId: player.accountId!, game: room.game } },
           update: {},
-          create: { accountId: player.accountId!, game: room.game, ...(room.game === 'UNO' ? { rating: 400 } : {}) }
+          create: { accountId: player.accountId!, game: room.game, ...(room.game === 'UNO' ? { rating: UNO_START_RATING } : {}) }
         })
       )
     )
     const ranked =
       room.game !== 'XIANGQI' && !room.settings?.chessPool && room.settings?.mode === 'RANKED' &&
+      (room.game !== 'UNO' || validUnoStandings(room)) &&
       room.players.every((player) => player.registered && !player.isBot) &&
       new Set(humans.map((player) => player.accountId)).size === humans.length
     const season = await tx.season.findFirst({
@@ -168,14 +208,11 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
               ) /
             (before.length - 1)
           : score
-      let delta = ranked ? Math.round(32 * (score - expected)) : 0
-      if (ranked && room.game === 'UNO') {
-        // UNO provisional period: double K for the first 10 ranked matches, floor rating at 0.
-        const previousRanked = await tx.ratingChange.count({ where: { accountId: player.accountId!, game: 'UNO' } })
-        const kFactor = previousRanked < 10 ? 64 : 32
-        delta = Math.max(-old.rating, Math.round(kFactor * (score - expected)))
-      }
-      if (ranked) genericResults.push({ socketId: player.socketId, before: old.rating, after: old.rating + delta, placementPlayed: 10 })
+      const kFactor = room.game === 'UNO' && old.rankedPlayed < 10 ? 64 : 32
+      let delta = ranked ? Math.round(kFactor * (score - expected)) : 0
+      if (ranked && room.game === 'UNO') delta = Math.max(-old.rating, delta)
+      if (ranked) genericResults.push({ socketId: player.socketId, before: old.rating, after: old.rating + delta,
+        placementPlayed: room.game === 'UNO' ? Math.min(10, old.rankedPlayed + 1) : 10 })
       await tx.rating.update({
         where: { id: old.id },
         data: {
@@ -193,6 +230,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
             matchId: room.matchId!,
             accountId: player.accountId!,
             game: room.game,
+            ...(room.game === 'UNO' ? { formula: `elo-v1-k${kFactor}` } : {}),
             before: old.rating,
             after: old.rating + delta
           }
@@ -268,7 +306,9 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       }
     }
     return chessResults?.length ? chessResults : genericResults
-  })
+  }
+  // A departed seat may finish another round before this one settles. Retry conflicting Elo updates.
+  const ratingResults = room.game === 'UNO' ? await serialTransaction(prisma, settle) : await prisma.$transaction(settle)
   if (ratingResults?.length && liveRoom.matchId === matchId) {
     liveRoom.ratingResults = ratingResults.map(result => {
       const original = room.players.find(player => player.socketId === result.socketId)
@@ -279,7 +319,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
     })
     for (const result of liveRoom.ratingResults) {
       const player = liveRoom.players.find(player => player.socketId === result.socketId)
-      if (player && room.game === 'CHESS') { player.rating = result.after; player.placementPlayed = result.placementPlayed }
+      if (player && (room.game === 'CHESS' || room.game === 'UNO')) { player.rating = result.after; player.placementPlayed = result.placementPlayed }
     }
   }
 }

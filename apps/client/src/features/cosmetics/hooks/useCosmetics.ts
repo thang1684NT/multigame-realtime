@@ -13,7 +13,7 @@ import { resolveSkinEffects } from '../runtime/registry'
 export function useInventory(game?: 'CHESS' | 'XIANGQI' | 'UNO') {
   const account = useAppStore(state => state.account)
   return useApiQuery<SkinInventory>(
-    game ? `cosmetics-inventory-${game}` : 'cosmetics-inventory',
+    'cosmetics-inventory',
     game ? `/cosmetics/inventory?game=${game}` : '/cosmetics/inventory',
     Boolean(account && !account.isGuest)
   )

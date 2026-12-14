@@ -8,7 +8,7 @@ import {
   type UnoColor,
   type UnoPublicState
 } from '@multigame/contracts/uno'
-import type { UnoActionResult, UnoGameState, UnoPlayerRef } from './uno.types.js'
+import type { UnoActionResult, UnoCallWindow, UnoGameState, UnoPlayerRef } from './uno.types.js'
 
 export { UNO_CALL_WINDOW_MS, UNO_TURN_SECONDS } from '@multigame/contracts/uno'
 export type { UnoGameState, UnoPlayerRef } from './uno.types.js'
@@ -106,7 +106,23 @@ function advanceIndex(state: UnoGameState, steps: number, inactive: ReadonlySet<
   return index
 }
 
-function drawFromPile(state: UnoGameState, count: number, rng: Rng = cryptoRng): UnoCard[] {
+/** Pending calls in deadline order, including the legacy single-window state. */
+export function unoCallWindows(state: UnoGameState): readonly UnoCallWindow[] {
+  return state.unoWindow ? [state.unoWindow, ...(state.pendingUnoWindows ?? [])] : []
+}
+
+function setCallWindows(state: UnoGameState, windows: UnoCallWindow[]): void {
+  state.unoWindow = windows[0] ?? null
+  state.pendingUnoWindows = windows.slice(1)
+}
+
+function clearCall(state: UnoGameState, socketId: string): void {
+  setCallWindows(state, unoCallWindows(state).filter((window) => window.socketId !== socketId))
+  state.unoCalledSocketIds = state.unoCalledSocketIds.filter((id) => id !== socketId)
+}
+
+/** Every draw, including a forced one, ends a one-card hand's call status. */
+function drawIntoHand(state: UnoGameState, socketId: string, count: number, rng: Rng = cryptoRng): UnoCard[] {
   const drawn: UnoCard[] = []
   for (let i = 0; i < count; i++) {
     if (!state.drawPile.length) {
@@ -118,6 +134,10 @@ function drawFromPile(state: UnoGameState, count: number, rng: Rng = cryptoRng):
     }
     const card = state.drawPile.pop()
     if (card) drawn.push(card)
+  }
+  if (drawn.length) {
+    state.hands[socketId].push(...drawn)
+    clearCall(state, socketId)
   }
   return drawn
 }
@@ -153,23 +173,22 @@ function finishGame(state: UnoGameState, winnerSocketId: string): void {
   state.winnerSocketId = winnerSocketId
   state.placements = placements
   state.awardPoints = awardPoints
-  state.unoWindow = null
+  setCallWindows(state, [])
   state.drawnCardId = null
 }
 
-/** Expire a pending UNO call window: an uncalled one-card hand draws two penalty cards. */
-function expireUnoWindow(state: UnoGameState, now: number): boolean {
-  if (!state.unoWindow || now < state.unoWindow.expiresAt) return false
-  const socketId = state.unoWindow.socketId
-  state.unoWindow = null
-  const hand = state.hands[socketId]
-  if (hand && hand.length === 1) {
-    hand.push(...drawFromPile(state, 2))
-    state.unoCalledSocketIds = state.unoCalledSocketIds.filter((id) => id !== socketId)
-    state.lastAction = { socketId, type: 'unoPenalty', at: now }
-    return true
+function expireUnoWindows(state: UnoGameState, now: number, rng?: Rng): void {
+  for (const { socketId, expiresAt } of unoCallWindows(state)) {
+    if (state.hands[socketId]?.length !== 1) {
+      clearCall(state, socketId)
+    } else if (now >= expiresAt) {
+      if (drawIntoHand(state, socketId, 2, rng).length) {
+        state.lastAction = { socketId, type: 'unoPenalty', at: now }
+      } else {
+        clearCall(state, socketId)
+      }
+    }
   }
-  return false
 }
 
 export type UnoStartOptions = {
@@ -181,8 +200,10 @@ export type UnoStartOptions = {
 
 export function startUno(players: UnoPlayerRef[], options: UnoStartOptions = {}): UnoGameState {
   if (players.length < 2 || players.length > 6) throw new Error('UNO cần từ 2 đến 6 người chơi.')
+  if (new Set(players.map((player) => player.socketId)).size !== players.length)
+    throw new Error('Mỗi người chơi chỉ được giữ một ghế.')
   const rng = options.rng ?? cryptoRng
-  const deck = shuffleCards(createUnoDeck(), rng)
+  let deck = shuffleCards(createUnoDeck(), rng)
   const hands: Record<string, UnoCard[]> = {}
   for (const player of players) hands[player.socketId] = []
   for (let round = 0; round < UNO_CARDS_PER_PLAYER; round++)
@@ -190,14 +211,12 @@ export function startUno(players: UnoPlayerRef[], options: UnoStartOptions = {})
       const card = deck.pop()
       if (card) hands[player.socketId].push(card)
     }
-  // Flip a starting card; redraw while it is a wild (action starters are redrawn too for a clean start).
-  let starter = deck.pop()!
-  while (starter.type !== 'NUMBER') {
-    deck.unshift(starter)
-    const reshuffled = shuffleCards(deck, rng)
-    deck.splice(0, deck.length, ...reshuffled)
-    starter = deck.pop()!
-  }
+  // At most 42 cards were dealt from a deck with 76 numbers. Scan once so
+  // even a deterministic shuffle cannot keep flipping the same action card.
+  let starterIndex = deck.length - 1
+  while (deck[starterIndex].type !== 'NUMBER') starterIndex--
+  const [starter] = deck.splice(starterIndex, 1)
+  if (starterIndex !== deck.length) deck = shuffleCards(deck, rng)
   const startsAt = options.startsAt ?? Date.now()
   const turnSeconds = options.turnSeconds ?? UNO_TURN_SECONDS
   return {
@@ -241,17 +260,18 @@ export function unoOnAction(
   const inactive = new Set<string>([...(options.inactive ?? []), ...state.departedSocketIds])
   if (state.status === 'FINISHED') return fail('Ván MỘT! đã kết thúc.')
   if (now < state.startsAt) return fail('Đang đếm ngược. Sẵn sàng nhé!')
-  expireUnoWindow(state, now)
+  if (!state.order.includes(actor) || inactive.has(actor)) return fail('Bạn không có ghế đang hoạt động trong ván này.')
+  const activeCount = activeOrder(state, inactive).length
+  if (activeCount < 2) return fail('Đang chờ người chơi kết nối lại.')
+  if (action.type !== 'callUno' && now >= state.turnDeadlineAt) return fail('Đã hết thời gian lượt chơi.')
+  expireUnoWindows(state, now, options.rng)
   const hand = state.hands[actor]
-  if (!hand) return fail('Bạn không phải người chơi trong ván này.')
 
   if (action.type === 'callUno') {
-    if (!state.unoWindow || state.unoWindow.socketId !== actor)
+    if (!unoCallWindows(state).some((window) => window.socketId === actor))
       return fail('Chưa đến lúc hô MỘT! hoặc bạn đã hô rồi.')
-    if (now >= state.unoWindow.expiresAt) return fail('Đã hết thời gian hô MỘT!.')
-    if (hand.length !== 1) return fail('Chỉ hô MỘT! khi còn đúng một lá bài.')
-    state.unoWindow = null
-    if (!state.unoCalledSocketIds.includes(actor)) state.unoCalledSocketIds.push(actor)
+    clearCall(state, actor)
+    state.unoCalledSocketIds.push(actor)
     state.lastAction = { socketId: actor, type: 'callUno', at: now }
     return { ok: true, state }
   }
@@ -261,13 +281,16 @@ export function unoOnAction(
 
   if (action.type === 'draw') {
     if (state.drawnCardId) return fail('Bạn đã rút bài trong lượt này.')
-    const drawn = drawFromPile(state, 1, options.rng)
-    if (drawn[0]) {
-      hand.push(drawn[0])
-      state.drawnCardId = drawn[0].id
-      if (state.unoWindow?.socketId === actor) state.unoWindow = null
-      state.unoCalledSocketIds = state.unoCalledSocketIds.filter((id) => id !== actor)
+    const [drawn] = drawIntoHand(state, actor, 1, options.rng)
+    if (!drawn) {
+      // With only the discard top left there is no drawn card to pass on.
+      if (hand.some((card) => canPlayUno(card, topCard(state), state.currentColor)))
+        return fail('Hết bài để rút. Hãy đánh một lá hợp lệ.')
+      state.lastAction = { socketId: actor, type: 'pass', at: now }
+      setNextTurn(state, now, inactive)
+      return { ok: true, state }
     }
+    state.drawnCardId = drawn.id
     state.lastAction = { socketId: actor, type: 'draw', at: now }
     return { ok: true, state }
   }
@@ -286,15 +309,15 @@ export function unoOnAction(
   if (state.drawnCardId && card.id !== state.drawnCardId)
     return fail('Chỉ được đánh lá bài vừa rút trong lượt này.')
   const wild = isWildCard(card)
-  if (wild && !action.chosenColor) return fail('Hãy chọn màu khi đánh lá đặc biệt.')
-  if (!wild && action.chosenColor) return fail('Chỉ lá đặc biệt mới chọn màu được.')
+  if (wild && (!action.chosenColor || !COLORS.includes(action.chosenColor))) return fail('Hãy chọn màu khi đánh lá đặc biệt.')
+  if (!wild && action.chosenColor !== undefined) return fail('Chỉ lá đặc biệt mới chọn màu được.')
   const top = topCard(state)
   if (!canPlayUno(card, top, state.currentColor)) return fail('Lá bài này không khớp với lá trên cùng.')
 
   hand.splice(cardIndex, 1)
   state.discardPile.push(card)
   state.turnCount++
-  state.unoCalledSocketIds = state.unoCalledSocketIds.filter((id) => id !== actor)
+  clearCall(state, actor)
   state.lastAction = {
     socketId: actor,
     type: 'play',
@@ -303,7 +326,6 @@ export function unoOnAction(
     at: now
   }
 
-  const activeCount = activeOrder(state, inactive).length
   let steps = 1
   if (card.type === 'SKIP') {
     steps = 2
@@ -313,7 +335,7 @@ export function unoOnAction(
   } else if (card.type === 'DRAW_TWO' || card.type === 'WILD_DRAW_FOUR') {
     const victimIndex = advanceIndex(state, 1, inactive)
     const victimId = state.order[victimIndex]
-    state.hands[victimId]?.push(...drawFromPile(state, card.type === 'DRAW_TWO' ? 2 : 4, options.rng))
+    drawIntoHand(state, victimId, card.type === 'DRAW_TWO' ? 2 : 4, options.rng)
     steps = 2
   }
   state.currentColor = wild ? (action.chosenColor as UnoColor) : (card.color as UnoColor)
@@ -323,17 +345,15 @@ export function unoOnAction(
     return { ok: true, state }
   }
   if (hand.length === 1) {
-    state.unoWindow = { socketId: actor, expiresAt: now + UNO_CALL_WINDOW_MS }
-  } else if (state.unoWindow?.socketId === actor) {
-    state.unoWindow = null
+    setCallWindows(state, [...unoCallWindows(state), { socketId: actor, expiresAt: now + UNO_CALL_WINDOW_MS }])
   }
   setNextTurn(state, now, inactive, steps)
   return { ok: true, state }
 }
 
 /**
- * Timeout handling: expire the UNO call window, auto-draw/pass a player who ran
- * out of turn time, and finish the game when a single active seat remains.
+ * The room owns reconnect grace and forfeit settlement. Skip inactive seats
+ * immediately, preserving the full first turn even during the countdown.
  */
 export function tickUno(
   inputState: UnoGameState,
@@ -342,23 +362,15 @@ export function tickUno(
   const now = options.now ?? Date.now()
   const state = cloneState(inputState)
   const inactive = new Set<string>([...(options.inactive ?? []), ...state.departedSocketIds])
-  if (state.status === 'FINISHED' || now < state.startsAt) return state
-  expireUnoWindow(state, now)
-  const active = activeOrder(state, inactive)
-  if (active.length === 1 && state.order.length > 1) {
-    finishGame(state, active[0])
+  if (state.status === 'FINISHED' || activeOrder(state, inactive).length < 2) return state
+  expireUnoWindows(state, now, options.rng)
+  const currentId = state.order[state.currentIndex]
+  if (inactive.has(currentId)) {
+    setNextTurn(state, Math.max(now, state.startsAt), inactive)
     return state
   }
-  if (now >= state.turnDeadlineAt) {
-    const currentId = state.order[state.currentIndex]
-    const hand = state.hands[currentId]
-    if (hand && !state.drawnCardId) {
-      const drawn = drawFromPile(state, 1, options.rng)
-      if (drawn[0]) {
-        hand.push(drawn[0])
-        if (state.unoWindow?.socketId === currentId) state.unoWindow = null
-      }
-    }
+  if (now >= state.startsAt && now >= state.turnDeadlineAt) {
+    if (!state.drawnCardId) drawIntoHand(state, currentId, 1, options.rng)
     state.lastAction = { socketId: currentId, type: 'timeout', at: now }
     setNextTurn(state, now, inactive, 1)
   }
@@ -372,13 +384,14 @@ export function unoPublicState(
 ): UnoPublicState {
   const inactive = new Set<string>([...inactiveInput, ...state.departedSocketIds])
   const currentSocketId = state.status === 'FINISHED' ? null : (state.order[state.currentIndex] ?? null)
-  const isCurrentViewer = viewerSocketId === currentSocketId
+  const isPlayer = state.order.includes(viewerSocketId) && !state.departedSocketIds.includes(viewerSocketId)
+  const window = unoCallWindows(state).find((entry) => entry.socketId === viewerSocketId) ?? state.unoWindow
   return {
     status: state.status,
     startsAt: state.startsAt,
     turnSeconds: state.turnSeconds,
     turnDeadlineAt: state.turnDeadlineAt,
-    hand: state.hands[viewerSocketId] ? structuredClone(state.hands[viewerSocketId]) : [],
+    hand: isPlayer ? structuredClone(state.hands[viewerSocketId]) : [],
     seats: state.order.map((socketId) => ({
       socketId,
       nickname: state.nicknames[socketId] ?? socketId,
@@ -390,8 +403,8 @@ export function unoPublicState(
     currentColor: state.currentColor,
     direction: state.direction,
     currentSocketId,
-    drawnCardId: isCurrentViewer ? state.drawnCardId : null,
-    unoWindow: state.unoWindow ? { ...state.unoWindow } : null,
+    drawnCardId: isPlayer && viewerSocketId === currentSocketId ? state.drawnCardId : null,
+    unoWindow: window ? { ...window } : null,
     unoCalledSocketIds: [...state.unoCalledSocketIds].filter((id) => (state.hands[id] ?? []).length === 1),
     winnerSocketId: state.winnerSocketId,
     placements: state.placements ? structuredClone(state.placements) : null,

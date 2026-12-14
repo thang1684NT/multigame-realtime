@@ -1,4 +1,6 @@
 import type { DrawStroke } from '@multigame/contracts'
+import type { UnoAction, UnoCard, UnoColor, UnoPlacement } from '@multigame/contracts/uno'
+import { colorLabel, unoCardLabel } from '../../../games/uno/skin'
 import { replayChessPosition } from '../../../games/chess/hooks/useChessPosition'
 import { useEffect, useMemo, useRef } from 'react'
 import { XiangqiBoard } from '../../../games/xiangqi/XiangqiBoard'
@@ -19,8 +21,15 @@ const glyphs: Record<string, string> = {
   bn: '♞',
   bp: '♟'
 }
-type Action = { actor: string; type: string; payload: { row?: number; col?: number; from?: string; to?: string; piece?: XiangqiPiece } }
-type State = { pgn?: string; moves?: string[] | XiangqiMove[]; board?: Array<Array<string | null>> | Array<XiangqiPiece | null>; strokes?: DrawStroke[]; variant?: XiangqiVariant; winnerSocketId?: string | null; placements?: Array<{ socketId: string; place: number; handPoints: number }> | null; awardPoints?: number }
+type Action = { actor: string; type: string; payload: { row?: number; col?: number; from?: string; to?: string; piece?: XiangqiPiece; type?: UnoAction['type']; card?: UnoCard; chosenColor?: UnoColor } }
+type State = { pgn?: string; moves?: string[] | XiangqiMove[]; board?: Array<Array<string | null>> | Array<XiangqiPiece | null>; strokes?: DrawStroke[]; variant?: XiangqiVariant; winnerSocketId?: string | null; placements?: UnoPlacement[] | null; awardPoints?: number; departedSocketIds?: string[] }
+
+function unoMoveLabel({ type, card, chosenColor }: Action['payload']) {
+  if (type === 'draw') return 'rút bài'
+  if (type === 'pass') return 'bỏ lượt'
+  if (type === 'callUno') return 'hô MỘT!'
+  return `đánh ${card ? unoCardLabel(card) : 'bài'}${chosenColor ? `, chọn ${colorLabel(chosenColor)}` : ''}`
+}
 export default function ReplayBoard({
   game,
   state,
@@ -43,6 +52,7 @@ export default function ReplayBoard({
         .flat()
         .map((piece) => (piece ? glyphs[piece.color + piece.type] : ''))
     }
+    if (game !== 'CARO') return []
     const board = Array.from({ length: 225 }, () => '')
     for (const action of actions.slice(0, step))
       if (
@@ -89,12 +99,14 @@ export default function ReplayBoard({
   }, [game, state.strokes])
   if (game === 'UNO') {
     const nameOf = (socketId: string) => participants.find((participant) => participant.socketId === socketId)?.nickname ?? 'Người chơi'
+    const move = actions[step - 1]
     return (
       <div role="status" aria-label="Kết quả ván MỘT!">
-        <p>{nameOf(state.winnerSocketId ?? '')} thắng ván MỘT!{state.awardPoints ? ` · Điểm thưởng ${state.awardPoints}` : ''}</p>
+        {actions.length > 0 && <p>{move ? `${nameOf(move.actor)} ${unoMoveLabel(move.payload)}` : 'Bắt đầu ván MỘT!'}</p>}
+        <p>{nameOf(state.winnerSocketId ?? '')} thắng ván MỘT!{state.awardPoints !== undefined ? ` · Điểm thưởng ${state.awardPoints}` : ''}</p>
         <ol>
           {(state.placements ?? []).map((placement) => (
-            <li key={placement.socketId}>Hạng {placement.place}: {nameOf(placement.socketId)} — {placement.handPoints} điểm còn lại</li>
+            <li key={placement.socketId}>Hạng {placement.place}: {nameOf(placement.socketId)}{state.departedSocketIds?.includes(placement.socketId) && ' (đã rời bàn)'} — {placement.handPoints} điểm còn lại</li>
           ))}
         </ol>
       </div>

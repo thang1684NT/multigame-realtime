@@ -71,6 +71,8 @@ const caroMoveSchema = z.strictObject({
 
 const unoActionPayloadSchema = z.strictObject({
   code: roomCodeSchema,
+  clientActionId: z.string().uuid().optional(),
+  matchId: z.string().uuid().optional(),
   action: unoActionSchema
 })
 
@@ -257,6 +259,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         const error = virtualJoinError(target, parsed.data.confirmedTerms)
         if (error) return sendAck(ack, { ok: false, code: 'AI_CONFIRMATION_REQUIRED', error })
         if (xu && joinAccountId && target
+          && !(target.game === 'UNO' && target.players.length >= 2)
           && xuStakeApplicable(target.game, target.settings?.mode, target.settings?.botPractice)) {
           try {
             await xu.requireXuBalance(joinAccountId, target.settings?.xuStake ?? XU_DEFAULT_STAKE)
@@ -414,6 +417,10 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
           ok: false,
           error: parsed.error.issues[0]?.message ?? 'Hành động không hợp lệ.'
         })
+        return
+      }
+      if (parsed.data.matchId && store.getRoom(parsed.data.code)?.matchId !== parsed.data.matchId) {
+        sendAck(ack, { ok: false, error: 'Ván MỘT! đã thay đổi. Hãy đồng bộ lại bàn chơi.' })
         return
       }
       const result = realtimeMetrics.measureSync('game_rules', { event: 'uno:action', game: 'UNO' }, () => store.applyUnoAction({
