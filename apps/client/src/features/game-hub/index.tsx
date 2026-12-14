@@ -9,7 +9,7 @@ import { ChessCasualLobby } from '../chess-ranks/ChessCasualLobby'
 import { ChessRankedLobby } from '../chess-ranks/ChessRankedLobby'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import type { Player } from '../../services/api'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Loading } from '../../components/feedback/Feedback'
 import { Button } from '../../components/ui/Button'
 import { GAME_META } from '../../constants/games'
@@ -28,8 +28,10 @@ import { UNO_RANKS, unoRank } from '@multigame/contracts/uno'
 
 export default function GameHubPage() {
   const { game } = useParams()
+  const { search, hash } = useLocation()
   if (game?.toLowerCase() === 'xiangqi') return <XiangqiHub />
-  if (game?.toLowerCase() === 'mot' || game?.toLowerCase() === 'uno') return <UnoHub />
+  if (game?.toLowerCase() === 'uno') return <Navigate replace to={{ pathname: `/games/${GAME_META.UNO.slug}`, search, hash }} />
+  if (game?.toLowerCase() === GAME_META.UNO.slug) return <UnoHub />
   return <ClassicGameHubPage />
 }
 

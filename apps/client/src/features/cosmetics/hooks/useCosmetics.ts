@@ -63,15 +63,20 @@ export function useBoardCosmetics() {
 }
 
 type Appearance = { equipped: SkinLoadout; avatarPath: string | null; username: string | null }
+export function playerAppearanceQuery(id: string) {
+  return {
+    queryKey: ['cosmetics-appearance', id],
+    queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Appearance>('/cosmetics/appearance/' + id, undefined, 'GET', signal),
+    staleTime: 60000
+  }
+}
+
 export function usePlayerCosmetics(players: PlayerInfo[]) {
   const inventory = useInventory()
   const ready = useAppStore(state => state.sessionReady)
   const view = useBoardView()
   const ids = [...new Set(players.flatMap(player => player.accountId ? [player.accountId] : []))]
-  const queries = useQueries({ queries: ids.map(id => ({
-    queryKey: ['cosmetics-appearance', id], enabled: ready,
-    queryFn: ({ signal }: { signal: AbortSignal }) => platformApi<Appearance>('/cosmetics/appearance/' + id, undefined, 'GET', signal), staleTime: 60000
-  })) })
+  const queries = useQueries({ queries: ids.map(id => ({ ...playerAppearanceQuery(id), enabled: ready })) })
   const roomGame = useAppStore(state => state.room?.game)
   const frameOf = (equipped: SkinLoadout | undefined) => roomGame === 'XIANGQI'
     ? equipped?.XQ_PLAYER_FRAME ?? equipped?.PLAYER_FRAME

@@ -2,9 +2,8 @@ import type { ActiveRoom } from '@multigame/contracts'
 import { Check, Crown, Eye, MessageCircle, ScrollText, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import RoomChat from '../../features/chat/components/RoomChat'
-import { Avatar } from '../../components/common/Avatar'
+import { UnoAvatar } from './UnoAvatar'
 import { useAppStore } from '../../stores/app.store'
-import { mediaUrl } from '../../utils/media'
 import { UnoRankBadge } from './UnoRank'
 import { UnoCardImage } from './UnoCard'
 import { unoLogText, type UnoLogEntry } from './useUnoLog'
@@ -172,7 +171,7 @@ export function UnoSidebar({ room, log, open, onUnread, onClose }: {
         <ul>
           {room.players.map(player => (
             <li key={player.socketId}>
-              <Avatar name={player.nickname} src={mediaUrl(player.avatarPath)} small online={player.connected !== false} />
+              <UnoAvatar name={player.nickname} player={player} small online={player.connected !== false} />
               <span>
                 <strong>{player.nickname}{player.socketId === socket?.id ? ' · Bạn' : ''}</strong>
                 <small>

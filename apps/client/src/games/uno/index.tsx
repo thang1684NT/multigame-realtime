@@ -512,8 +512,7 @@ export default function UnoGame() {
               onClick={() => void send({ type: 'callUno' })}
               aria-label="Hô MỘT!"
             >
-              <img src={skin.ui.btnMot} alt="" aria-hidden="true" />
-              <span>{myCalled ? 'Đã hô!' : myWindow ? `Hô MỘT! ${callSeconds}s` : 'MỘT!'}</span>
+              {myCalled ? 'Đã hô!' : myWindow ? `Hô MỘT! ${callSeconds}s` : 'MỘT!'}
             </button>
           </div>
         )}

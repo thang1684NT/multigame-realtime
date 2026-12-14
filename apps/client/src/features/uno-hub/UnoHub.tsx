@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Crown, LogIn, Plus, ScanLine, Search, Sparkles, Swords, TrendingUp, Trophy, UsersRound } from 'lucide-react'
+import { ArrowRight, Bot, Crown, LogIn, Plus, ScanLine, Search, Sparkles, Swords, Timer, TrendingUp, Trophy, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { UNO_RANKS, UNO_START_RATING, unoRank } from '@multigame/contracts/uno'
@@ -17,17 +17,16 @@ import { Field, Select } from '../../components/ui/Field'
 import { formatCompactCoins, XU_MIN_STAKE, XU_STAKE_PRESETS } from '../xu/hooks'
 import { enterRoom } from '../../lib/game-navigation'
 import { UnoRankBadge, UnoRankGuide, UnoRankIcon } from '../../games/uno/UnoRank'
+import { UnoBotMascot } from './UnoBotMascot'
 import './uno-hub.css'
 
 type BotDifficulty = 'easy' | 'medium' | 'hard'
 
-const DIFFICULTIES: Array<{ key: BotDifficulty; label: string; note: string }> = [
-  { key: 'easy', label: 'Dễ', note: 'Chơi chậm, đôi khi quên hô MỘT!' },
-  { key: 'medium', label: 'Vừa', note: 'Ra bài đều tay, giữ lá hành động' },
-  { key: 'hard', label: 'Khó', note: 'Ưu tiên +2, bỏ lượt và đổi chiều' }
-]
-
-const BOT_NAMES: Record<BotDifficulty, string> = { easy: 'dễ', medium: 'vừa', hard: 'khó' }
+const DIFFICULTIES = [
+  { key: 'easy', label: 'Dễ', note: 'Chơi chậm, đôi khi quên hô MỘT!', card: 'green-7' },
+  { key: 'medium', label: 'Vừa', note: 'Ra bài đều tay, giữ lá hành động', card: 'blue-reverse' },
+  { key: 'hard', label: 'Khó', note: 'Ưu tiên +2, bỏ lượt và đổi chiều', card: 'red-draw2' }
+] as const
 
 export default function UnoHub() {
   const [params] = useSearchParams()
@@ -42,6 +41,7 @@ export default function UnoHub() {
   const tabsInHeader = useTabsInHeader()
   const [xuStake, setXuStake] = useState(0)
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium')
+  const bot = DIFFICULTIES.find(item => item.key === difficulty)!
 
   const guest = Boolean(account?.isGuest)
   const inRoom = Boolean(room)
@@ -79,7 +79,7 @@ export default function UnoHub() {
   const practice = () => void action.run(async () => {
     await action.create({
       game: 'UNO',
-      name: `Bàn luyện tập · bot ${BOT_NAMES[difficulty]}`,
+      name: `Bàn luyện tập · bot ${bot.label.toLowerCase()}`,
       nickname: account?.username || account?.displayName || 'Người chơi',
       visibility: 'PRIVATE',
       settings: { mode: 'CASUAL', botPractice: true }
@@ -241,42 +241,45 @@ export default function UnoHub() {
               <section className="mot-panel mot-practice" aria-labelledby="mot-practice-title">
                 <span className="mot-panel-kicker"><Bot size={14} aria-hidden="true" />Một mình cũng vui</span>
                 <h2 id="mot-practice-title">Luyện tập cùng máy</h2>
-                <p>Bot dùng chiến thuật MỘT! cổ điển. Ván luyện tập miễn phí, không tính Elo hay Xu.</p>
-                <fieldset className="mot-difficulty">
+                <p>Chơi miễn phí, không tính Elo hay Xu.</p>
+                <UnoBotMascot card={bot.card} />
+                <fieldset className="mot-difficulty" aria-describedby="mot-bot-note">
                   <legend>Độ khó của bot</legend>
                   {DIFFICULTIES.map(item => (
                     <label key={item.key} className={difficulty === item.key ? 'is-active' : ''}>
                       <input type="radio" name="mot-bot-difficulty" value={item.key} checked={difficulty === item.key}
                         onChange={() => setDifficulty(item.key)} />
-                      <span><strong>{item.label}</strong><small>{item.note}</small></span>
+                      <strong>{item.label}</strong>
                     </label>
                   ))}
                 </fieldset>
+                <p id="mot-bot-note" aria-live="polite">{bot.note}</p>
                 <button type="button" className="mot-cta is-lime" disabled={!canStart || action.busy} onClick={practice}>
                   <Bot size={17} aria-hidden="true" />Đấu với bot
                 </button>
               </section>
 
-              <section className="mot-panel mot-skin" aria-labelledby="mot-skin-title">
-                <img src="/skins/uno/neon/table/table-landscape.webp" alt="" aria-hidden="true" />
-                <div className="mot-skin-copy">
-                  <span className="mot-panel-kicker"><Sparkles size={14} aria-hidden="true" />Skin</span>
-                  <h2 id="mot-skin-title">Neon Party</h2>
-                  <p>Bàn neon, mặt sau bài phát sáng và giao diện rực rỡ cho ván MỘT! của bạn.</p>
-                  <Link className="mot-cta is-quiet" to="/shop?game=UNO">Xem trong cửa hàng</Link>
-                </div>
-              </section>
-
-              <section className="mot-panel mot-rules" aria-labelledby="mot-rules-title">
-                <span className="mot-panel-kicker"><Sparkles size={14} aria-hidden="true" />Luật nhanh</span>
-                <h2 id="mot-rules-title">30 giây để ra bài</h2>
-                <ul>
-                  <li><i className="mot-dot is-red" aria-hidden="true" />Đánh lá cùng màu hoặc cùng số với lá trên cùng.</li>
-                  <li><i className="mot-dot is-yellow" aria-hidden="true" />Bỏ lượt, đổi chiều, rút 2; lá đặc biệt đổi màu.</li>
-                  <li><i className="mot-dot is-green" aria-hidden="true" />Còn 1 lá phải hô MỘT! trong 5 giây, quên phạt rút 2.</li>
-                  <li><i className="mot-dot is-blue" aria-hidden="true" />Không cộng dồn +2/+4. Hết bài trước là thắng.</li>
-                </ul>
-              </section>
+              <div className="mot-panel mot-guide">
+                <section className="mot-skin" aria-labelledby="mot-skin-title">
+                  <div className="mot-skin-copy">
+                    <span className="mot-panel-kicker"><Sparkles size={14} aria-hidden="true" />Skin</span>
+                    <h2 id="mot-skin-title">Neon Party</h2>
+                    <p>Bàn neon, mặt sau bài phát sáng và giao diện rực rỡ cho ván MỘT! của bạn.</p>
+                    <Link className="mot-cta is-quiet" to="/shop?game=UNO">Xem trong cửa hàng<ArrowRight size={15} aria-hidden="true" /></Link>
+                  </div>
+                  <img src="/skins/uno/neon/cards/card-back-neon.webp" alt="" />
+                </section>
+                <section className="mot-rules" aria-labelledby="mot-rules-title">
+                  <span className="mot-panel-kicker"><Timer size={14} aria-hidden="true" />Luật nhanh</span>
+                  <h2 id="mot-rules-title">30 giây để ra bài</h2>
+                  <ul>
+                    <li><i className="mot-dot is-red" aria-hidden="true" />Đánh lá cùng màu hoặc cùng số với lá trên cùng.</li>
+                    <li><i className="mot-dot is-yellow" aria-hidden="true" />Bỏ lượt, đổi chiều, rút 2; lá đặc biệt đổi màu.</li>
+                    <li><i className="mot-dot is-green" aria-hidden="true" />Còn 1 lá phải hô MỘT! trong 5 giây, quên phạt rút 2.</li>
+                    <li><i className="mot-dot is-blue" aria-hidden="true" />Không cộng dồn +2/+4. Hết bài trước là thắng.</li>
+                  </ul>
+                </section>
+              </div>
             </div>
           </div>
         )}

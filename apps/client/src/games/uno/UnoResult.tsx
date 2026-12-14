@@ -3,8 +3,7 @@ import type { UnoPublicState } from '@multigame/contracts/uno'
 import { ArrowLeft, Check, LogOut, RotateCcw, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { gameHubPath } from '../../lib/game-navigation'
-import { Avatar } from '../../components/common/Avatar'
-import { mediaUrl } from '../../utils/media'
+import { UnoAvatar } from './UnoAvatar'
 import { UnoRankBadge } from './UnoRank'
 import { minimumPlayers, nextStake } from './roomRules'
 import type { UnoSkinConfig } from './skin'
@@ -85,7 +84,7 @@ export function UnoResult({
             return (
               <li key={placement.socketId} className={placement.socketId === selfSocketId ? 'is-self' : ''}>
                 <span className={`uno-result-medal place-${placement.place}`}>{placement.place}</span>
-                <Avatar name={name} src={mediaUrl(player?.avatarPath)} small />
+                <UnoAvatar name={name} player={player} small />
                 <span className="uno-result-name">
                   <strong>{name}</strong>
                   <small>{PLACE_LABEL[placement.place - 1] ?? `Hạng ${placement.place}`}</small>

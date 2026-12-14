@@ -1,5 +1,6 @@
 import type { ActiveRoom } from '@multigame/contracts'
 import type { NavigateFunction } from 'react-router-dom'
+import { GAME_META } from '../constants/games'
 
 type Origin = { path: string; index?: number }
 const origins = new Map<string, Origin>()
@@ -10,7 +11,7 @@ export function gameHubPath(room: Pick<ActiveRoom, 'game' | 'settings'>) {
   if (room.settings?.mode === 'RANKED') params.set('mode', 'ranked')
   if (room.game === 'CHESS' && room.settings?.chessPool && room.settings.chessPool !== 'BLITZ') params.set('pool', room.settings.chessPool)
   if (room.game === 'XIANGQI') params.set('variant', room.settings?.xiangqiVariant ?? 'OPEN')
-  return `/games/${room.game.toLowerCase()}${params.size ? '?' + params : ''}`
+  return `/games/${GAME_META[room.game].slug}${params.size ? '?' + params : ''}`
 }
 
 export function sameGameHub(first: string, second: string) {

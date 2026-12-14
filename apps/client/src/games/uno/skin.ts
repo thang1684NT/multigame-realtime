@@ -65,8 +65,11 @@ function uiFromBase(base: string): Record<UnoUiKey, string> {
 }
 
 function sfxFromBase(base: string): Record<UnoSfxKey, string> {
+  // Presets use the skin root, while the shop can supply the sound directory itself.
+  const root = base.replace(/\/+$/, '')
+  const directory = root.endsWith('/sfx') ? root : `${root}/sfx`
   return Object.fromEntries(
-    Object.entries(SFX_FILES).map(([key, file]) => [key, `${base}/sfx/${file}`])
+    Object.entries(SFX_FILES).map(([key, file]) => [key, `${directory}/${file}`])
   ) as Record<UnoSfxKey, string>
 }
 

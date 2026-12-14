@@ -311,9 +311,7 @@
 .uno-btn.is-draw { background: color-mix(in srgb, var(--uno-blue) 78%, var(--uno-ink)); }
 .uno-btn.is-pass { background: var(--uno-felt-raised); }
 .uno-dock-actions .is-pass:enabled { background: var(--uno-gold); color: var(--uno-ink); }
-.uno-btn.is-mot { position: relative; overflow: hidden; background: var(--uno-red); font: 800 1rem/1.2 var(--font-family-uno); }
-.uno-btn.is-mot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .12; }
-.uno-btn.is-mot span { position: relative; }
+.uno-btn.is-mot { background: var(--uno-red); font: 800 1rem/1.2 var(--font-family-uno); }
 .uno-btn.is-mot.is-calling { box-shadow: var(--uno-felt-glow); }
 
 /* Shared native dialogs handle focus, Escape and scroll locking. */
@@ -446,8 +444,11 @@
   .uno-centre { --uno-pile-w: clamp(52px, 16cqw, 84px); width: 100%; margin-block: auto; top: auto; gap: var(--space-2); }
   .uno-piles { gap: var(--space-12); }
   .uno-table-turn { padding: var(--space-1) var(--space-3); }
-  .uno-dock { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: 0; }
-  .uno-dock:not(.is-spectator) .uno-dock-self { display: none; }
+  .uno-dock { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1); padding: 0; }
+  .uno-now { padding: 0; border: 0; background: none; }
+  .uno-now-name, .uno-now-meta { display: none; }
+  .uno-dock:not(.is-spectator) .uno-hand-area { display: contents; }
+  .uno-hand-scroll, .uno-dock-actions { grid-column: 1 / -1; }
   .uno-dock-actions { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: var(--space-1); }
   .uno-dock-actions .uno-btn { min-height: 44px; padding-inline: var(--space-1); }
   .uno-hand-hint { font-size: var(--font-size-xs); padding-inline: var(--space-2); gap: var(--space-2); }

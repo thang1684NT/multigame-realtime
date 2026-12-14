@@ -13,8 +13,7 @@ import { useFullscreen } from '../../features/room/hooks/useFullscreen'
 import { FloatingRoomChat } from '../../features/room/components/FloatingRoomChat'
 import { toast } from '../../stores/feedback.store'
 import { gameHubPath } from '../../lib/game-navigation'
-import { Avatar } from '../../components/common/Avatar'
-import { mediaUrl } from '../../utils/media'
+import { UnoAvatar } from './UnoAvatar'
 import { useInventory } from '../../features/cosmetics/hooks/useCosmetics'
 import { resolveUnoSkin } from './skin'
 import { UnoRankBadge } from './UnoRank'
@@ -222,7 +221,7 @@ export function UnoRoom({ room, panel, setPanel }: {
               <ul className="uno-wait-seats" aria-label="Người chơi trong phòng">
                 {room.players.map(player => (
                   <li key={player.socketId} className={player.socketId === socket?.id ? 'is-self' : ''}>
-                    <Avatar name={player.nickname} src={mediaUrl(player.avatarPath)} online={player.connected !== false} />
+                    <UnoAvatar name={player.nickname} player={player} online={player.connected !== false} />
                     <span className="uno-wait-name">
                       <strong>{player.nickname}{player.socketId === socket?.id ? ' · Bạn' : ''}</strong>
                       {player.isBot

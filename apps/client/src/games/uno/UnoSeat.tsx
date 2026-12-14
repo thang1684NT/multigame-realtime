@@ -1,8 +1,7 @@
 import { memo } from 'react'
 import type { PlayerInfo } from '@multigame/contracts'
 import type { UnoSeat as UnoSeatState } from '@multigame/contracts/uno'
-import { Avatar } from '../../components/common/Avatar'
-import { mediaUrl } from '../../utils/media'
+import { UnoAvatar } from './UnoAvatar'
 import { UnoRankBadge } from './UnoRank'
 import { UnoBackStack } from './UnoCard'
 import type { UnoSkinConfig } from './skin'
@@ -68,7 +67,7 @@ export const UnoSeatPod = memo(function UnoSeatPod({
       aria-current={current || undefined}
     >
       <div className="uno-seat-avatar">
-        <Avatar name={seat.nickname} src={mediaUrl(player?.avatarPath)} />
+        <UnoAvatar name={seat.nickname} player={player} />
         {current && <SeatRing progress={clamped} />}
         {calledUno && <img className="uno-seat-uno" src={skin.ui.bubbleMot} alt="Đã hô MỘT!" />}
       </div>
@@ -117,7 +116,7 @@ export const UnoSelfPod = memo(function UnoSelfPod({
       style={{ '--uno-seat-progress': clamped } as React.CSSProperties}
     >
       <div className="uno-seat-avatar">
-        <Avatar name={seat.nickname} src={mediaUrl(player?.avatarPath)} />
+        <UnoAvatar name={seat.nickname} player={player} />
         {current && <SeatRing progress={clamped} />}
         {calledUno && <img className="uno-seat-uno" src={skin.ui.bubbleMot} alt="Đã hô MỘT!" />}
       </div>
