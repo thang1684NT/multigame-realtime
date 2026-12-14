@@ -12,6 +12,7 @@ const commands: Record<string, string[]> = {
   dev: ['migrate', 'dev', '--name', process.argv[3] ?? 'update_schema'],
   status: ['migrate', 'status'],
   validate: ['validate'],
+  'resolve-rolled-back': ['migrate', 'resolve', '--rolled-back', process.argv[3] ?? ''],
 }
 if (!commands[operation]) throw new Error('Database command không hợp lệ.')
 try {

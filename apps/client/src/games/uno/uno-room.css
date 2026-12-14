@@ -1,0 +1,531 @@
+/* MỘT! room shell.
+   Same room grammar as chess/xiangqi: one bordered play panel on the left
+   (the only place a table skin is painted) and the match rail outside it on
+   the right. The hand and the action buttons live at the bottom of the play
+   panel, never floating over the page or over the rail. */
+
+.uno-room {
+  --uno-room-radius: 18px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--font-family-uno-body, var(--font-family-base));
+}
+/* One viewport, one frame: no page scroll while a round is running. The
+   -130px budget is measured chrome (app header 44px + top padding 10px +
+   room head 52px + the 14px gap below it + bottom padding 8px, small slack).
+   The 16:9 panel budget below derives from the layout cell that remains.
+   Keep the side rail visible from 1500px up — the table must not swallow
+   the rail cards at common laptop widths. */
+.uno-room.is-playing { height: calc(100dvh - 130px); min-height: 0; gap: 14px; }
+.uno-room:fullscreen,
+.uno-room.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  padding: 8px;
+  gap: 14px;
+  overflow: hidden;
+  background:
+    var(--uno-hub-background-overlay),
+    var(--uno-hub-background-image) center / cover no-repeat,
+    var(--app-bg);
+}
+.uno-room:fullscreen { position: fixed; }
+
+/* ---------- Header ---------- */
+.uno-room-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 3px 8px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 13px;
+  background: var(--uno-glass-dark);
+  color: var(--uno-on-dark);
+}
+.uno-room-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.uno-room-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 38px;
+  border-radius: 8px;
+  border: 3px solid #f7f4ff;
+  background:
+    radial-gradient(circle at 30% 20%, #ff705e55, transparent 55%),
+    linear-gradient(155deg, #2a2e57, #10112b);
+  color: #fff;
+  font-family: var(--font-family-uno, var(--font-family-base));
+  font-size: 0.56rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  transform: rotate(-6deg);
+  box-shadow: 0 6px 14px #00000040, inset 0 0 0 2px #00000055;
+}
+.uno-room-title { min-width: 0; }
+.uno-room-eyebrow {
+  display: block;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--uno-yellow);
+}
+.uno-room-title h1 {
+  margin: 0;
+  font-family: var(--font-family-uno, var(--font-family-base));
+  font-size: clamp(0.92rem, 1.4vw, 1.04rem);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uno-room-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.uno-room .uno-icon-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  border-color: var(--uno-line-dark);
+  background: transparent;
+  color: var(--uno-on-dark-soft);
+}
+.uno-room .uno-icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--uno-on-dark) 9%, transparent); transform: none; }
+.uno-room .uno-icon-btn[aria-pressed='true'] { background: var(--uno-yellow); color: var(--uno-ink); }
+.uno-room .uno-icon-btn.is-leave { color: var(--uno-live-danger); border-color: color-mix(in srgb, var(--uno-live-danger) 34%, var(--uno-line-dark)); }
+.uno-room-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--uno-on-dark);
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.uno-room-lock { display: inline-grid; place-items: center; color: var(--uno-on-dark-muted); }
+
+/* ---------- Play panel + rail ---------- */
+.uno-room-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(248px, 268px);
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+.uno-room:not(.is-rail-open) .uno-room-layout { grid-template-columns: minmax(0, 1fr); }
+.uno-room:not(.is-rail-open) .uno-side { display: none; }
+.uno-room.is-waiting .uno-room-layout { align-items: start; }
+
+/* The single skin panel: the UNO equivalent of the xiangqi/chess play area. */
+.uno-play-area {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: var(--uno-room-radius);
+  /* contain (never cover): the whole table skin stays visible at any panel
+     size — it only scales down proportionally instead of being cropped. */
+  background:
+    var(--uno-room-overlay, linear-gradient(180deg, #06101b2e, #06101b00 42%, #06101b59)),
+    var(--uno-room-skin) center / contain no-repeat,
+    var(--uno-ink);
+  box-shadow: 0 18px 44px #0000004d;
+  overflow: hidden;
+  color: #fff;
+  isolation: isolate;
+}
+.uno-play-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+  pointer-events: none;
+}
+.uno-play-area > * { position: relative; z-index: 1; min-height: 0; }
+.uno-play-area > .uno-game { flex: 1 1 auto; }
+.uno-room.is-waiting .uno-play-area { padding: 0; }
+
+/* Playing on a wide frame: keep the exact 16:9 proportions of the table
+   artwork (2048×1152) at *every* size. The panel shrinks to fit the smaller
+   default frame (or the short-viewport height) instead of cropping the
+   table the way `cover` did; the fullscreen panel simply scales the same
+   ratio up. The calc() budget is the known fixed room height minus the
+   header/gaps, kept a few px conservative so the ratio box never overflows
+   its layout cell. */
+@media (min-width: 901px) {
+  .uno-room.is-playing .uno-play-area {
+    aspect-ratio: 16 / 9;
+    width: min(100%, calc((100dvh - 186px) * 16 / 9));
+    justify-self: center;
+    align-self: center;
+  }
+  .uno-room.is-playing.is-expanded .uno-play-area {
+    width: min(100%, calc((100dvh - 72px) * 16 / 9));
+  }
+}
+.uno-room-loading { margin: 0; padding: var(--space-3); text-align: center; color: var(--uno-on-dark-muted); font-size: var(--font-size-sm); }
+
+/* ---------- Waiting room ---------- */
+.uno-wait { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); }
+.uno-wait-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--uno-room-radius);
+  background: var(--uno-panel-tint), var(--uno-glass-dark-soft);
+  border: 1px solid var(--uno-line-dark);
+  color: var(--uno-on-dark);
+  overflow: hidden;
+}
+.uno-wait-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--uno-red) 0 25%, var(--uno-yellow) 25% 50%, var(--uno-green) 50% 75%, var(--uno-blue) 75% 100%);
+}
+.uno-wait-art { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 142px; }
+.uno-wait-art img {
+  width: 82px;
+  height: 123px;
+  object-fit: contain;
+  margin-left: -32px;
+  filter: drop-shadow(0 12px 16px #000a);
+}
+.uno-wait-art img:first-child { margin-left: 0; transform: rotate(-12deg); }
+.uno-wait-art img:nth-child(2) { z-index: 2; transform: translateY(-12px); }
+.uno-wait-art img:nth-child(3) { transform: rotate(12deg); }
+.uno-wait-copy h2 { margin: 4px 0 6px; font-family: var(--font-family-uno, var(--font-family-base)); font-size: clamp(1.2rem, 2.4vw, 1.6rem); color: var(--uno-on-dark); }
+.uno-wait-copy p { margin: 0; color: var(--uno-on-dark-soft); font-size: 0.82rem; line-height: 1.5; max-width: 46ch; }
+.uno-wait-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--space-3);
+  padding: 5px 13px;
+  border: 1px dashed color-mix(in srgb, var(--uno-yellow) 60%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--uno-yellow) 12%, transparent);
+  color: var(--uno-on-dark);
+  cursor: pointer;
+}
+.uno-wait-code span { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--uno-yellow); font-weight: 800; }
+.uno-wait-code strong { font-family: var(--font-family-mono); font-size: 0.98rem; letter-spacing: 0.16em; }
+
+.uno-wait-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--space-2);
+}
+.uno-wait-seats li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 12px;
+  background: var(--uno-glass-dark);
+  color: var(--uno-on-dark);
+}
+.uno-wait-seats li.is-self { border-color: color-mix(in srgb, var(--uno-yellow) 60%, transparent); }
+.uno-wait-seats li.is-empty { border-style: dashed; background: transparent; color: var(--uno-on-dark-muted); }
+.uno-wait-empty-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px dashed var(--uno-line-dark);
+  color: var(--uno-on-dark-muted);
+  flex: 0 0 auto;
+}
+.uno-wait-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.uno-wait-name strong { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uno-wait-name small { color: var(--uno-on-dark-muted); font-size: 0.66rem; overflow: hidden; }
+.uno-wait-name small .uno-rank-badge { max-width: 100%; }
+/* Ready/host pills stack on the right so they never cover the name. */
+.uno-wait-seat-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.uno-wait-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--uno-on-dark) 10%, transparent);
+  color: var(--uno-on-dark-muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.uno-wait-ready.is-ready { background: color-mix(in srgb, var(--uno-green) 26%, transparent); color: var(--uno-live-green); }
+.uno-wait-host {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--uno-yellow) 20%, transparent);
+  color: var(--uno-yellow);
+  font-size: 0.58rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.uno-wait-countdown {
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 11px;
+  background: var(--warning);
+  color: #3a2500;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}
+.uno-wait-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 16px;
+  background: var(--uno-glass-dark);
+  color: var(--uno-on-dark);
+}
+.uno-wait-bot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; flex: 1 1 360px; min-width: min(320px, 100%); }
+.uno-wait-bot .field { flex: 1 1 200px; margin: 0; }
+.uno-wait-actions-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.uno-wait-actions-note { flex-basis: 100%; margin: 0; font-size: 0.72rem; color: var(--uno-on-dark-muted); }
+.uno-wait-bot .field label { font-size: 0.66rem; font-weight: 800; color: var(--uno-on-dark-muted); letter-spacing: 0.04em; }
+/* Trigger skin comes from the shared Select rules in styles/uno-ui.css. */
+.uno-wait-tips { display: flex; flex-wrap: wrap; gap: 6px; }
+.uno-wait-tips span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--uno-line-dark);
+  background: var(--uno-glass-dark-soft);
+  color: var(--uno-on-dark-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+/* ---------- Side rail ---------- */
+.uno-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.uno-side-summary {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 13px;
+  background: var(--uno-panel-tint), var(--uno-glass-dark);
+  color: var(--uno-on-dark);
+  overflow: hidden;
+}
+.uno-side-summary::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--uno-red) 0 25%, var(--uno-yellow) 25% 50%, var(--uno-green) 50% 75%, var(--uno-blue) 75% 100%);
+}
+.uno-side-summary dl { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin: 7px 0 0; }
+.uno-side-summary-head { display: flex; align-items: center; gap: 8px; }
+.uno-side-kicker { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--uno-yellow); }
+.uno-side-status { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: 0.62rem; font-weight: 700; color: var(--uno-on-dark-muted); }
+.uno-side-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--uno-on-dark-muted); }
+.uno-side-status.is-live { color: var(--uno-live-green); }
+.uno-side-status.is-live i { background: var(--uno-live-green); }
+.uno-side-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--uno-on-dark-soft);
+  cursor: pointer;
+}
+.uno-side-close:hover { background: color-mix(in srgb, var(--uno-on-dark) 10%, transparent); color: var(--uno-on-dark); }
+.uno-side-summary dt { font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--uno-on-dark-muted); }
+.uno-side-summary dd { margin: 0; font-size: 0.8rem; font-weight: 800; }
+
+.uno-side-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 999px;
+  background: var(--uno-glass-dark);
+}
+.uno-side-tabs button {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--uno-on-dark-muted);
+  font-size: 0.64rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.uno-side-tabs button[aria-selected='true'] { background: var(--uno-yellow); color: var(--uno-ink); }
+.uno-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--uno-live-danger); }
+.uno-side-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--uno-line-dark);
+  border-radius: 13px;
+  background: var(--uno-glass-dark);
+  color: var(--uno-on-dark);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.uno-room.is-waiting .uno-side-panel { flex: 0 1 340px; min-height: 200px; }
+.uno-side-panel[hidden] { display: none; }
+.uno-side-log { padding: 7px; overflow-y: auto; }
+.uno-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; overflow-y: auto; }
+.uno-log li { display: flex; align-items: center; gap: 7px; padding: 4px 5px; border-radius: 9px; background: color-mix(in srgb, var(--uno-on-dark) 7%, transparent); }
+.uno-log li.uno-log-callUno { background: color-mix(in srgb, var(--uno-yellow) 16%, transparent); }
+.uno-log li.uno-log-unoPenalty { background: color-mix(in srgb, var(--uno-red) 22%, transparent); }
+.uno-log li.uno-log-finish { background: color-mix(in srgb, var(--uno-green) 22%, transparent); }
+.uno-log-card { flex: 0 0 auto; width: 24px; height: 35px; }
+.uno-log-card img { width: 100%; height: 100%; object-fit: contain; }
+.uno-log-marker { width: 8px; height: 8px; margin: 0 8px; border-radius: 50%; background: var(--uno-on-dark-muted); flex: 0 0 auto; }
+.uno-log-marker.is-draw { background: var(--uno-blue); }
+.uno-log-marker.is-pass { background: var(--uno-on-dark-muted); }
+.uno-log-marker.is-callUno { background: var(--uno-yellow); }
+.uno-log-marker.is-timeout { background: var(--warning); }
+.uno-log-marker.is-unoPenalty { background: var(--uno-live-danger); }
+.uno-log-marker.is-finish { background: var(--uno-green); }
+.uno-log-copy { display: flex; flex-direction: column; min-width: 0; }
+.uno-log-copy strong { font-size: 0.7rem; font-weight: 700; line-height: 1.35; }
+.uno-log-copy small { color: var(--uno-on-dark-muted); font-size: 0.6rem; }
+.uno-side-empty {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+  color: var(--uno-on-dark-muted);
+}
+.uno-side-empty strong { color: var(--uno-on-dark); font-size: 0.82rem; }
+.uno-side-empty p { margin: 0; font-size: 0.7rem; }
+.uno-side-chat { padding: 7px; overflow: hidden; }
+.uno-side-chat > * { flex: 1; min-height: 0; }
+.uno-side-people { padding: 7px 9px; overflow-y: auto; }
+.uno-side-people h3 { margin: 4px 0 6px; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--uno-on-dark-muted); }
+.uno-side-people ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.uno-side-people li { display: flex; align-items: center; gap: 7px; padding: 4px 5px; border-radius: 9px; background: color-mix(in srgb, var(--uno-on-dark) 7%, transparent); }
+.uno-side-people li > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.uno-side-people li strong { font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uno-side-people li small { color: var(--uno-on-dark-muted); font-size: 0.62rem; }
+.uno-side-muted { color: var(--uno-on-dark-muted); font-size: 0.7rem; margin: 0 0 6px; }
+
+/* Light theme keeps the rail readable on the bright supplied artwork. */
+:root[data-theme='light'] .uno-side-kicker,
+:root[data-theme='light'] .uno-room-eyebrow { color: #8a5300; }
+:root[data-theme='light'] .uno-room-mark { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .uno-side-status.is-live i { animation: none; }
+}
+
+/* ---------- Tablet/laptop: rail becomes an in-frame drawer so the table
+   keeps the full frame width instead of squeezing into the leftover column ---------- */
+@media (max-width: 1280px) {
+  .uno-room-layout { grid-template-columns: minmax(0, 1fr); }
+  .uno-side {
+    position: fixed;
+    inset: 64px 8px 8px auto;
+    z-index: 60;
+    width: min(320px, 92vw);
+    height: auto;
+    padding: 8px;
+    border: 1px solid var(--uno-line-dark);
+    border-radius: 16px;
+    background: var(--uno-surface);
+    box-shadow: 0 24px 60px #000a;
+    overflow: auto;
+  }
+  .uno-side-summary, .uno-side-tabs, .uno-side-panel { background: color-mix(in srgb, var(--uno-surface-raised) 88%, transparent); }
+  .uno-side-panel { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .uno-room.is-waiting .uno-side-panel { flex: 1 1 auto; min-height: 0; max-height: none; }
+}
+
+@media (max-width: 900px) {
+  .uno-room.is-playing { height: calc(100dvh - 136px); min-height: 440px; }
+  .uno-room.is-expanded { height: 100dvh; min-height: 0; }
+  .uno-play-area { padding: 5px; border-radius: 15px; }
+  /* Narrow frames use the portrait table (1152×2048), also fully contained
+     so the oval is never cropped — just scaled to the frame. */
+  .uno-room.is-playing .uno-play-area {
+    background:
+      var(--uno-room-overlay, linear-gradient(180deg, #06101b2e, #06101b00 42%, #06101b59)),
+      var(--uno-room-skin-portrait) center / contain no-repeat,
+      var(--uno-ink);
+  }
+  .uno-room-head { min-height: 40px; }
+  .uno-wait-hero { grid-template-columns: minmax(0, 1fr); text-align: center; padding: var(--space-4); }
+  .uno-wait-art { min-height: 118px; }
+  .uno-wait-art img { width: 70px; height: 105px; }
+  .uno-wait-copy p { margin-inline: auto; }
+  .uno-room-code { padding: 4px 8px; }
+}
+
+@media (max-width: 560px) {
+  .uno-room.is-playing { height: calc(100dvh - 130px); min-height: 430px; }
+  .uno-room-head { padding: 3px 6px; border-radius: 11px; }
+  .uno-room-mark { width: 28px; height: 34px; font-size: 0.5rem; }
+  .uno-room-eyebrow { font-size: 0.5rem; }
+  .uno-room-title h1 { font-size: 0.84rem; }
+  .uno-room-code { font-size: 0.62rem; }
+  .uno-wait { padding: var(--space-2); gap: var(--space-2); }
+  .uno-wait-seats { grid-template-columns: minmax(0, 1fr); }
+  .uno-wait-actions .uno-btn { flex: 1 1 100%; }
+  .uno-wait-bot { width: 100%; }
+  .uno-wait-bot .field { flex-basis: 100%; }
+}

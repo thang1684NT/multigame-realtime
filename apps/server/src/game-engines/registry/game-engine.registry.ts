@@ -1,8 +1,10 @@
-import { caroActionSchema, chessActionSchema } from '@multigame/contracts/schemas'
+import { caroActionSchema, chessActionSchema, unoActionSchema } from '@multigame/contracts/schemas'
 import { z } from 'zod'
 import { caroEngine, type CaroGameState } from '../caro/caro.engine.js'
 import { moveChess, startChess, type ChessState } from '../chess/chess.engine.js'
 import { pictionaryEngine, type PictionaryGameState } from '../pictionary/pictionary.engine.js'
+import { unoBotAction } from '../uno/uno.bot.js'
+import { startUno, unoOnAction, unoPublicState, type UnoGameState } from '../uno/uno.engine.js'
 import { caroBot, chessBot } from '../shared/bot.providers.js'
 
 export type { GameDefinition } from '../contracts/game-engine.interface.js'
@@ -90,9 +92,36 @@ export const pictionaryDefinition = {
   serializeState: structuredClone,
   visibleStateForPlayer: pictionaryEngine.getPublicState
 } satisfies GameDefinition<PictionaryGameState, z.infer<typeof guessAction>, { seconds: number }>
+export const unoDefinition = {
+  key: 'UNO',
+  version: 1,
+  configSchema: z.strictObject({ turnSeconds: z.number().int().min(10).max(300) }),
+  actionSchema: unoActionSchema,
+  botProvider: (state: UnoGameState, difficulty: string) => {
+    const actor = state.order[state.currentIndex]
+    return actor ? unoBotAction(state, actor, difficulty) : undefined
+  },
+  validateAction: (state: UnoGameState, actor: string, input: unknown) => {
+    const action = unoActionSchema.parse(input)
+    const result = unoOnAction(state, actor, action)
+    if (!result.ok) throw new Error(result.error)
+    return action
+  },
+  applyAction: (state: UnoGameState, actor: string, action: z.infer<typeof unoActionSchema>) => {
+    const result = unoOnAction(state, actor, action)
+    if (!result.ok) throw new Error(result.error)
+    return result.state
+  },
+  getOutcome: (state: UnoGameState) => state.winnerSocketId,
+  serializeState: structuredClone,
+  visibleStateForPlayer: (state: UnoGameState, actor: string) => unoPublicState(state, actor),
+  start: startUno
+} satisfies GameDefinition<UnoGameState, z.infer<typeof unoActionSchema>, { turnSeconds: number }> & { start: typeof startUno }
+
 export const gameDefinitions = {
   CARO: caroDefinition,
   CHESS: chessDefinition,
-  PICTIONARY: pictionaryDefinition
+  PICTIONARY: pictionaryDefinition,
+  UNO: unoDefinition
 }
 

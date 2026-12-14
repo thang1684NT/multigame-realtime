@@ -587,3 +587,134 @@
     flex: 1;
   }
 }
+/* MỘT! hub: same layout skeleton as chess/xiangqi hubs, own warm artwork palette. */
+/* Same full-page background mechanism as the chess/xiangqi hubs: a fixed
+   pseudo-element on the site shell, painting the supplied artwork cover-fit
+   behind the whole hub and every MỘT! room screen. */
+:is(.uno-hub-shell, .uno-room-shell).site-shell { background: var(--app-bg); }
+:is(.uno-hub-shell, .uno-room-shell).site-shell::before { position: fixed; opacity: 1; background: var(--uno-hub-background-overlay), var(--uno-hub-background-image) center / cover no-repeat; transform: translateZ(0); will-change: transform; }
+.uno-hub-shell .main-content { width: 100%; max-width: calc(var(--space-12) * 28); margin-inline: auto; }
+.uno-room-shell .main-content { width: 100%; max-width: none; }
+.uno-room-shell.game-shell .main-content { padding: 10px 12px 8px; }
+.uno-hub-page {
+  --uno-hub-panel: color-mix(in srgb, var(--uno-wild) 18%, transparent);
+  --uno-hub-panel-strong: color-mix(in srgb, var(--uno-wild) 32%, transparent);
+  --uno-hub-line: color-mix(in srgb, var(--uno-yellow) 45%, transparent);
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: transparent;
+}
+:root[data-theme='light'] .uno-hub-page {
+  --uno-hub-panel: color-mix(in srgb, var(--panel) 32%, transparent);
+  --uno-hub-panel-strong: color-mix(in srgb, var(--panel) 48%, transparent);
+}
+
+.uno-hub-page .game-hub-head {
+  padding: var(--space-5);
+  border: 1px solid var(--uno-hub-line);
+  border-bottom: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-lg);
+  background: var(--uno-hub-panel);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-small);
+}
+.uno-hub-eyebrow { color: var(--uno-yellow); }
+.uno-hub-page .game-hub-title h1 {
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 900;
+  font-style: italic;
+  color: var(--uno-yellow);
+  text-shadow: 0 3px 0 var(--uno-red);
+}
+.uno-hub-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.uno-hub-chips span {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-pill);
+  background: var(--uno-hub-panel-strong);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+.uno-hub-page .btn.primary {
+  border: 0;
+  background: linear-gradient(120deg, var(--uno-red), var(--uno-yellow));
+  color: var(--accent-text);
+  box-shadow: 0 8px 20px var(--shadow-small);
+}
+.uno-hub-page .hub-mode-tabs {
+  border: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-pill);
+  background: var(--uno-hub-panel);
+  backdrop-filter: blur(8px);
+}
+.uno-hub-page .hub-mode-tabs button.active {
+  background: var(--uno-yellow);
+  color: var(--uno-wild);
+}
+.uno-hub-page .hub-mode-panel {
+  border: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-lg);
+  background: var(--uno-hub-panel);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-small);
+}
+.uno-hub-skin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-lg);
+  background: var(--uno-hub-panel-strong);
+}
+.uno-hub-skin img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.uno-hub-skin h3 { margin: var(--space-1) 0; font-size: var(--font-size-h2); }
+.uno-hub-skin p { margin: 0 0 var(--space-3); color: var(--muted); }
+.uno-hub-rank-strip {
+  padding: var(--space-4);
+  border: 1px solid var(--uno-hub-line);
+  border-radius: var(--radius-lg);
+  background: var(--uno-hub-panel-strong);
+}
+.uno-hub-rank-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.uno-hub-rank-strip-head h3 { margin: 0; }
+.uno-hub-rank-strip-head a { color: var(--uno-yellow); font-weight: 800; }
+.uno-hub-rank-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.uno-hub-rank-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--panel-soft);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .uno-hub-page { padding: var(--space-3); }
+  .uno-hub-page .game-hub-head { padding: var(--space-4); }
+  .uno-hub-skin { grid-template-columns: minmax(0, 1fr); }
+  .uno-hub-skin img { height: 130px; }
+}
+.hub-uno-ranks{margin:var(--space-4) 0}.hub-uno-rank-list{list-style:none;margin:var(--space-2) 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-2)}.hub-uno-rank-list li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-radius:var(--radius);background:var(--panel-soft);font-size:var(--font-size-sm)}.hub-uno-rank-list li.is-current{box-shadow:inset 0 0 0 2px var(--uno-yellow)}.hub-uno-rank-list small{margin-left:auto;color:var(--muted)}.uno-rank-dot{width:14px;height:14px;border-radius:var(--radius-pill);background:var(--uno-rank-rookie);flex:0 0 auto}.uno-rank-apprentice{background:var(--uno-rank-apprentice)}.uno-rank-skilled{background:var(--uno-rank-skilled)}.uno-rank-advanced{background:var(--uno-rank-advanced)}.uno-rank-elite{background:var(--uno-rank-elite)}.uno-rank-master{background:var(--uno-rank-master)}.uno-rank-grandmaster{background:var(--uno-rank-grandmaster)}.uno-rank-legendary{background:var(--uno-rank-legendary)}

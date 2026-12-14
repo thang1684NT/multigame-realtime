@@ -98,4 +98,24 @@ describe('LobbyStore unit tests', () => {
     // Persisted on the players themselves, so in-room cards show them too.
     expect(room.players.every(player => player.avatarPath)).toBe(true)
   })
+
+  it('exposes player previews (join order, host flagged) for UNO seat-row cards', () => {
+    const store = new LobbyStore()
+    const { room } = store.createRoom({
+      socketId: 'host-uno',
+      nickname: 'Chủ UNO',
+      name: 'Phòng UNO',
+      game: 'UNO',
+      visibility: 'PUBLIC'
+    })
+    store.joinRoom({ socketId: 'guest-uno', nickname: 'Khách UNO', code: room.code })
+    store.addBot(room, 'medium')
+
+    const [summary] = store.listPublicRooms()
+    expect(summary.playerCount).toBe(3)
+    expect(summary.playerPreviews).toHaveLength(3)
+    expect(summary.playerPreviews?.[0]).toMatchObject({ nickname: 'Chủ UNO', isHost: true })
+    expect(summary.playerPreviews?.[1].nickname).toBe('Khách UNO')
+    expect(summary.playerPreviews?.[2].isHost).toBeUndefined()
+  })
 })

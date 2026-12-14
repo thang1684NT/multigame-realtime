@@ -47,7 +47,7 @@ const TABS = [
   { key: 'config', label: 'Cấu hình' }
 ] as const
 type TabKey = typeof TABS[number]['key']
-const GAME_LABELS: Record<string, string> = { CARO: 'Caro', CHESS: 'Cờ vua', XIANGQI: 'Cờ tướng' }
+const GAME_LABELS: Record<string, string> = { CARO: 'Caro', CHESS: 'Cờ vua', XIANGQI: 'Cờ tướng', UNO: 'MỘT!' }
 const DEFAULT_PAGE_SIZE = 20
 
 function playerName(person: { displayName: string; username: string | null }) {

@@ -511,7 +511,7 @@ export class XuService {
   async stakesList(query: unknown) {
     const input = pageQuery.extend({
       status: z.enum(['PENDING', 'HELD', 'SETTLED', 'REFUNDED', 'CANCELLED']).optional(),
-      game: z.enum(['CARO', 'CHESS', 'XIANGQI']).optional(),
+      game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'UNO']).optional(),
       accountId: z.string().uuid().optional()
     }).parse(query)
     const where: Prisma.MatchStakeWhereInput = {

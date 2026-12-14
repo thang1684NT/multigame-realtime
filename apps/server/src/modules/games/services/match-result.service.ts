@@ -20,6 +20,9 @@ export function outcome(room: ActiveRoom) {
         room.finishReason ?? room.chessState?.reason ?? room.xiangqiState?.reason ?? (winner ? 'FIVE_IN_ROW' : 'BOARD_FULL')
     }
   }
+  if (room.unoState?.winnerSocketId) {
+    return { winners: [room.unoState.winnerSocketId], draw: false, reason: room.finishReason ?? 'HAND_EMPTY' }
+  }
   if (room.pictionaryState?.status === 'FINISHED') {
     const entries = Object.entries(room.pictionaryState.scores),
       top = Math.max(...entries.map(([, score]) => score.score))
@@ -80,7 +83,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         endedAt,
         result: json(result),
         participants: json(participants),
-        finalState: json(room.caroState ?? room.chessState ?? room.xiangqiState ?? room.pictionaryState),
+        finalState: json(room.caroState ?? room.chessState ?? room.xiangqiState ?? room.unoState ?? room.pictionaryState),
         actions: json(room.actions ?? [])
       }
     })
@@ -121,7 +124,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
         tx.rating.upsert({
           where: { accountId_game: { accountId: player.accountId!, game: room.game } },
           update: {},
-          create: { accountId: player.accountId!, game: room.game }
+          create: { accountId: player.accountId!, game: room.game, ...(room.game === 'UNO' ? { rating: 400 } : {}) }
         })
       )
     )
@@ -137,8 +140,11 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
       const player = humans[i],
         old = before[i]
       const won = result.winners.includes(player.socketId)
+      const unoPlacement = room.game === 'UNO' ? room.unoState?.placements?.find((entry) => entry.socketId === player.socketId) : undefined
       const score =
-        room.pictionaryState && humans.length > 1
+        unoPlacement && humans.length > 1
+          ? (humans.length - unoPlacement.place) / (humans.length - 1)
+          : room.pictionaryState && humans.length > 1
           ? humans
               .filter((other) => other.socketId !== player.socketId)
               .reduce((sum, other) => {
@@ -162,7 +168,13 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
               ) /
             (before.length - 1)
           : score
-      const delta = ranked ? Math.round(32 * (score - expected)) : 0
+      let delta = ranked ? Math.round(32 * (score - expected)) : 0
+      if (ranked && room.game === 'UNO') {
+        // UNO provisional period: double K for the first 10 ranked matches, floor rating at 0.
+        const previousRanked = await tx.ratingChange.count({ where: { accountId: player.accountId!, game: 'UNO' } })
+        const kFactor = previousRanked < 10 ? 64 : 32
+        delta = Math.max(-old.rating, Math.round(kFactor * (score - expected)))
+      }
       if (ranked) genericResults.push({ socketId: player.socketId, before: old.rating, after: old.rating + delta, placementPlayed: 10 })
       await tx.rating.update({
         where: { id: old.id },
@@ -199,7 +211,7 @@ export async function persistMatch(prisma: PrismaClient, liveRoom: ActiveRoom) {
             seasonId: season.id,
             accountId: player.accountId!,
             game: room.game,
-            rating: Math.round(1000 + (old.rating - 1000) / 2)
+            rating: room.game === 'UNO' ? old.rating : Math.round(1000 + (old.rating - 1000) / 2)
           }
         })
         await tx.seasonRating.update({

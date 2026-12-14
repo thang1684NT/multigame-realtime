@@ -23,10 +23,14 @@ import { HubTabs, hubModeFrom } from './components/HubTabs'
 import { PartyCard } from './components/PartyCard'
 import { enterRoom } from '../../lib/game-navigation'
 import XiangqiHub from '../xiangqi/XiangqiHub'
+import UnoHub from '../uno-hub/UnoHub'
+import { UNO_RANKS, unoRank } from '@multigame/contracts/uno'
 
 export default function GameHubPage() {
   const { game } = useParams()
-  return game?.toLowerCase() === 'xiangqi' ? <XiangqiHub /> : <ClassicGameHubPage />
+  if (game?.toLowerCase() === 'xiangqi') return <XiangqiHub />
+  if (game?.toLowerCase() === 'mot' || game?.toLowerCase() === 'uno') return <UnoHub />
+  return <ClassicGameHubPage />
 }
 
 function ClassicGameHubPage() {
@@ -56,7 +60,8 @@ function ClassicGameHubPage() {
     } = useParty(Boolean(account))
 
   const key = gameParam.toUpperCase(),
-    game = key in GAME_META ? (key as GameKey) : null,
+    game = key in GAME_META ? (key as GameKey)
+      : (Object.entries(GAME_META).find(([, value]) => value.slug === gameParam.toLowerCase())?.[0] as GameKey | undefined) ?? null,
     meta = game ? GAME_META[game] : null,
     mode = hubModeFrom(searchParams.get('mode'))
   const [xuStake, setXuStake] = useState(0)
@@ -109,7 +114,7 @@ function ClassicGameHubPage() {
   const openJoinRoom = () => setDialog({ kind: 'join' })
 
   return (
-    <section className={`game-hub-page ${chessCards ? 'chess-ranked-page' : ''}`}>
+    <section className={`game-hub-page ${chessCards ? 'chess-ranked-page' : ''} ${game === 'UNO' ? 'uno-hub-page' : ''}`}>
       {room && (
         <Link className="resume-banner" to={'/rooms/' + room.code}>
           <span className="pulse-dot" />
@@ -122,16 +127,26 @@ function ClassicGameHubPage() {
 
       <header className="game-hub-head">
         <div className="game-hub-title">
-          <span className="game-hub-thumb" aria-hidden="true">
-            <img className="art-dark" src={`/artwork/${meta.art}-dark.png`} alt="" />
-            <img className="art-light" src={`/artwork/${meta.art}-light.png`} alt="" />
-          </span>
+          {game !== 'UNO' && (
+            <span className="game-hub-thumb" aria-hidden="true">
+              <img className="art-dark" src={`/artwork/${meta.art}-dark.${game === 'XIANGQI' ? 'webp' : 'png'}`} alt="" />
+              <img className="art-light" src={`/artwork/${meta.art}-light.${game === 'XIANGQI' ? 'webp' : 'png'}`} alt="" />
+            </span>
+          )}
           <div>
+            {game === 'UNO' && <span className="eyebrow uno-hub-eyebrow">{meta.eyebrow}</span>}
             <h1>{meta.name}</h1>
             <span className="hub-meta">
               <UsersRound size={15} />
               {meta.people} · {meta.tagline}
             </span>
+            {game === 'UNO' && (
+              <span className="uno-hub-chips">
+                <span>30 giây mỗi lượt</span>
+                <span>Hô MỘT! trong 5 giây</span>
+                <span>Ranked 4 người</span>
+              </span>
+            )}
           </div>
         </div>
         {game !== 'PICTIONARY' && mode === 'CASUAL' && (
@@ -168,7 +183,7 @@ function ClassicGameHubPage() {
         aria-labelledby={'hub-tab-' + mode}
       >
         {mode === 'CASUAL' && game === 'CHESS' && <ChessCasualLobby canStart={canStart} busy={busy} onQueue={clock => startQueue('CASUAL', false, clock)} onCreate={clock => setDialog({ kind: 'create', game: 'CHESS', visibility: 'PUBLIC', mode: 'CASUAL', clock, xuStake: xuStake || 200 })} onJoin={openJoinRoom} clockFilter={clockFilter} onClockFilterChange={setClockFilter} />}
-        {mode === 'CASUAL' && (
+        {mode === 'CASUAL' && (<>
           <div className={`hub-rooms ${game === 'CHESS' ? 'chess-casual-rooms' : ''}`} aria-labelledby="hub-rooms-title">
             <div className="section-heading">
               <h2 id="hub-rooms-title">Phòng chung</h2>
@@ -191,7 +206,29 @@ function ClassicGameHubPage() {
               />
             </div>
           </div>
-        )}
+          {game === 'UNO' && (<>
+            <section className="uno-hub-skin" aria-labelledby="uno-hub-skin-title">
+              <img src="/skins/uno/neon/table/table-landscape.webp" alt="Bàn skin Neon Party của MỘT!" />
+              <div>
+                <span className="eyebrow uno-hub-eyebrow">Skin MỘT!</span>
+                <h3 id="uno-hub-skin-title">Neon Party</h3>
+                <p>Bàn neon, mặt sau bài và giao diện phát sáng cho ván MỘT! của bạn.</p>
+                <Link className="btn secondary" to="/shop?game=UNO">Xem trong cửa hàng</Link>
+              </div>
+            </section>
+            <section className="uno-hub-rank-strip" aria-labelledby="uno-hub-rank-strip-title">
+              <div className="uno-hub-rank-strip-head">
+                <h3 id="uno-hub-rank-strip-title">Leo bậc từ Tân Thủ đến Vô Song</h3>
+                <Link to="/games/mot?mode=ranked">Đấu xếp hạng</Link>
+              </div>
+              <ol className="uno-hub-rank-chips">
+                {UNO_RANKS.map((rank) => (
+                  <li key={rank.key}><span className={`uno-rank-dot uno-rank-${rank.key}`} aria-hidden="true" />{rank.label}</li>
+                ))}
+              </ol>
+            </section>
+          </>)}
+        </>)}
 
         {mode === 'RANKED' && game === 'CHESS' && <ChessRankedLobby
           pool={pool}
@@ -229,8 +266,20 @@ function ClassicGameHubPage() {
               <div className="hub-rank-row">
                 <div>
                   <small>Elo</small>
-                  <strong>{rating?.rating ?? 1000}</strong>
+                  <strong>{rating?.rating ?? (game === 'UNO' ? 400 : 1000)}</strong>
                 </div>
+                {game === 'UNO' && (
+                  <>
+                    <div>
+                      <small>Bậc</small>
+                      <strong>{unoRank(rating?.rating ?? 400).label}</strong>
+                    </div>
+                    <div>
+                      <small>Bậc tiếp theo</small>
+                      <strong>{UNO_RANKS[UNO_RANKS.findIndex((rank) => rank.key === unoRank(rating?.rating ?? 400).key) + 1]?.label ?? 'Vô Song'}</strong>
+                    </div>
+                  </>
+                )}
                 <div>
                   <small>Đã chơi</small>
                   <strong>{rating?.played ?? 0} trận</strong>
@@ -240,6 +289,25 @@ function ClassicGameHubPage() {
                   <strong>{rating?.wins ?? 0}</strong>
                 </div>
               </div>
+            )}
+            {game === 'UNO' && (
+              <section className="hub-uno-ranks" aria-labelledby="hub-uno-ranks-title">
+                <h3 id="hub-uno-ranks-title">Bậc xếp hạng MỘT!</h3>
+                <ol className="hub-uno-rank-list">
+                  {UNO_RANKS.map((rank) => {
+                    const current = unoRank(rating?.rating ?? 400).key === rank.key
+                    return (
+                      <li key={rank.key} className={current ? 'is-current' : ''} aria-current={current ? 'true' : undefined}>
+                        <span className={`uno-rank-dot uno-rank-${rank.key}`} aria-hidden="true" />
+                        <strong>{rank.label}</strong>
+                        <span>{rank.name}</span>
+                        <small>{rank.max === null ? `${rank.min}+ điểm` : `${rank.min}–${rank.max} điểm`}</small>
+                      </li>
+                    )
+                  })}
+                </ol>
+                <p>Trận xếp hạng gồm 4 người. Điểm khởi tạo 400, thứ hạng cuối ván quyết định điểm lên hoặc xuống bậc.</p>
+              </section>
             )}
             <div className="hub-mode-row">
               <p>Thắng thua đều thay đổi Elo.</p>

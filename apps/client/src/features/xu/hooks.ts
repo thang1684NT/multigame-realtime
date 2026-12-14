@@ -18,10 +18,10 @@ type XuRoomLike = {
   players: Array<{ isBot?: boolean; accountId?: string }>
 }
 
-/** Mirrors the server gate: casual CARO/CHESS/XIANGQI (except explicit bot-practice) needs the human side(s) escrowed. */
+/** Mirrors the server gate: casual CARO/CHESS/XIANGQI/UNO (except explicit bot-practice) needs the human side(s) escrowed. */
 export function xuStakeNeeded(room: XuRoomLike): boolean {
   const humans = room.players.filter(player => !player.isBot)
-  return ['CARO', 'CHESS', 'XIANGQI'].includes(room.game)
+  return ['CARO', 'CHESS', 'XIANGQI', 'UNO'].includes(room.game)
     && room.settings?.mode !== 'RANKED'
     && room.settings?.botPractice !== true
     && (room.settings?.xuStake ?? 0) > 0

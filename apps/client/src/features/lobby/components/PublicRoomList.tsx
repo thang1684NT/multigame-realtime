@@ -73,13 +73,13 @@ export default function PublicRoomList({
         const stakeLabel = room.botVsBot ? '' : room.virtualRoom && room.botPractice ? 'Miễn phí'
           : room.xuStake ? `Cược ${room.virtualRoom ? room.xuStake.toLocaleString('vi-VN') : formatCompactCoins(room.xuStake)} Xu` : ''
         const format = roomFormat(room)
-        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : '✎'
+        const glyph = room.game === 'CHESS' ? '♞' : room.game === 'XIANGQI' ? '帥' : room.game === 'CARO' ? '×' : room.game === 'UNO' ? 'M' : '✎'
         const versus = room.playerCount >= 2
         return (
         <button
           key={room.code}
           type="button"
-          className={`room-preview${room.status === 'PLAYING' ? ' room-card-live' : ''}`}
+          className={`room-preview${room.game === 'UNO' ? ' room-preview-uno' : ''}${room.status === 'PLAYING' ? ' room-card-live' : ''}`}
           disabled={busy || room.locked || (needsSpectator && (!room.allowSpectators || (room.spectatorCount ?? 0) >= 20))}
           aria-label={[(spectate ? 'Xem trận ' : 'Tham gia phòng ') + room.name, aiLabel, room.virtualRoom && stakeLabel].filter(Boolean).join(' · ')}
           onClick={() => spectate ? onJoinRoom(room.code, room.hasPassword, true) : onJoinRoom(room.code, room.hasPassword)}
@@ -96,16 +96,39 @@ export default function PublicRoomList({
             </span>
           </span>
           <span className="room-versus" aria-hidden="true">
-            <span className="room-player-row">
-              <span className="room-player-logo-wrap">
-                <span className="room-player-logo">{room.hostAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.hostAvatarPath)} alt="" referrerPolicy="no-referrer" /> : room.hostNickname.charAt(0).toUpperCase()}</span>
-                <span className="room-host-crown" title="Chủ phòng"><Crown size={11} /></span>
+            {room.game === 'UNO' ? (
+              /* UNO tables seat up to 6: show every seat (filled avatars,
+                 then dashed empties) instead of the two-player VS layout. */
+              <span className="room-player-stack">
+                {Array.from({ length: room.maxPlayers }, (_, index) => {
+                  const preview = room.playerPreviews?.[index]
+                  const filled = preview !== undefined || index < room.playerCount
+                  const avatarPath = preview?.avatarPath ?? (index === 0 ? room.hostAvatarPath : index === 1 ? room.opponentAvatarPath : undefined)
+                  const nickname = preview?.nickname ?? (index === 0 ? room.hostNickname : index === 1 ? room.opponentNickname : undefined)
+                  const isHost = preview?.isHost ?? index === 0
+                  return (
+                    <span key={index} className={`room-slot${filled ? ' is-filled' : ' is-empty'}${isHost ? ' is-host' : ''}`} title={filled ? nickname : undefined}>
+                      {filled
+                        ? avatarPath
+                          ? <img className="room-player-avatar-img" src={mediaUrl(avatarPath)} alt="" referrerPolicy="no-referrer" />
+                          : (nickname ?? '?').charAt(0).toUpperCase()
+                        : <UserRound size={13} aria-hidden="true" />}
+                    </span>
+                  )
+                })}
               </span>
-              <span className="room-vs-badge">VS</span>
-              {versus
-                ? <span className="room-player-logo is-opponent">{room.opponentAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.opponentAvatarPath)} alt="" referrerPolicy="no-referrer" /> : (room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
-                : <span className="room-player-logo is-empty"><UserRound size={16} aria-hidden="true" /></span>}
-            </span>
+            ) : (
+              <span className="room-player-row">
+                <span className="room-player-logo-wrap">
+                  <span className="room-player-logo">{room.hostAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.hostAvatarPath)} alt="" referrerPolicy="no-referrer" /> : room.hostNickname.charAt(0).toUpperCase()}</span>
+                  <span className="room-host-crown" title="Chủ phòng"><Crown size={11} /></span>
+                </span>
+                <span className="room-vs-badge">VS</span>
+                {versus
+                  ? <span className="room-player-logo is-opponent">{room.opponentAvatarPath ? <img className="room-player-avatar-img" src={mediaUrl(room.opponentAvatarPath)} alt="" referrerPolicy="no-referrer" /> : (room.opponentNickname ?? '?').charAt(0).toUpperCase()}</span>
+                  : <span className="room-player-logo is-empty"><UserRound size={16} aria-hidden="true" /></span>}
+              </span>
+            )}
           </span>
           <span className="room-preview-copy">
             <span className="room-preview-title">

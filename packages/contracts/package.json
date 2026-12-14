@@ -17,6 +17,10 @@
       "types": "./chess.d.ts",
       "import": "./chess.js"
     },
+    "./uno": {
+      "types": "./uno.d.ts",
+      "import": "./uno.js"
+    },
     "./schemas": {
       "types": "./schemas.d.ts",
       "import": "./schemas.js"

@@ -20,7 +20,7 @@ const glyphs: Record<string, string> = {
   bp: '♟'
 }
 type Action = { actor: string; type: string; payload: { row?: number; col?: number; from?: string; to?: string; piece?: XiangqiPiece } }
-type State = { pgn?: string; moves?: string[] | XiangqiMove[]; board?: Array<Array<string | null>> | Array<XiangqiPiece | null>; strokes?: DrawStroke[]; variant?: XiangqiVariant }
+type State = { pgn?: string; moves?: string[] | XiangqiMove[]; board?: Array<Array<string | null>> | Array<XiangqiPiece | null>; strokes?: DrawStroke[]; variant?: XiangqiVariant; winnerSocketId?: string | null; placements?: Array<{ socketId: string; place: number; handPoints: number }> | null; awardPoints?: number }
 export default function ReplayBoard({
   game,
   state,
@@ -32,7 +32,7 @@ export default function ReplayBoard({
   state: State
   actions: Action[]
   step: number
-  participants: Array<{ socketId: string }>
+  participants: Array<{ socketId: string; nickname?: string }>
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const position = useMemo(() => {
@@ -87,6 +87,19 @@ export default function ReplayBoard({
       context.stroke()
     }
   }, [game, state.strokes])
+  if (game === 'UNO') {
+    const nameOf = (socketId: string) => participants.find((participant) => participant.socketId === socketId)?.nickname ?? 'Người chơi'
+    return (
+      <div role="status" aria-label="Kết quả ván MỘT!">
+        <p>{nameOf(state.winnerSocketId ?? '')} thắng ván MỘT!{state.awardPoints ? ` · Điểm thưởng ${state.awardPoints}` : ''}</p>
+        <ol>
+          {(state.placements ?? []).map((placement) => (
+            <li key={placement.socketId}>Hạng {placement.place}: {nameOf(placement.socketId)} — {placement.handPoints} điểm còn lại</li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
   return game === 'XIANGQI' ? <div className="xq-replay xq-skin-wood"><XiangqiBoard board={xiangqiBoard} /></div> : game === 'PICTIONARY' ? (
     <div>
       <p>Bảng vẽ của vòng cuối</p>

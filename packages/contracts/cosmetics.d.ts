@@ -2,6 +2,7 @@ export type XiangqiPieceKey = 'K' | 'A' | 'B' | 'N' | 'R' | 'C' | 'P' | 'HIDDEN'
 export type XiangqiPieceImages = Partial<Record<'red' | 'black', Partial<Record<XiangqiPieceKey, string>>>>
 export type SkinCategory = 'BOARD' | 'PIECES' | 'MOVE_EFFECT' | 'CAPTURE_EFFECT' | 'SOUND' | 'BOARD_FRAME' | 'PLAYER_FRAME'
   | 'XQ_BOARD' | 'XQ_PIECES' | 'XQ_MOVE_EFFECT' | 'XQ_CAPTURE_EFFECT' | 'XQ_SOUND' | 'XQ_BOARD_FRAME' | 'XQ_PLAYER_FRAME'
+  | 'UNO_TABLE' | 'UNO_CARDS' | 'UNO_UI' | 'UNO_SOUND'
 export type SkinRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY'
 export type SkinTheme = {
   captureEffect?: 'classic' | 'sakura-blossom'
@@ -9,7 +10,12 @@ export type SkinTheme = {
   announcementStyle?: 'classic' | 'sakura-scroll'
   announcementMs?: number
   effectIntensity?: number
-  preset?: 'classic' | 'sakura' | 'ember' | 'aurora' | 'thuy-mac'
+  preset?: 'classic' | 'sakura' | 'ember' | 'aurora' | 'thuy-mac' | 'uno-default' | 'uno-neon'
+  unoTableLandscape?: string
+  unoTablePortrait?: string
+  unoCardBack?: string
+  unoUiBase?: string
+  unoSfxBase?: string
   sound?: 'classic' | 'bamboo' | 'soft' | 'crystal'
   backgroundImage?: string
   boardTexture?: string
@@ -32,7 +38,7 @@ export type SkinTheme = {
   blackFill?: string
   blackShade?: string
 }
-export type SkinGame = 'CHESS' | 'XIANGQI'
+export type SkinGame = 'CHESS' | 'XIANGQI' | 'UNO'
 export type SkinItem = {
   id: string
   slug: string

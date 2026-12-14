@@ -5,7 +5,8 @@ export const gameLabels = {
   XIANGQI: 'Cờ tướng',
   CHESS: 'Cờ vua',
   CARO: 'Caro',
-  PICTIONARY: 'Vẽ đoán chữ'
+  PICTIONARY: 'Vẽ đoán chữ',
+  UNO: 'MỘT!'
 }
 
 export const visibilityLabels = {

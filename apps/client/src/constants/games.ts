@@ -48,5 +48,18 @@ export const GAME_META: Record<GameKey, GameMeta> = {
     slug: 'pictionary',
     tagline: 'Vẽ ý tưởng, đoán niềm vui.',
     rules: ['3–8 người, lần lượt vẽ và đoán từ.', 'Mỗi vòng có giới hạn thời gian.']
+  },
+  UNO: {
+    name: 'MỘT!',
+    people: '2–6 người',
+    art: 'uno',
+    eyebrow: 'HÔ MỘT! KỊP THỜI',
+    minimum: 2,
+    slug: 'mot',
+    tagline: 'Hết bài trước, hô MỘT! cho kịp.',
+    rules: ['2–6 người, mỗi người 7 lá; đánh lá khớp màu hoặc giá trị với lá trên cùng.',
+      'Lá hành động bỏ lượt, đổi chiều, rút 2; lá đặc biệt chọn màu và rút 4.',
+      'Còn 1 lá phải hô MỘT! trong 5 giây, quên hô phạt rút 2 lá.',
+      'Xếp hạng 4 người: lên bậc từ Tân Thủ đến Vô Song theo điểm tích lũy.']
   }
 }

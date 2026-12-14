@@ -13,7 +13,7 @@ export function createMatchHistoryService(
     getMatches: (async (req, _res, ctx) => {
       const query = z
         .strictObject({
-          game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY']).optional(),
+          game: z.enum(['CARO', 'CHESS', 'XIANGQI', 'PICTIONARY', 'UNO']).optional(),
           mode: z.enum(['CASUAL', 'RANKED']).optional(),
           before: uuid.optional(),
           limit: z.coerce.number().int().min(1).max(50).default(20),

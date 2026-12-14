@@ -50,15 +50,15 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
     action = useRoomActions(),
     dialog = useDialog()
   const state = room.caroState ?? room.chessState ?? room.xiangqiState,
-    finished = Boolean(state?.winner || room.pictionaryState?.status === 'FINISHED'),
-    playing = Boolean((state && !state.winner) || room.pictionaryState?.status === 'DRAWING')
+    finished = Boolean(state?.winner || room.unoState?.winnerSocketId || room.pictionaryState?.status === 'FINISHED'),
+    playing = Boolean((state && !state.winner) || room.unoState?.status === 'PLAYING' || room.pictionaryState?.status === 'DRAWING')
   const countdown = Boolean(state?.startsAt && now < state.startsAt)
   const captured = useMemo(() => room.chessState ? chessPositionView(room.chessState).captured : null,
     [room.chessState?.fen, room.chessState?.pgn])
   const warned = useRef('')
   const activeId = room.caroState
     ? room.caroState.players[room.caroState.currentTurn].socketId
-    : room.chessState?.players[room.chessState.turn].socketId ?? room.xiangqiState?.players[room.xiangqiState.turn].socketId
+    : room.chessState?.players[room.chessState.turn].socketId ?? room.xiangqiState?.players[room.xiangqiState.turn].socketId ?? room.unoState?.currentSocketId
   const turnSeconds = state?.turnDeadlineAt ? Math.max(0, Math.ceil((state.turnDeadlineAt - now) / 1000)) : null
   const totalDeadline = room.caroState?.clock
     ? room.caroState.clock.lastTick + room.caroState.clock.remaining[room.caroState.currentTurn]
@@ -132,7 +132,9 @@ export function RoomPlayers({ room, arena = false }: { room: ActiveRoom; arena?:
         ? caro.currentTurn === mark
         : chess
           ? chess.turn === mark
-          : xiangqi ? xiangqi.turn === mark : room.pictionaryState?.drawerSocketId === player.socketId)
+          : xiangqi ? xiangqi.turn === mark
+          : room.unoState ? room.unoState.currentSocketId === player.socketId
+          : room.pictionaryState?.drawerSocketId === player.socketId)
     const remaining = caro?.clock
       ? caro.clock.remaining[mark as 'X' | 'O'] - (active ? Math.max(0, Math.min(now, caro.turnDeadlineAt ?? now) - caro.clock.lastTick) : 0)
       : chess && chess.remaining[mark as 'w' | 'b'] >= 0

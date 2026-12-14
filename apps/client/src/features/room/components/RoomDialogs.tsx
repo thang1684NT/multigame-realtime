@@ -302,7 +302,7 @@ export function RoomDialogs() {
                     <Field id="room-mode" label="Chế độ">
                       <Select key={createGame} id="room-mode" name="mode" defaultValue="CASUAL">
                         <option value="CASUAL">Chơi vui</option>
-                        {['PICTIONARY', 'XIANGQI'].includes(createGame) && <option value="RANKED" disabled={account?.isGuest}>
+                        {['PICTIONARY', 'XIANGQI', 'UNO'].includes(createGame) && <option value="RANKED" disabled={account?.isGuest}>
                           Ranked
                         </option>}
                       </Select>

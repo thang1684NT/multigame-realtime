@@ -55,7 +55,7 @@ export async function installPlatform(
   const invites = new RoomInvites(prisma, store)
   const disconnected = new Map<string, number>()
   let stopped = false
-  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI']
+  let enabledGames = ['CARO', 'CHESS', 'PICTIONARY', 'XIANGQI', 'UNO']
   const queued = new Map<string, QueueEntry>()
   const stockfish = new StockfishService(undefined, { budget: botResourceBudget })
   const xiangqiBots = new XiangqiBots(undefined, { budget: botResourceBudget })

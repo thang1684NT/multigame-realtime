@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { CARO_BOARD_SIZE, type CaroGameState } from '../../game-engines/caro/caro.engine.js'
 import type { ChessState } from '../../game-engines/chess/chess.engine.js'
 import type { XiangqiState } from '@multigame/contracts/xiangqi'
+import { unoActionSchema } from '@multigame/contracts/schemas'
+import type { UnoPublicState } from '@multigame/contracts/uno'
 import {
   pictionaryEngine,
   type DrawStroke,
@@ -65,6 +67,11 @@ const caroMoveSchema = z.strictObject({
     .int('Tọa độ cột phải là số nguyên.')
     .min(0, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.')
     .max(CARO_BOARD_SIZE - 1, 'Tọa độ nước đi nằm ngoài bàn cờ 15x15.')
+})
+
+const unoActionPayloadSchema = z.strictObject({
+  code: roomCodeSchema,
+  action: unoActionSchema
 })
 
 const drawStrokeSchema = z.strictObject({
@@ -307,6 +314,7 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
           pictionaryState?: PictionaryPublicState
           chessState?: ChessState
           xiangqiState?: XiangqiState
+          unoState?: UnoPublicState
         }>
       ) => {
         const parsed = roomCodePayloadSchema.safeParse(payload)
@@ -354,6 +362,10 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
           sendAck(ack, { ok: true, caroState: result.caroState })
           return
         }
+        if (result.game === 'UNO') {
+          sendAck(ack, { ok: true, unoState: serializeRoomForSocket(result.room, socket.id).unoState! })
+          return
+        }
 
         emitPictionaryStatePerMember(io, result.room)
         sendAck(ack, {
@@ -393,6 +405,31 @@ export function registerLobbyHandlers(rawIo: Server, store: LobbyStore, chat?: C
         caroState: result.caroState
       })
       sendAck(ack, { ok: true, caroState: result.caroState })
+    })
+
+    registerRoomListener(socket, 'uno:action', (payload: unknown, ack?: SocketAck<{ unoState: UnoPublicState }>) => {
+      const parsed = unoActionPayloadSchema.safeParse(payload)
+      if (!parsed.success) {
+        sendAck(ack, {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? 'Hành động không hợp lệ.'
+        })
+        return
+      }
+      const result = realtimeMetrics.measureSync('game_rules', { event: 'uno:action', game: 'UNO' }, () => store.applyUnoAction({
+        socketId: socket.id,
+        code: parsed.data.code,
+        action: parsed.data.action
+      }))
+      if (!result.ok) {
+        const room = store.getRoom(parsed.data.code)
+        if (room && store.getSocketRoomCode(socket.id) === room.code)
+          emitRoomStatePerMember(io, room)
+        sendAck(ack, result)
+        return
+      }
+      emitRoomStatePerMember(io, result.room)
+      sendAck(ack, { ok: true, unoState: serializeRoomForSocket(result.room, socket.id).unoState! })
     })
 
     registerRoomListener(socket, 'draw:stroke', (payload: unknown, ack?: SocketAck<{ stroke: DrawStroke }>) => {

@@ -92,10 +92,48 @@ export async function seedCosmetics(prisma: PrismaClient) {
     })
   }
 
+  const mot = '/skins/uno'
+  const neon = `${mot}/neon`
+  const unoCommon = { collection: 'Neon Party MỘT!', rarity: 'EPIC', active: true, featured: true, previewImage: `${neon}/table/table-landscape.webp`, game: 'UNO', sellIndividually: false }
+  const unoSkins = [
+    {
+      slug: 'mot-neon-table', name: 'Bàn Neon Party', category: 'UNO_TABLE', price: 250,
+      description: 'Bàn nỉ neon viền sáng cyan và magenta, mặt ngang 16:9 và dọc 9:16.',
+      theme: { preset: 'uno-neon', unoTableLandscape: `${neon}/table/table-landscape.webp`, unoTablePortrait: `${neon}/table/table-portrait.webp`, accent: '#00dcff' }
+    },
+    {
+      slug: 'mot-neon-cards', name: 'Bộ bài Neon Party', category: 'UNO_CARDS', price: 180,
+      description: 'Mặt sau neon MỘT! vòng sáng, dùng chung 54 mặt trước chuẩn của MỘT!.',
+      theme: { preset: 'uno-neon', unoCardBack: `${neon}/cards/card-back-neon.webp` }
+    },
+    {
+      slug: 'mot-neon-ui', name: 'Giao diện Neon Party', category: 'UNO_UI', price: 120,
+      description: 'Nút MỘT!, vòng chọn màu, khung avatar và banner neon.',
+      theme: { preset: 'uno-neon', unoUiBase: neon }
+    },
+    {
+      slug: 'mot-neon-sound', name: 'Âm thanh MỘT!', category: 'UNO_SOUND', price: 60,
+      description: 'Âm rút/đánh bài, hô MỘT!, tới lượt, thắng thua của MỘT!.',
+      theme: { preset: 'uno-neon', unoSfxBase: `${mot}/default/sfx` }
+    }
+  ]
+  for (const [index, sample] of unoSkins.entries()) {
+    await prisma.skinItem.upsert({
+      where: { slug: sample.slug },
+      update: {
+        name: sample.name, category: sample.category, description: sample.description, game: 'UNO', sellIndividually: false,
+        previewImage: (sample as { previewImage?: string }).previewImage ?? unoCommon.previewImage,
+        theme: sample.theme as Prisma.InputJsonValue
+      },
+      create: { ...unoCommon, ...sample, sortOrder: index + 200, theme: sample.theme as Prisma.InputJsonValue }
+    })
+  }
+
   // Bundles: one product per game made from the seeded components above.
   const bundleDefs = [
     { slug: 'sakura-da-nguyet', game: 'CHESS', name: 'Sakura Dạ Nguyệt', description: 'Bộ cờ vua đêm hoa anh đào: bàn, quân, hiệu ứng, âm thanh và khung đầy đủ.', rarity: 'EPIC', price: 400, previewImage: background, sortOrder: 0, slugs: samples.map(s => s.slug) },
-    { slug: 'thuy-mac-co-tuong', game: 'XIANGQI', name: 'Thủy Mặc Cờ Tướng', description: 'Bộ cờ tướng thủy mặc đầy đủ bàn, quân hai phe, hiệu ứng và khung.', rarity: 'LEGENDARY', price: 400, previewImage: `${ink}/shop/shop-cover.webp`, sortOrder: 0, slugs: xiangqi.map(s => s.slug) }
+    { slug: 'thuy-mac-co-tuong', game: 'XIANGQI', name: 'Thủy Mặc Cờ Tướng', description: 'Bộ cờ tướng thủy mặc đầy đủ bàn, quân hai phe, hiệu ứng và khung.', rarity: 'LEGENDARY', price: 400, previewImage: `${ink}/shop/shop-cover.webp`, sortOrder: 0, slugs: xiangqi.map(s => s.slug) },
+    { slug: 'mot-neon-party', game: 'UNO', name: 'Neon Party MỘT!', description: 'Bộ MỘT! neon: bàn, mặt sau bài, giao diện và âm thanh đầy đủ.', rarity: 'EPIC', price: 400, previewImage: `${neon}/table/table-landscape.webp`, sortOrder: 0, slugs: unoSkins.map(s => s.slug) }
   ]
   for (const def of bundleDefs) {
     const { slugs, ...bundleData } = def

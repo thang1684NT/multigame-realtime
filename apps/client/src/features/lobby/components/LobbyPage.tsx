@@ -57,6 +57,7 @@ export default function LobbyPage() {
         <GameCard game="XIANGQI" />
         <GameCard game="CARO" />
         <GameCard game="PICTIONARY" />
+        <GameCard game="UNO" />
       </div>
       <section className="join-friends-section" aria-labelledby="open-rooms-title">
         <div className="section-heading">
