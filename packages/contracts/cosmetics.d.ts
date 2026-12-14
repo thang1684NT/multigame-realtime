@@ -140,6 +140,8 @@ export type XuWalletView = {
   xuPerVang: number
   newbieGrant: number
   dailyGrant: number
+  /** True when today's Vietnam-calendar daily grant was already claimed. */
+  dailyClaimedToday: boolean
 }
 export type XuLedgerEntry = {
   id: string

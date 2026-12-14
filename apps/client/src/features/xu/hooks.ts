@@ -12,9 +12,9 @@ export function useXuWallet() {
   return useApiQuery<XuWalletView>('xu-wallet', '/xu/wallet', Boolean(account))
 }
 
-export function useXuLedger() {
+export function useXuLedger(pageSize = 20) {
   const account = useAppStore(state => state.account)
-  return useApiQuery<XuLedger>('my-xu-ledger', '/xu/ledger?pageSize=20', Boolean(account && !account.isGuest))
+  return useApiQuery<XuLedger>(['my-xu-ledger', pageSize], `/xu/ledger?pageSize=${pageSize}`, Boolean(account && !account.isGuest))
 }
 
 type XuRoomLike = {

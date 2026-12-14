@@ -11,6 +11,7 @@ import { matchmakingWindow } from './chess-matchmaking.service.js'
 import { LobbyStore, type ActiveRoom } from './room.service.js'
 import { armRankedReadyWindow, expirePendingRanked, matchmakingCancelEpoch, runMatchmakingCommand, tryStartPendingRanked } from './ranked-ready.js'
 import { afterRoomCommit, type RoomRuntime } from '../../../realtime/room-runtime.js'
+import { virtualPlayerName } from '../../../infrastructure/bots/virtual-players.js'
 
 export class XiangqiMatchmaking {
   private busy = false
@@ -87,8 +88,8 @@ export class XiangqiMatchmaking {
   private seedBots() {
     if (!this.seeding) this.seeding = (async () => {
       for (const variant of ['OPEN', 'HIDDEN'] as const) for (let elo = 500; elo <= 3000; elo += 250) {
-        const id = `${variant === 'OPEN' ? 'pikafish' : 'abjchess'}-${elo}`, name = `${variant === 'OPEN' ? 'Pikafish' : 'AB-JChess'} ${elo}`
-        await this.context.prisma.botProfile.upsert({ where: { id }, create: { id, name, engineElo: elo }, update: {} })
+        const id = `${variant === 'OPEN' ? 'pikafish' : 'abjchess'}-${elo}`, name = virtualPlayerName(id)
+        await this.context.prisma.botProfile.upsert({ where: { id }, create: { id, name, engineElo: elo }, update: { name } })
         await this.context.prisma.xiangqiRating.upsert({ where: { ownerKey_variant: { ownerKey: botKey(id), variant } },
           create: { ownerKey: botKey(id), botId: id, variant, rating: elo, peakRating: elo, placementPlayed: 10 }, update: {} })
       }

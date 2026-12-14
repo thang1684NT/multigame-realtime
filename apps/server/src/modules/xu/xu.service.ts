@@ -114,7 +114,14 @@ export class XuService {
           if (hold) held += stake.stake
         }
       }
-      return { balance: wallet.balance, held, xuPerVang: cfg.xuPerVang, newbieGrant: cfg.newbieGrant, dailyGrant: cfg.dailyGrant }
+      const dailyClaim = await tx.xuTransaction.findFirst({
+        where: { accountId, idempotencyKey: `xu:daily:${accountId}:${vietnamDateKey()}` },
+        select: { id: true }
+      })
+      return {
+        balance: wallet.balance, held, xuPerVang: cfg.xuPerVang, newbieGrant: cfg.newbieGrant,
+        dailyGrant: cfg.dailyGrant, dailyClaimedToday: Boolean(dailyClaim)
+      }
     })
   }
 

@@ -98,7 +98,10 @@ export function applyStatePatch<T>(before: T, patches: StatePatch[]): T {
   for (const patch of patches) {
     if (!patch.path.length) { state = structuredClone(patch.value) as T; continue }
     let parent = state as unknown as Record<string, unknown>
-    for (const key of patch.path.slice(0, -1)) parent = parent[key] as Record<string, unknown>
+    for (const key of patch.path.slice(0, -1)) parent = parent?.[key] as Record<string, unknown>
+    // A delta only describes what changed; its parent branch may be gone (stale or pruned
+    // chain). Skipping keeps replay deterministic instead of throwing on null parents.
+    if (!parent || typeof parent !== 'object') continue
     const key = patch.path.at(-1)!
     if (patch.remove) delete parent[key]
     else parent[key] = structuredClone(patch.value)
@@ -148,11 +151,26 @@ export class RoomRuntime {
       for (const rows of remainders) events.push(...rows)
     }
     events.sort((a, b) => a.roomCode.localeCompare(b.roomCode) || a.sequence - b.sequence)
+    // A room that is neither checkpointed nor present in memory has no base state: its
+    // creation snapshot only lived in an event that has since been pruned. Replaying the
+    // remaining deltas onto nothing would either corrupt the room or crash the whole boot,
+    // so such a room is dropped from memory while its durable log is left untouched.
+    const unrecoverable = new Set<string>()
     for (const event of events) {
+      if (unrecoverable.has(event.roomCode)) continue
       const sequence = this.sequences.get(event.roomCode) ?? 0
       if (event.sequence <= sequence) continue
       if (event.sequence !== sequence + 1) throw new Error('Room event sequence gap.')
-      states.set(event.roomCode, applyStatePatch(states.get(event.roomCode) ?? this.store.exportRoom(event.roomCode), event.delta as unknown as StatePatch[]))
+      const base = states.get(event.roomCode) ?? this.store.exportRoom(event.roomCode)
+      const patches = event.delta as unknown as StatePatch[]
+      // A delta starting with a root replacement carries the whole state, so a missing base
+      // is still rebuildable; anything else cannot be replayed from nothing.
+      if (!base && patches[0]?.path.length) {
+        unrecoverable.add(event.roomCode)
+        console.warn(`Room ${event.roomCode} has no checkpoint or snapshot; skipping its remaining durable events.`)
+        continue
+      }
+      states.set(event.roomCode, applyStatePatch(base ?? null, patches))
       this.sequences.set(event.roomCode, event.sequence)
     }
     for (const [code, state] of states) this.store.commitRoom(code, state)

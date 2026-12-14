@@ -8,9 +8,9 @@ import { botKey, ensureChessRating } from '../../games/services/chess-rating.ser
 import { LobbyStore, type ActiveRoom } from './room.service.js'
 import { armRankedReadyWindow, expirePendingRanked, matchmakingCancelEpoch, runMatchmakingCommand, tryStartPendingRanked } from './ranked-ready.js'
 import { afterRoomCommit, type RoomRuntime } from '../../../realtime/room-runtime.js'
+import { virtualPlayerName } from '../../../infrastructure/bots/virtual-players.js'
 
 export function matchmakingWindow(waitMs: number) { return Math.min(500, 100 + Math.floor(waitMs / 10000) * 50) }
-const botNames = ['Mầm Non', 'Tân Binh', 'Kỵ Sĩ', 'Tượng Ngà', 'Thành Lũy', 'Tinh Tú', 'Bão Lửa', 'Phượng Hoàng', 'Thiên Hà', 'Bắc Đẩu', 'Sao Băng']
 
 export class ChessMatchmaking {
   private busy = false
@@ -95,8 +95,9 @@ export class ChessMatchmaking {
     if (!this.seeding) this.seeding = (async () => {
       for (let index = 0; index <= 10; index++) {
         const elo = 500 + index * 250, id = 'stockfish-' + elo
+        const name = virtualPlayerName(id)
         await this.context.prisma.botProfile.upsert({ where: { id },
-          create: { id, name: botNames[index], engineElo: elo }, update: {} })
+          create: { id, name, engineElo: elo }, update: { name } })
         for (const pool of Object.keys(CHESS_POOLS)) await this.context.prisma.chessRating.upsert({
           where: { ownerKey_pool: { ownerKey: botKey(id), pool } },
           create: { ownerKey: botKey(id), botId: id, pool, rating: elo, peakRating: elo, placementPlayed: 10 }, update: {}

@@ -5,7 +5,17 @@ import type {
   ServiceOperation
 } from '../../../shared/interfaces/application.interface.js'
 import { uuid } from '../../auth/validators/auth.schema.js'
+import { defaultAvatarForSeed, defaultAvatarPath } from '../../media/default-avatars.js'
+import { virtualPlayerName, virtualRankedPlayed } from '../../../infrastructure/bots/virtual-players.js'
 import type { LeaderboardHttpRepository } from '../repositories/leaderboard.http.repository.js'
+
+const publicBot = (bot: { id: string }) => ({
+  id: bot.id,
+  displayName: virtualPlayerName(bot.id),
+  username: null,
+  avatarUrl: defaultAvatarPath(defaultAvatarForSeed(bot.id))
+})
+
 export function createLeaderboardService(
   context: ApplicationContext,
   repository: LeaderboardHttpRepository
@@ -16,12 +26,28 @@ export function createLeaderboardService(
       if (game === 'XIANGQI') {
         const input = z.strictObject({ game: z.literal('XIANGQI'), variant: z.enum(['OPEN', 'HIDDEN']).default('OPEN') }).parse(req.query)
         const rows = await repository.xiangqiRating_findMany({
-          where: { variant: input.variant, placementPlayed: { gte: 10 }, accountId: { not: null }, account: { isGuest: false } },
+          where: {
+            variant: input.variant, placementPlayed: { gte: 10 },
+            OR: [
+              { accountId: { not: null }, account: { isGuest: false } },
+              { botId: { not: null }, bot: { enabled: true } }
+            ]
+          },
           select: { id: true, variant: true, rating: true, peakRating: true, placementPlayed: true, played: true,
-            account: { select: { id: true, displayName: true, username: true, avatarUrl: true } } },
+            account: { select: { id: true, displayName: true, username: true, avatarUrl: true } },
+            bot: { select: { id: true } } },
           orderBy: [{ rating: 'desc' }, { id: 'asc' }], take: 50
         })
-        return rows.map(({ account, ...row }) => ({ ...row, player: account, isBot: false }))
+        return rows.flatMap(({ account, bot, ...row }) => {
+          const player = account ?? (bot ? publicBot(bot) : null)
+          if (!player) return []
+          return [{
+            ...row,
+            rankedPlayed: bot ? Math.max(row.played, virtualRankedPlayed(bot.id, row.rating)) : row.played,
+            isBot: Boolean(bot),
+            player
+          }]
+        })
       }
       if (game === 'CHESS' && req.query.pool !== undefined) {
         const input = z.strictObject({
@@ -42,14 +68,20 @@ export function createLeaderboardService(
             ...(seasonal ? { ownerKey: { in: seasonal.map(row => row.ownerKey) } } : {})
           },
           include: { account: { select: { id: true, displayName: true, username: true, avatarUrl: true } },
-            bot: { select: { id: true, name: true } } },
+            bot: { select: { id: true } } },
           orderBy: [{ rating: 'desc' }, { id: 'asc' }], take: seasonal ? 100 : 50
         })
-        return rows.map(row => ({ id: row.id, rating: seasonMap.get(row.ownerKey)?.rating ?? row.rating,
-          played: seasonMap.get(row.ownerKey)?.played ?? row.played, placementPlayed: row.placementPlayed,
-          pool: row.pool, isBot: Boolean(row.bot), player: row.account ?? (row.bot ? {
-            id: row.bot.id, displayName: row.bot.name, username: null
-          } : null) })).filter(row => row.player).sort((a, b) => b.rating - a.rating).slice(0, 50)
+        return rows.map(row => {
+          const rating = seasonMap.get(row.ownerKey)?.rating ?? row.rating
+          const seasonPlayed = seasonMap.get(row.ownerKey)?.played
+          return { id: row.id, rating,
+            played: seasonPlayed ?? row.played,
+            rankedPlayed: seasonPlayed ?? (row.bot
+              ? Math.max(row.played, virtualRankedPlayed(row.bot.id, rating))
+              : row.played),
+            placementPlayed: row.placementPlayed,
+            pool: row.pool, isBot: Boolean(row.bot), player: row.account ?? (row.bot ? publicBot(row.bot) : null) }
+        }).filter(row => row.player).sort((a, b) => b.rating - a.rating).slice(0, 50)
       }
       const rows = req.query.seasonId
         ? await repository.seasonRating_findMany({
