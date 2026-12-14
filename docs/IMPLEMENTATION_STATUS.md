@@ -160,7 +160,7 @@ Chi tiết vận hành và mốc rank: [CHESS_ELO.md](CHESS_ELO.md). Engine và 
 | Stockfish UCI | Nước đi hợp lệ ở 500/1500/3000; hủy job, custom FEN/promotion; không sửa trạng thái authoritative |
 | Khai cuộc | Lấy mẫu 8 lần/mức 500/1500/3000 có 6/4/3 nước đầu khác nhau; không phải bằng chứng hiệu chỉnh Elo |
 
-Test E2E cũ `e2e/platform-flow.spec.ts:41` vẫn đòi heading “Hẹn gỡ ván sau!”, trong khi component `MatchResult` trên cả nhánh gốc `development` và nhánh này dùng “Bạn đã thua ván này”. Test gốc được giữ nguyên, không thêm skip hay sửa assertion. Trace ở `test-results/`, báo cáo ở `playwright-report/`; ảnh mới ở `artifacts/chess-ranks-375-dark.png`, `artifacts/chess-ranks-375-light.png` và `artifacts/stockfish-practice-375.png`.
+Test E2E `e2e/platform-flow.spec.ts:41` đã được cập nhật theo UI hiện hành: chờ heading “Bạn đã thua ván này” thay cho câu cũ “Hẹn gỡ ván sau!”. Spec này chạy đạt 1/1; bộ admin E2E (`admin-flow`, `admin-batch2`, `responsive-a11y`) đạt 7/7. Đã chạy nghiệm thu 1920×1080 và 1024×768 cho 19 trang quản trị ở hai theme: 76/76 lượt không tràn ngang, không lỗi console (không lưu ảnh trong repo). Ảnh Chess/Stockfish cũ vẫn ở `artifacts/chess-ranks-375-dark.png`, `artifacts/chess-ranks-375-light.png` và `artifacts/stockfish-practice-375.png`.
 
 Các regression mới bao gồm: ghép người trước bot kể cả đã chờ 30 giây; block người chơi; tách pool và placement; hủy khi đang đọc DB; giới hạn lệnh tìm trận theo socket nhưng vẫn cho hủy; khôi phục delta khi snapshot commit trước; transaction không tính điểm lặp; bot cũng cập nhật Elo; preset không tự bỏ lượt; cấm khởi động lại/cấu hình phòng hệ thống; chặn mass assignment; reload không giữ hộp join che giao diện.
 

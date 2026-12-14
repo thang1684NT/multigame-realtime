@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { MoreHorizontal } from 'lucide-react'
 import type { AdminUser } from '@multigame/contracts/admin'
@@ -221,28 +221,48 @@ export function UserRowMenu({
   const [open, setOpen] = useState(false),
     [position, setPosition] = useState<{ top: number; right: number } | null>(null),
     root = useRef<HTMLDivElement>(null),
+    menuList = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null)
   const modes = availableActions(user, actor)
+  const place = () => {
+    const rect = trigger.current?.getBoundingClientRect()
+    if (!rect) return
+    const menuHeight = menuList.current?.offsetHeight || 12 + (modes.length + 1) * 44
+    const below = rect.bottom + 4
+    // Flip above the trigger when the menu would overflow the viewport bottom,
+    // then clamp so the whole menu stays inside the viewport.
+    let top = below + menuHeight > window.innerHeight - 8 ? rect.top - menuHeight - 4 : below
+    top = Math.min(Math.max(8, top), Math.max(8, window.innerHeight - menuHeight - 8))
+    setPosition({ top, right: Math.max(8, window.innerWidth - rect.right) })
+  }
+  useLayoutEffect(() => {
+    if (open) place()
+  }, [open])
   useEffect(() => {
     if (!open) return
     root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
     const outside = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
-    // The table scrolls horizontally; a fixed menu escapes that clipping, so close it when the page moves.
-    const dismiss = () => setOpen(false)
+    // The menu is fixed; keep it anchored to the trigger while the page or table scrolls
+    // instead of dismissing it (scrolling must not race with a click on a menu item).
+    let frame = 0
+    const reposition = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => place())
+    }
     document.addEventListener('mousedown', outside)
-    window.addEventListener('resize', dismiss)
-    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', reposition, true)
     return () => {
+      cancelAnimationFrame(frame)
       document.removeEventListener('mousedown', outside)
-      window.removeEventListener('resize', dismiss)
-      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', reposition)
+      window.removeEventListener('scroll', reposition, true)
     }
   }, [open])
   const toggle = () => {
-    const rect = trigger.current?.getBoundingClientRect()
-    if (rect) setPosition({ top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) })
+    if (!open) place()
     setOpen((v) => !v)
   }
   const close = () => {
@@ -276,6 +296,7 @@ export function UserRowMenu({
       </button>
       {open && (
         <div
+          ref={menuList}
           className="admin-row-menu-list"
           role="menu"
           aria-label={'Thao tác với ' + user.displayName}

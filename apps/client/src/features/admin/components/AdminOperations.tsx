@@ -12,7 +12,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { Loading, ErrorState, EmptyState } from '../../../components/feedback/Feedback'
 import ReplayBoard from '../../game/components/ReplayBoard'
-import { AdminHeading, Pagination, dateTime } from './AdminShared'
+import { AdminHeading, Pagination, dateTime, shortId } from './AdminShared'
 import {
   gameLabel,
   matchReasonLabel,
@@ -132,7 +132,7 @@ export function AdminRooms() {
           <EmptyState title="Chưa có phòng phù hợp" />
         ) : (
           <div className="admin-table-scroll">
-            <table className="admin-table">
+            <table className="admin-table admin-rooms-table">
               <thead>
                 <tr>
                   <th>Phòng</th>
@@ -326,7 +326,7 @@ export function AdminMatches() {
           <EmptyState title="Chưa có trận phù hợp" />
         ) : (
           <div className="admin-table-scroll">
-            <table className="admin-table">
+            <table className="admin-table admin-matches-table">
               <thead>
                 <tr>
                   <th>Trận / Phòng</th>
@@ -344,7 +344,7 @@ export function AdminMatches() {
                       <Link className="admin-inline-link" to={'/admin/matches/' + m.id}>
                         #{m.roomCode}
                       </Link>
-                      <small className="admin-cell-sub">{m.id}</small>
+                      <small className="admin-cell-sub" title={m.id}>{shortId(m.id)}</small>
                     </td>
                     <td>{gameLabel(m.game)}</td>
                     <td>{m.participants.map((p) => p.nickname).join(' · ')}</td>

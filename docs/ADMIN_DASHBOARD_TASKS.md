@@ -87,15 +87,15 @@ P0 là đợt đầu cần nghiệm thu. P1 hoàn thiện vận hành. P2 triể
 
 ### Phần còn lại cụ thể
 
-Cập nhật 12/12/2026 theo code trên nhánh `feat/admin-management`.
+Cập nhật 13/12/2026 theo code trên nhánh `feat/admin-management`.
 
 - ADM-03: xong. Thống kê chia phần (`counters`, `period`, `series`, `recentUsers`, `recentAudit`, `activity`), mỗi phần lỗi riêng. Còn lại: đo query plan trên PostgreSQL khi dữ liệu lớn.
-- ADM-05: xong lọc theo ngày tạo (`createdFrom`/`createdTo`, theo ngày Asia/Bangkok). Danh sách con ở trang chi tiết vẫn dùng liên kết sang trang đầy đủ thay vì phân trang riêng.
+- ADM-05: xong lọc theo ngày tạo (`createdFrom`/`createdTo`, theo ngày Asia/Bangkok). Trang chi tiết người dùng phân trang riêng “Trận đấu gần đây” và “Lịch sử quản trị” (5 dòng/trang) qua `/admin/matches?accountId=` và `/admin/audit?targetId=`, giữ liên kết sang danh sách đầy đủ; số trang nằm trên URL (`matchesPage`, `auditPage`).
 - ADM-07: xong. Khóa/thu hồi/đổi vai trò ngắt socket trên mọi tiến trình qua Redis pub/sub (dự phòng cục bộ). Còn lại: stress test hai ADMIN đổi quyền đồng thời trên PostgreSQL (đã có trên SQLite).
 - ADM-09: xong. Danh sách phòng gộp các tiến trình qua Redis; đóng phòng (ADMIN) và mời ra khỏi phòng (ADMIN/MOD, MOD chỉ với người chơi) cần lý do, có audit, thông báo và chặn vào lại.
 - ADM-11: xong theo dạng modal (tin nhắn bị báo cáo, liên kết, ẩn tin cần lý do, khóa nhanh). Chưa có trang chi tiết URL riêng.
 - ADM-12: xong bộ từ (tìm, sửa/xóa từng từ, bản nháp theo chủ đề, cảnh báo rời trang chưa lưu).
-- ADM-14: E2E `e2e/admin-flow.spec.ts` gồm luồng khóa/mở khóa + audit và điều hành viên bị chặn ở trang chỉ dành cho ADMIN. Còn lại: ảnh nghiệm thu 1920/tablet 1024 lưu vào repo, stress test PostgreSQL.
+- ADM-14: E2E `e2e/admin-flow.spec.ts` gồm luồng khóa/mở khóa + audit và điều hành viên bị chặn ở trang chỉ dành cho ADMIN. Đã chạy nghiệm thu 1920×1080 và 1024×768 cho 19 trang (gồm chi tiết trận, 404 và đăng nhập), hai theme, menu thao tác và hộp thoại khóa: 76/76 lượt không tràn ngang, không lỗi console (không lưu ảnh trong repo). `e2e/platform-flow.spec.ts` đã được cập nhật theo UI hiện hành (“Bạn đã thua ván này”) và chạy đạt. Còn lại: stress test PostgreSQL.
 - ADM-15: xong export CSV (chống công thức), thao tác hàng loạt ≤ 50, DAU/WAU/MAU (tài khoản đăng ký có tham gia trận trong 1/7/30 ngày), đặt lại mật khẩu do ADMIN (tự nhập hoặc tạo ngẫu nhiên hiển thị một lần, thu hồi phiên). Luồng tự đặt lại qua email chưa có vì dự án chưa có dịch vụ gửi email.
 - ADM-16: ADMIN tạo/kết thúc thông báo (Thông tin/Cảnh báo, tự kết thúc ≤ 30 ngày) tại `/admin/notices`; đẩy tức thì qua socket (`platform:notices`, qua Redis tới mọi tiến trình), người chơi ẩn từng thông báo. Chế độ bảo trì chặn người không phải ADMIN tạo phòng, ghép trận, bắt đầu/sẵn sàng ván mới và tạm dừng ghép cặp xếp hạng; ván đang chơi tiếp tục. Lưu trong `PlatformConfig` (không cần migration), mọi thay đổi có audit.
 - ADM-17: Lịch sử khóa lấy từ audit (ai, lý do, thời hạn, ai mở khóa) trên trang chi tiết người dùng, kèm gợi ý thời hạn lần sau (gấp đôi lần trước, tối đa 365 ngày). Người bị khóa thấy lý do sau khi nhập đúng mật khẩu và gửi một kháng cáo cho mỗi lần khóa; ADMIN/MOD (MOD chỉ với người chơi) duyệt tại `/admin/appeals`: chấp nhận = mở khóa qua luồng có audit, từ chối kèm ghi chú; người chơi nhận thông báo. Cần bảng `BanAppeal` (migration `20261212101953_ban_appeals`); khi chưa deploy, trang báo "chưa sẵn sàng" thay vì lỗi.
@@ -153,7 +153,7 @@ Cập nhật 12/12/2026 theo code trên nhánh `feat/admin-management`.
 
 - [x] Danh sách tìm theo username/tên hiển thị/email; lọc vai trò, khách/đăng ký, trạng thái khóa, ngày tạo và online khi có nguồn dữ liệu đáng tin cậy.
 - [x] Sort theo trường cho phép, giới hạn kích thước trang, thứ tự ổn định có ID làm khóa phụ; không mất/lặp bản ghi giữa các trang.
-- [ ] Chi tiết gồm hồ sơ, vai trò, trạng thái, ngày tham gia, điểm/rating theo game, tổng trận, lịch sử vi phạm và audit liên quan. Phân trang từng danh sách con.
+- [ ] Chi tiết gồm hồ sơ, vai trò, trạng thái, ngày tham gia, điểm/rating theo game, tổng trận, lịch sử vi phạm và audit liên quan. Đã phân trang “Trận đấu gần đây” và “Lịch sử quản trị” (5 dòng/trang, trạng thái trên URL); lịch sử khóa và kháng cáo vẫn tải đầy đủ.
 - [x] Trường nhạy cảm như email chỉ trả cho vai trò được phép. Các API sửa chỉ nhận danh sách trường cho phép.
 - [x] Trả cờ cho tài khoản được quản lý bằng cấu hình máy chủ để frontend thể hiện đúng giới hạn chỉnh sửa.
 
